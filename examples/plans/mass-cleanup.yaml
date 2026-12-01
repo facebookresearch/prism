@@ -1,0 +1,57 @@
+# site: launch.ranks_per_node=8
+# scenarios: metadata.delete, swarm.checkout, swarm.publish
+# node-hours per system: at most 23.58 at limits.max_job_minutes=20, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: mass-cleanup
+intent: >-
+  How fast a directory of 200,000 entries can be emptied by 8 or 64 ranks at
+  once, against the same entries spread over one directory per rank, and
+  whether removals of published attempts under readers, and of git worktrees
+  from one hub, leave anything behind.
+# Every delete job removes 200,000 empty files, so files_per_rank is 200,000
+# divided by its ranks. Setup creates them untimed, one op is one unlink, and
+# verify fails the run unless every deleted name is gone. layout shared puts every
+# entry in one directory, per_rank one directory per rank.
+# reap removes each published attempt while an evaluator on another node holds one
+# of its files open, and worktree-remove adds, commits, and removes 128 git
+# worktrees of one hub. Read phases[].hazards.leftovers of their reap and remove
+# phases: enotempty counts the removals that met ENOTEMPTY or EBUSY, and fallbacks
+# the worktrees that git left and a second removal took away.
+# The 64-rank deletes span 8 nodes, which makes this a dense campaign, so ask the
+# storage owner before you run any stage of it, and submit the 64-rank job ids in
+# a stage after the others (docs/scheduling.md).
+targets:
+  fs: /mnt/shared/prism
+defaults:
+  repeat: 3
+jobs:
+  - name: delete-shared-8
+    scenario: metadata.delete
+    target: fs
+    ranks: 8
+    params: {layout: shared, files_per_rank: 25000, file_size: 0, duration_s: null}
+  - name: delete-shared-64
+    scenario: metadata.delete
+    target: fs
+    ranks: 64
+    params: {layout: shared, files_per_rank: 3125, file_size: 0, duration_s: null}
+  - name: delete-per-rank-8
+    scenario: metadata.delete
+    target: fs
+    ranks: 8
+    params: {layout: per_rank, files_per_rank: 25000, file_size: 0, duration_s: null}
+  - name: delete-per-rank-64
+    scenario: metadata.delete
+    target: fs
+    ranks: 64
+    params: {layout: per_rank, files_per_rank: 3125, file_size: 0, duration_s: null}
+  - name: reap
+    scenario: swarm.publish
+    target: fs
+    ranks: 16
+    params: {reap: true, attempts: 8, evaluators: 2, placement: cross_node, num_files: 1000, total_bytes: 16000KiB, size_distribution: fixed, duration_s: null}
+  - name: worktree-remove
+    scenario: swarm.checkout
+    target: fs
+    ranks: 16
+    params: {experiments_per_rank: 8, readers: 0, num_files: 1000, total_bytes: 16000KiB, size_distribution: fixed, duration_s: null}

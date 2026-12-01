@@ -1,0 +1,672 @@
+{
+ "name": "workflow.tar",
+ "title": "workflow.tar: every rank packs one shared tree into its own archives",
+ "titleSrc": [
+  "facts:title"
+ ],
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0, which builds the tree, and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls on the same tree and their own archives at the same time.",
+  "notes": [
+   {
+    "text": "Every caller is a CPU process: the rank writes each archive itself with open, write, sendfile, and close. workflow.tar does not run the tar program, starts no child process or thread, has no GPU code, and requires nothing.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "In this example the 8 ranks each write 5 archives (events=5, default), 40 in all, of one shared tree of 1,000 files. Under cache=as-is (default) nothing is evicted: node 0's page cache may still hold the tree rank 0 wrote, and node 1 has read none of its data.",
+    "src": [
+     "computed:8 ranks x events=5 = 40 archives"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r1",
+    "kind": "cpu",
+    "rank": 1
+   },
+   {
+    "id": "r2",
+    "kind": "cpu",
+    "rank": 2
+   },
+   {
+    "id": "r3",
+    "kind": "cpu",
+    "rank": 3
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   },
+   {
+    "id": "r5",
+    "kind": "cpu",
+    "rank": 5
+   },
+   {
+    "id": "r6",
+    "kind": "cpu",
+    "rank": 6
+   },
+   {
+    "id": "r7",
+    "kind": "cpu",
+    "rank": 7
+   }
+  ]
+ },
+ "desc": "Sequence diagram of workflow.tar at its defaults, 8 ranks on 2 nodes. Rank 0 on node 0 and rank 4 on node 1 call the shared filesystem server. Setup: rank 0 alone creates the 1,000-file tree, one file at a time (create, buffered write, close), and its manifest, then every rank checks the tree and makes its own directory. Prepare under cache=as-is only stats the files and measures residency. In the timed phase each op creates one archive and walks the tree one member at a time: it lists src/, lstats d0000/ and writes its header, lists d0000/, then for each of the 1,000 files lstats it, writes its 512-byte header, opens it, calls sendfile, which reads the file and writes its bytes into the archive inside the kernel, closes it, and writes the zero pad. After the last file it writes the end blocks and closes the archive. On node 0 the source reads may come from the page cache, while node 1 first reads them from the server. Verify reads each archive back, possibly from the page cache, and teardown removes the run's files.",
+ "example": "One tree of 1,000 files, 64 MiB, in src/d0000/ (num_files, total_bytes, files_per_dir defaults), 5 archives per rank (events=5). Paths are under <target>/prism-workflow/<run_id>/.",
+ "legend": [
+  [
+   "meta",
+   "metadata call"
+  ],
+  [
+   "write",
+   "write"
+  ],
+  [
+   "read",
+   "read from the server"
+  ],
+  [
+   "cread",
+   "read the page cache may serve"
+  ]
+ ],
+ "legendSrc": [
+  "facts:measures.details[2]"
+ ],
+ "timing": {
+  "row": 1.6,
+  "head": 1.3,
+  "hold": 4
+ },
+ "lanes": [
+  {
+   "id": "r0",
+   "x": 182,
+   "caller": "r0",
+   "w": 112
+  },
+  {
+   "id": "pc0",
+   "x": 312,
+   "cache": true,
+   "node": 0,
+   "label": "page cache of node 0",
+   "w": 96
+  },
+  {
+   "id": "r4",
+   "x": 438,
+   "caller": "r4",
+   "w": 112
+  },
+  {
+   "id": "pc1",
+   "x": 568,
+   "cache": true,
+   "node": 1,
+   "label": "page cache of node 1",
+   "w": 96
+  }
+ ],
+ "nodes": [
+  {
+   "node": 0,
+   "x0": 126,
+   "x1": 372,
+   "note": {
+    "text": "ranks 1 to 3 too"
+   }
+  },
+  {
+   "node": 1,
+   "x0": 382,
+   "x1": 628,
+   "note": {
+    "text": "ranks 5 to 7 too"
+   }
+  }
+ ],
+ "server": {
+  "x": 740,
+  "x0": 640,
+  "title": "shared filesystem server",
+  "sub": "NFS or Lustre: the --target mount",
+  "tree": [
+   {
+    "id": "root",
+    "path": "<target>/prism-workflow/<run_id>/"
+   },
+   {
+    "id": "src",
+    "path": "├ src/d0000/",
+    "note": "1,000 files, 64 MiB",
+    "noteX": 776
+   },
+   {
+    "id": "files",
+    "path": "│   f00000000 … f00000999"
+   },
+   {
+    "id": "manifest",
+    "path": "├ src.manifest.json",
+    "note": "by rank 0",
+    "noteX": 830
+   },
+   {
+    "id": "rank0",
+    "path": "├ rank0/archive-<i>.tar",
+    "note": "made in TAR",
+    "noteX": 850
+   },
+   {
+    "id": "rank13",
+    "path": "├ rank1/ … rank3/",
+    "note": "node 0",
+    "noteX": 850
+   },
+   {
+    "id": "rank4",
+    "path": "├ rank4/archive-<i>.tar",
+    "note": "made in TAR",
+    "noteX": 850
+   },
+   {
+    "id": "rank57",
+    "path": "└ rank5/ … rank7/",
+    "note": "node 1",
+    "noteX": 850
+   }
+  ]
+ },
+ "phases": [
+  {
+   "name": "setup",
+   "timed": false,
+   "band": "SETUP · untimed · rank 0 builds the tree, every rank checks it",
+   "intro": "before any clock runs, rank 0 alone builds the tree while the other ranks wait.",
+   "src": [
+    "facts:phases[0].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "src"
+     ],
+     "label": "mkdir src/, src/d0000/",
+     "note": "rank 0 only, the other ranks wait at a barrier",
+     "caption": "rank 0 makes the tree's directories. One directory holds all 1,000 files (files_per_dir=1000)."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "src",
+      "files"
+     ],
+     "label": "┌ per file x1,000: open(f, O_CREAT|O_TRUNC)",
+     "note": "one file at a time, each create a metadata call to the server",
+     "caption": "then, one file at a time, rank 0 creates each of the 1,000 files with open(O_CREAT|O_TRUNC), a metadata call to the server."
+    },
+    {
+     "from": "r0",
+     "to": "pc0",
+     "kind": "write",
+     "tree": [
+      "src",
+      "files"
+     ],
+     "label": "│ write(f, seeded bytes)",
+     "note": "buffered into node 0's page cache, no fsync under cache=as-is",
+     "caption": "it writes the file's bytes buffered. They land in node 0's page cache, and under cache=as-is nothing evicts them."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "src",
+      "files"
+     ],
+     "label": "└ close(f)",
+     "note": "no fsync, but on NFS close sends the file's dirty pages to the server, then the next file",
+     "caption": "it closes the file before the next one: no fsync, but on NFS the close sends the file's dirty pages to the server."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "manifest"
+     ],
+     "label": "open(src.manifest.json, O_WRONLY|O_CREAT|O_TRUNC)",
+     "note": "write_whole creates the manifest beside the tree",
+     "caption": "rank 0 creates the manifest file beside the tree, a metadata call to the server."
+    },
+    {
+     "from": "r0",
+     "to": "pc0",
+     "kind": "write",
+     "tree": [
+      "manifest"
+     ],
+     "label": "write(manifest JSON)",
+     "note": "path, size, blake2b of each file",
+     "caption": "it writes the manifest: each file's path, size, and blake2b digest."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "manifest"
+     ],
+     "label": "close(manifest)",
+     "note": "no fsync, but on NFS the close sends its pages to the server",
+     "caption": "it closes the manifest. On NFS the close sends its pages to the server."
+    },
+    {
+     "from": "r0",
+     "kind": "cread",
+     "tree": [
+      "manifest",
+      "src"
+     ],
+     "label": "read manifest; walk tree",
+     "note": "rank 0 checks the tree once before the barrier. It just wrote the manifest, so node 0's page cache may serve it",
+     "caption": "rank 0 checks the new tree against its manifest once, still before the barrier."
+    },
+    {
+     "from": "r0",
+     "kind": "cread",
+     "tree": [
+      "manifest",
+      "src",
+      "rank0",
+      "rank4"
+     ],
+     "label": "mkdir rank0/; read manifest; walk tree",
+     "also": {
+      "from": "r4",
+      "kind": "read",
+      "label": "rank 4: mkdir rank4/; same check"
+     },
+     "note": "every rank, after one barrier: the tree must hold exactly the manifest's files. Node 1 has not read the manifest, so its first read goes to the server",
+     "caption": "after the barrier every rank makes its own rank<r>/ directory, then checks the tree against the manifest."
+    }
+   ]
+  },
+  {
+   "name": "prepare",
+   "timed": false,
+   "band": "PREPARE · untimed · cache=as-is (default): nothing is evicted",
+   "intro": "the runner stats the tree's files on every node and measures what each node already caches.",
+   "src": [
+    "facts:phases[1].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "src",
+      "files"
+     ],
+     "label": "stat x250, its share of the tree",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: stat x250, node 1's share"
+     },
+     "note": "the 4 ranks of a node split its 1,000 files, and names and attributes end up cached on each node",
+     "caption": "each rank stats its share of the tree files. This reads no file data.",
+     "src": [
+      "computed:the 4 ranks of a node split the node's 1,000 named tree files into contiguous shares of 1000 / 4 = 250"
+     ]
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Each node's lowest rank, rank 0 and rank 4, maps the 1,000 files and asks mincore which pages its node holds: node 0 may be near 100 percent, node 1 near 0. Barrier, agreement, then each rank reads its clock: t0.",
+     "caption": "residency is measured, not changed. Then comes a barrier, and each rank reads its clock (t0)."
+    }
+   ]
+  },
+  {
+   "name": "tar",
+   "timed": true,
+   "band": "TAR · timed · 1 op = create, fill, and close one archive",
+   "intro": "each rank writes 5 archives of the whole tree, ops 0 to 4, one timed op each, without waiting for the others.",
+   "timer": [
+    "1 op =",
+    "1 whole",
+    "archive"
+   ],
+   "src": [
+    "facts:phases[2].span",
+    "facts:measures.op"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "rank0"
+     ],
+     "label": "open(rank0/archive-0.tar, O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC)",
+     "note": "op 0 (archive-0.tar), the first of 5, the stopwatch starts before this open",
+     "caption": "op 0: rank 0 creates its first archive, archive-0.tar. The op's stopwatch starts just before the open."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "src"
+     ],
+     "label": "listdir(src/); lstat(src/d0000)",
+     "note": "the walk starts at the tree's one directory",
+     "caption": "it lists src/ and lstats its one entry, d0000/. The walk is lazy, so each member is written as soon as it is found."
+    },
+    {
+     "from": "r0",
+     "to": "pc0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "rank0"
+     ],
+     "label": "write(archive, 512 B header of d0000/)",
+     "note": "the directory's header comes before its listing",
+     "caption": "it writes d0000/'s 512-byte USTAR header into the archive before it looks inside the directory."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "src",
+      "files"
+     ],
+     "label": "listdir(src/d0000)",
+     "note": "1,000 names, sorted",
+     "caption": "it lists d0000/: 1,000 names, taken in sorted order."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "files"
+     ],
+     "label": "┌ per file x1,000: lstat(f)",
+     "note": "f00000000 to f00000999, the rows from ┌ to └ run for one file before the next starts",
+     "caption": "then one file at a time, from f00000000 to f00000999: first it lstats the file."
+    },
+    {
+     "from": "r0",
+     "to": "pc0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "rank0"
+     ],
+     "label": "│ write(archive, 512 B header of f)",
+     "note": "the file's size is in the header",
+     "caption": "it writes the file's 512-byte header into the archive."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "files"
+     ],
+     "label": "│ open(f, O_RDONLY|O_CLOEXEC)",
+     "note": "the source file, read-only",
+     "caption": "it opens the file read-only."
+    },
+    {
+     "from": "r0",
+     "kind": "cread",
+     "timed": true,
+     "tree": [
+      "files"
+     ],
+     "label": "│ sendfile reads f (in the kernel)",
+     "also": {
+      "from": "r4",
+      "kind": "read",
+      "label": "rank 4: sendfile reads f"
+     },
+     "note": "in the kernel, f never enters the process. Node 0 may serve f from its page cache. On node 1 the first of ranks 4 to 7 to read f fetches it",
+     "caption": "sendfile reads the file in the kernel. Node 0 may serve it from its page cache. On node 1 the first rank to read a file, rank 4 or another, fetches it from the server."
+    },
+    {
+     "from": "r4",
+     "kind": "cread",
+     "timed": true,
+     "tree": [
+      "files",
+      "rank4"
+     ],
+     "label": "│ rank 4: or node 1's page cache",
+     "note": "when rank 5, 6, or 7 read f first, since ranks 4 to 7 start together and read in the same order",
+     "caption": "rank 4 is not always first on node 1: for a file that rank 5, 6, or 7 read first, rank 4 may find it in node 1's page cache."
+    },
+    {
+     "from": "r0",
+     "to": "pc0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "rank0"
+     ],
+     "label": "│ sendfile writes f's bytes into archive",
+     "also": {
+      "from": "r4",
+      "to": "pc1",
+      "kind": "write",
+      "label": "rank 4: into its archive"
+     },
+     "note": "same sendfile call, no user buffer. 67,108,864 B of each 67,880,960 B archive is file data",
+     "caption": "the same sendfile call writes the file's bytes into the archive, buffered in the node's page cache. This is most of what an op writes.",
+     "src": [
+      "computed:sum(tree_sizes(1000, 64 MiB, lognormal, seed 0)) = 67,108,864 B of file data, which tree_sizes makes exact"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "files"
+     ],
+     "label": "│ close(f)",
+     "note": "the source file",
+     "caption": "it closes the source file."
+    },
+    {
+     "from": "r0",
+     "to": "pc0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "rank0"
+     ],
+     "label": "└ write(archive, zero pad to 512 B)",
+     "note": "999 of the 1,000 files need one, then the next file",
+     "caption": "it pads the file's data to a whole 512-byte block, then goes on to the next file.",
+     "src": [
+      "computed:tree_sizes(1000, 64 MiB, lognormal, seed 0) has 999 sizes that are not a multiple of 512, so 999 files take one zero-pad write"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": "pc0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "rank0"
+     ],
+     "label": "write 2 end blocks; pad to 10,240 B",
+     "note": "after the last file: 1,024 B + 8,704 B, 67,880,960 B per archive",
+     "caption": "after the last file it writes two zero blocks and pads the archive to a whole 10,240-byte record.",
+     "src": [
+      "computed:tree_sizes(1000, 64 MiB, lognormal, seed 0) padded to 512 B per file is 67,358,720 B; plus 1,001 headers of 512 B, 1,024 B of end blocks, and an 8,704 B pad to a 10,240 B record: 67,880,960 B per archive"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "rank0"
+     ],
+     "label": "close(archive)",
+     "note": "durability=close (default): no fsync, but on NFS close sends the archive's dirty pages to the server, and the span ends here",
+     "caption": "it closes the archive (durability=close, default, so no fsync, though on NFS the close still flushes the archive to the server). The op's stopwatch stops here."
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "rank0",
+      "rank4",
+      "files"
+     ],
+     "label": "ops 1 to 4: the same calls, writing archive-1.tar … archive-4.tar",
+     "also": {
+      "from": "r4",
+      "to": "pc1",
+      "kind": "write",
+      "label": "rank 4: ops 1 to 4, its own pace"
+     },
+     "note": "each op reads the tree again and writes the same 67,880,960 B, no rank waits for another",
+     "caption": "ops 1 to 4 repeat it into archive-1.tar to archive-4.tar. The loop work between ops is in the window but in no op's stopwatch.",
+     "to": "pc0"
+    }
+   ]
+  },
+  {
+   "name": "verify",
+   "timed": false,
+   "band": "VERIFY · untimed · read every archive back",
+   "intro": "after the clocks stop, each rank reads its own archives back and checks every member.",
+   "src": [
+    "facts:phases[3].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "cread",
+     "tree": [
+      "rank0"
+     ],
+     "label": "open + read archive-0 … archive-4 (tarfile)",
+     "also": {
+      "from": "r4",
+      "kind": "cread",
+      "label": "rank 4: its own 5 archives"
+     },
+     "note": "blake2b of each member vs the manifest, just written on this node, so it may come from the page cache",
+     "caption": "each member's blake2b must match the manifest, or the run fails with verify_mismatch. Each rank also checks the zero padding and end blocks. The bytes may come from the node's page cache.",
+     "src": [
+      "facts:phases[3].outside"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "teardown",
+   "timed": false,
+   "band": "TEARDOWN · untimed · remove the run's files",
+   "intro": "each rank removes its own directory, and rank 0 removes the tree.",
+   "src": [
+    "facts:phases[4].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "rank0",
+      "src",
+      "manifest"
+     ],
+     "label": "rmtree rank0/, src/; unlink manifest",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: rmtree rank4/"
+     },
+     "note": "keep=false (default), and the last rank removes the empty run directory",
+     "caption": "each rank removes its rank<r>/ directory, and rank 0 also removes the tree and its manifest."
+    }
+   ]
+  }
+ ],
+ "finalCaption": "All stages shown. One timed op = one archive: create; per member lstat, header, and per file open, sendfile, close, pad; end blocks; close. The rest is untimed.",
+ "finalCaptionSrc": [
+  "facts:phases[2].span",
+  "facts:measures.op"
+ ],
+ "numbersTitle": "What the reported numbers mean",
+ "numbersSrc": [
+  "facts:metrics"
+ ],
+ "numbers": [
+  {
+   "name": "latency p50_ns, p99_ns",
+   "text": "one sample = one archive, open to close. p50 is the headline. p99 needs 100 ops, 20 or more ranks at events=5.",
+   "src": [
+    "facts:metrics[0]",
+    "facts:metrics[1]"
+   ]
+  },
+  {
+   "name": "throughput_bps",
+   "text": "archive bytes of all ranks / the longest rank window (t0 to t1). In this example: 40 x 67,880,960 B. Source reads are not counted.",
+   "src": [
+    "facts:metrics[2]",
+    "computed:tree_sizes(1000, 64 MiB, lognormal, seed 0) padded to 512 B per file is 67,358,720 B; plus 1,001 headers of 512 B, 1,024 B of end blocks, and an 8,704 B pad to a 10,240 B record: 67,880,960 B per archive",
+    "computed:8 ranks x events=5 = 40 archives"
+   ]
+  },
+  {
+   "name": "ops_per_s",
+   "text": "archives per second, all ranks.",
+   "src": [
+    "facts:metrics[3]"
+   ]
+  },
+  {
+   "name": "cache.residency_min_pct / max_pct",
+   "text": "the lowest and highest node's share of the tree in page cache before the phase. Under as-is node 0 can read near 100 and node 1 near 0.",
+   "src": [
+    "facts:metrics[5]"
+   ]
+  }
+ ],
+ "footer": "Not shown: compression=gz (tarfile and gzip, compressed bytes counted), cache=cold (tree copies per event and a drop before the phase), durability=fsync or none.",
+ "footerSrc": [
+  "facts:measures.details[4]",
+  "facts:phases[0].span",
+  "facts:phases[1].span"
+ ]
+}

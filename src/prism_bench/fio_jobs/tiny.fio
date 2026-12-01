@@ -1,0 +1,45 @@
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+# SPDX-License-Identifier: MIT
+# This is a test fio config. Do not use in qualification
+[global]
+size=8M
+ioengine=io_uring
+numjobs=32
+ramp_time=1s
+runtime=20
+time_based=1
+filename_format=testfile.$jobnum.$filenum
+direct=1
+# fio otherwise reuses one buffer, which compressing or deduplicating storage writes faster than PRISM's incompressible payload (fio HOWTO, "refill_buffers").
+refill_buffers=1
+
+[read-throughput]
+bs=512K
+iodepth=64
+rw=read
+stonewall
+
+[write-throughput]
+bs=512K
+iodepth=64
+rw=write
+stonewall
+
+[read-iops]
+bs=4K
+iodepth=256
+rw=randread
+stonewall
+
+[write-iops]
+bs=4K
+iodepth=256
+rw=randwrite
+stonewall
+
+[read-and-write-80]
+rw=randrw
+rwmixread=80
+bs=64K
+iodepth=32
+stonewall

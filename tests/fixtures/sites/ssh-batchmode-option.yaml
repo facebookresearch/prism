@@ -1,0 +1,8 @@
+schema: prism.site/v1
+name: local
+scheduler: local
+mounts:
+  scratch: /tmp/prism-smoke
+launch:
+  command: "{bin} launch --ranks {ranks} -- {prism}"
+access: {via: ssh, host: login1, options: ["BatchMode=no"]}

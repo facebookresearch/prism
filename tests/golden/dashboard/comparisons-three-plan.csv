@@ -1,0 +1,8 @@
+cell_label,phase,metric,baseline,target,baseline_median,target_median,ratio,baseline_min,baseline_max,target_min,target_max,baseline_repeats,target_repeats,baseline_reasons,target_reasons,confounds,interleaved,rate_metric,baseline_cell,target_cell
+metadata.create ranks=1,create,ops_per_s,ext4,btrfs,110.0,80.0,0.7272727272727273,100.0,120.0,70.0,90.0,3,3,,,,true,ops_per_s,110ee48a6a50,1c1dad9ea0c8
+metadata.create ranks=1,create,latency_p50_ns,ext4,btrfs,9090909.0,12500000.0,1.37500001375,8333333.0,10000000.0,11111111.0,14285714.0,3,3,,,,true,ops_per_s,110ee48a6a50,1c1dad9ea0c8
+metadata.create ranks=1,create,latency_p90_ns,ext4,btrfs,9090909.0,12500000.0,1.37500001375,8333333.0,10000000.0,11111111.0,14285714.0,3,3,,,,true,ops_per_s,110ee48a6a50,1c1dad9ea0c8
+metadata.create ranks=1,create,ops_per_s,ext4,xfs,110.0,140.0,1.2727272727272727,100.0,120.0,130.0,150.0,3,3,,,,true,ops_per_s,110ee48a6a50,af7c62a78abd
+metadata.create ranks=1,create,latency_p50_ns,ext4,xfs,9090909.0,7142857.0,0.7857142778571428,8333333.0,10000000.0,6666666.0,7692307.0,3,3,,,,true,ops_per_s,110ee48a6a50,af7c62a78abd
+metadata.create ranks=1,create,latency_p90_ns,ext4,xfs,9090909.0,7142857.0,0.7857142778571428,8333333.0,10000000.0,6666666.0,7692307.0,3,3,,,,true,ops_per_s,110ee48a6a50,af7c62a78abd
+metadata.create ranks=1,create,latency_p99_ns,ext4,xfs,9090909.0,7142857.0,0.7857142778571428,8333333.0,10000000.0,6666666.0,7692307.0,3,3,,,,true,ops_per_s,110ee48a6a50,af7c62a78abd

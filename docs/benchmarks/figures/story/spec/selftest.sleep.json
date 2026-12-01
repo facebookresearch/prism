@@ -1,0 +1,776 @@
+{
+ "name": "selftest.sleep",
+ "period": 30,
+ "title": {
+  "t": "selftest.sleep: what one run does, panel by panel",
+  "c": [
+   "facts:title"
+  ]
+ },
+ "subtitle": {
+  "t": "Every timed op only sleeps 1 ms, so the expected numbers are known and the runner's launch and clocks can be checked. Panels play in order, and the blue bar says what is happening now. All values are defaults.",
+  "c": [
+   "facts:one_liner",
+   "facts:measures.summary"
+  ]
+ },
+ "mount": {
+  "t": "the target: shared or node-local",
+  "c": [
+   "facts:measures.details[10]"
+  ]
+ },
+ "staticCaption": "All panels at once (motion reduced). Panel numbers are the explainer's phase numbers: 1 start, 3 prepare, 5 sleep, 6 verify and 7 teardown. 2 setup probes nothing, and 4 warmup is off.",
+ "md": {
+  "t": "The figure is a storyboard of one selftest.sleep run at its defaults, drawn for 8 ranks on 2 nodes, 4 ranks per node. Each numbered panel is one phase, numbered as in the phase table. On the left are the callers it follows, rank 0 on node 0 (blue) and rank 4 on node 1 (purple), each one PRISM process, a CPU process. On the right is the target directory, which may be a shared mount or a node-local one. It holds only a probe file that rank 0 creates and removes before the mkdir, and the work directory prism-<run_id>/, which stays empty. Panel 1 is phase start (untimed). Rank 0 measures each other clock domain's offset with ping-pongs to its lowest rank over the network. Rank 0 then reads the target's block size with statvfs. On an NFS mount rank 0 and rank 4, the lowest ranks of their nodes, wait 1 s to check that the mount is idle. Then rank 0 calls statvfs again, creates one O_DIRECT probe file, checks for tmpfs with statfs, writes and reads back one 4096-byte block, unlinks the probe, and makes the work directory. Rank 4 calls the same mkdir. Panel 3 is prepare (untimed): setup probed nothing, cache=as-is evicts nothing, and the lowest rank of each node lists the empty work directory. Panel 5 is the timed phase sleep: each rank runs 1,000 ops, each a time.sleep of 800 microseconds and a busy-spin on perf_counter_ns to 1 ms. No call reaches the target, so the panel draws no arrow. Each green box on the timeline is one timed span. Panel 6 is verify and teardown (untimed): the clocks are calibrated again, each rank's median op must be within 100,000 ns of 1 ms, and each rank that made a work directory removes it: rank 0, and rank 4 too on a node-local target. The last panel says what each number means.",
+  "c": [
+   "facts:phases[0].span",
+   "facts:phases[2].span",
+   "facts:phases[4].span",
+   "facts:phases[5].span",
+   "facts:phases[6].span",
+   "facts:measures.details[0]"
+  ]
+ },
+ "footer": {
+  "t": "Drawn at defaults: sleep_ns=1,000,000, ops=1000, warmup_ops=0, bytes_per_op=0, no straggler_rank, no fail_rank, no duration_s, require=[], tolerance_ns=100,000. Off by default and not drawn: the warmup phase, the stonewall, a straggler, a failing rank. The target may be a shared mount or a node-local directory.",
+  "c": [
+   "facts:measures.details[3]",
+   "facts:measures.details[10]"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 run the same sleep loop at the same time. Each rank runs its own loop independently.",
+  "notes": [
+   {
+    "text": "Every caller is a CPU process: the rank calls time.sleep and then busy-spins on the node's monotonic counter (perf_counter_ns). selftest.sleep has no GPU or torch code, starts no thread or child process, and requires nothing at its defaults.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "Only the runner's calls reach the target. Every rank stats and resolves it (isdir, realpath, an O_PATH open to find its mount). Rank 0 describes it (mount entry, a probe file, statfs, statvfs) and makes the work directory. The first rank of each other node calls the same mkdir. The lowest rank of each node lists the work directory before the phase, and each rank that made a work directory removes it at the end. No timed op touches storage.",
+    "src": [
+     "facts:measures.details[0]"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "beats": [
+  {
+   "id": "c1",
+   "t0": 0,
+   "t1": 3,
+   "caption": {
+    "t": "Phase 1 start, untimed. After one barrier, rank 0 measures each other clock domain's offset with 32 ping-pongs, then calls statvfs on the target. On NFS, a 1 s idle check follows.",
+    "c": [
+     "facts:phases[0].span"
+    ]
+   }
+  },
+  {
+   "id": "c2",
+   "t0": 3,
+   "t1": 6.5,
+   "caption": {
+    "t": "Phase 1 start, untimed. Rank 0 calls statvfs again, creates a probe file, calls statfs (is it tmpfs?), writes and reads back 4096 B with O_DIRECT, unlinks it, then makes prism-<run_id>/.",
+    "c": [
+     "facts:measures.details[0]"
+    ]
+   }
+  },
+  {
+   "id": "p1",
+   "t0": 6.5,
+   "t1": 9.5,
+   "caption": {
+    "t": "Phase 3 prepare, untimed. Setup probed nothing. cache=as-is evicts nothing. The lowest rank of each node lists the empty work directory. A barrier, an agreement, then t0.",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   }
+  },
+  {
+   "id": "s1",
+   "t0": 9.5,
+   "t1": 13,
+   "caption": {
+    "t": "Phase 5 sleep, op 1 of 1,000, timed: read the clock, time.sleep(0.0008), spin on the clock until 1 ms has passed, read the clock again. No call reaches the target.",
+    "c": [
+     "facts:phases[4].span"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "t0": 13,
+   "t1": 16.5,
+   "caption": "Phase 5 sleep, ops 2 to 1,000, timed: each rank runs its own loop independently, and no rank waits for another between ops."
+  },
+  {
+   "id": "s3",
+   "t0": 16.5,
+   "t1": 18,
+   "caption": "Phase 5 sleep: after op 1,000 each rank reads its clock, t1, about 1 s after its own t0."
+  },
+  {
+   "id": "v1",
+   "t0": 18,
+   "t1": 21.5,
+   "caption": {
+    "t": "Phase 6 verify, untimed. The clocks are calibrated again. Each rank's median op must be within tolerance_ns=100,000 of 1,000,000 ns, or the run fails.",
+    "c": [
+     "facts:phases[5].span"
+    ]
+   }
+  },
+  {
+   "id": "t1",
+   "t0": 21.5,
+   "t1": 24.5,
+   "caption": {
+    "t": "Phase 7 teardown, untimed. The scenario does nothing. Each rank that made a work directory removes it: rank 0, and rank 4 too on a node-local target.",
+    "c": [
+     "facts:phases[6].span"
+    ]
+   }
+  },
+  {
+   "id": "m",
+   "t0": 24.5,
+   "t1": 30,
+   "caption": {
+    "t": "What the numbers mean: latency is one sleep span, ops_per_s is all ops over the longest rank window, and skew_bound_ns bounds the start error.",
+    "c": [
+     "facts:metrics[0].formula",
+     "facts:metrics[1].formula",
+     "facts:metrics[4].formula"
+    ]
+   }
+  }
+ ],
+ "rows": {
+  "root": "<target>/",
+  "rows": [
+   {
+    "id": "probe",
+    "text": ".prism-direct-probe-* (gone before mkdir)"
+   },
+   {
+    "id": "wd",
+    "text": "prism-<run_id>/"
+   },
+   {
+    "id": "empty",
+    "indent": 1,
+    "dim": true,
+    "text": {
+     "t": "(no file, ever)",
+     "c": [
+      "facts:measures.details[0]"
+     ]
+    }
+   }
+  ]
+ },
+ "panels": [
+  {
+   "num": 1,
+   "phase": 0,
+   "timed": false,
+   "beats": [
+    "c1",
+    "c2"
+   ],
+   "title": {
+    "t": "Start: calibrate the clocks, probe the target",
+    "c": [
+     "facts:phases[0].name",
+     "facts:phases[0].span"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: feeds the skew numbers",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lines": [
+      "describes the target for the record"
+     ],
+     "lanes": [
+      {
+       "op": "statvfs, open, statfs, write, close",
+       "sub": "O_WRONLY|O_CREAT|O_TRUNC|O_DIRECT",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "c2",
+         "from": 0,
+         "to": 0.35,
+         "rows": [
+          "probe"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "open, read, close",
+       "sub": "O_RDONLY|O_DIRECT: the same 4096 B back",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "c2",
+         "from": 0.35,
+         "to": 0.65,
+         "rows": [
+          "probe"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "unlink, mkdir",
+       "sub": "probe gone, then prism-<run_id>/",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "c2",
+         "from": 0.65,
+         "to": 0.8,
+         "rows": [
+          "probe"
+         ]
+        },
+        {
+         "beat": "c2",
+         "from": 0.8,
+         "to": 1,
+         "rows": [
+          "wd"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "mkdir prism-<run_id>/",
+       "sub": {
+        "t": "first rank on node 1: EEXIST if shared",
+        "c": [
+         "facts:measures.details[10]"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "c2",
+         "from": 0.8,
+         "to": 1,
+         "rows": [
+          "wd"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "Before the probe, every rank leaves one barrier and rank 0 runs 32 ping-pong exchanges with the lowest rank of each other clock domain, over the network and not the target, to measure each domain's clock offset and round trip. Rank 0 then calls statvfs on the target. On an NFS mount the lowest rank of each node then waits 1 s, reading only /proc/self/mountstats, to check that the mount is idle. Setup then probes nothing: the class requires nothing and require=[] (default). Both opens also pass O_CLOEXEC.",
+    "c": [
+     "facts:phases[0].span",
+     "facts:phases[1].span"
+    ]
+   }
+  },
+  {
+   "num": 3,
+   "phase": 2,
+   "timed": false,
+   "beats": [
+    "p1"
+   ],
+   "title": {
+    "t": "Prepare: cache=as-is",
+    "c": [
+     "facts:phases[2].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: outside every span",
+    "c": [
+     "facts:phases[2].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[2].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/",
+    "rows": [
+     {
+      "id": "wd",
+      "text": "prism-<run_id>/"
+     },
+     {
+      "id": "empty",
+      "indent": 1,
+      "dim": true,
+      "text": {
+       "t": "(no file, ever)",
+       "c": [
+        "facts:measures.details[0]"
+       ]
+      }
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "scandir prism-<run_id>/",
+       "sub": "lowest rank of node 0: no file found",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "rows": [
+          "wd"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "the same on node 1",
+       "sub": "lowest rank of node 1",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "rows": [
+          "wd"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "With no file, the page-cache residency is measured over 0 bytes: 0.0. Then a barrier, an agreement, and each rank reads the clock: t0. The barrier and the agreement are the last collectives before t0. From t0 on, no rank waits for another until the phase ends.",
+    "c": [
+     "facts:measures.details[9]"
+    ]
+   }
+  },
+  {
+   "num": 5,
+   "phase": 4,
+   "timed": true,
+   "beats": [
+    "s1",
+    "s2",
+    "s3"
+   ],
+   "title": {
+    "t": "Timed sleeps: phase sleep",
+    "c": [
+     "facts:phases[4].name"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: one span per sleep",
+    "c": [
+     "facts:phases[4].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "timed spans: local work, no call",
+    "c": [
+     "facts:phases[4].span"
+    ]
+   },
+   "store": {
+    "root": "<target>/",
+    "rows": [
+     {
+      "id": "wd3",
+      "text": "prism-<run_id>/"
+     },
+     {
+      "id": "idle",
+      "indent": 1,
+      "dim": true,
+      "text": {
+       "t": "no call while timed",
+       "c": [
+        "facts:measures.details[0]"
+       ]
+      }
+     }
+    ]
+   },
+   "callers": [],
+   "strip": {
+    "leadW": 118,
+    "rows": [
+     {
+      "color": 0,
+      "lead": {
+       "t": "rank 0 · node 0:",
+       "c": [
+        "facts:phases[4].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0"
+       },
+       {
+        "kind": "span",
+        "t": "op 1",
+        "w": 70,
+        "c": [
+         "facts:phases[4].span"
+        ],
+        "beats": [
+         "s1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "op 2",
+        "w": 74,
+        "c": [
+         "facts:phases[4].span"
+        ],
+        "beats": [
+         "s2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "op 3",
+        "w": 71,
+        "c": [
+         "facts:phases[4].span"
+        ],
+        "beats": [
+         "s2"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "996 more",
+        "c": [
+         "computed:1000 - 4 = 996"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "op 1000",
+        "w": 78,
+        "beats": [
+         "s2"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t1"
+       }
+      ]
+     },
+     {
+      "color": 1,
+      "lead": {
+       "t": "rank 4 · node 1:",
+       "c": [
+        "facts:phases[4].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0"
+       },
+       {
+        "kind": "span",
+        "t": "op 1",
+        "w": 76,
+        "c": [
+         "facts:phases[4].span"
+        ],
+        "beats": [
+         "s1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "op 2",
+        "w": 70,
+        "c": [
+         "facts:phases[4].span"
+        ],
+        "beats": [
+         "s2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "op 3",
+        "w": 75,
+        "c": [
+         "facts:phases[4].span"
+        ],
+        "beats": [
+         "s2"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "996 more",
+        "c": [
+         "computed:1000 - 4 = 996"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "op 1000",
+        "w": 62,
+        "beats": [
+         "s2"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t1"
+       }
+      ]
+     }
+    ]
+   },
+   "note": {
+    "t": "No call reaches the target, so this panel draws no arrow. Each op of rank 0 and rank 4 is local work on its own CPU: the recorder reads perf_counter_ns, time.sleep(0.0008) gives up the CPU for 800 µs, a spin on perf_counter_ns covers the last 200 µs, and the recorder reads the clock again. Each green box is one timed span: one 1,000,000 ns sleep between two clock reads, a few µs over 1 ms on a healthy host. Widths differ only to show that ranks are not in lockstep. Each rank runs its own 1,000 ops and ends at its own t1. The gaps are loop work, a second clock pair kept for verify and a list append: in the window, so in ops_per_s, but in no latency.",
+    "c": [
+     "facts:phases[4].span",
+     "facts:phases[4].outside"
+    ]
+   }
+  },
+  {
+   "num": 6,
+   "phase": 5,
+   "timed": false,
+   "beats": [
+    "v1",
+    "t1"
+   ],
+   "title": {
+    "t": "Verify, then teardown (phase 7)",
+    "c": [
+     "facts:phases[5].name",
+     "facts:phases[6].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: second calibration, then checks",
+    "c": [
+     "facts:phases[5].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[5].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/",
+    "rows": [
+     {
+      "id": "wd",
+      "text": "prism-<run_id>/"
+     },
+     {
+      "id": "empty",
+      "indent": 1,
+      "dim": true,
+      "text": {
+       "t": "(no file, ever)",
+       "c": [
+        "facts:measures.details[0]"
+       ]
+      }
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "scandir, rmdir prism-<run_id>/",
+       "sub": {
+        "t": "teardown: rank 0 made it, so removes it",
+        "c": [
+         "facts:phases[6].span"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t1",
+         "rows": [
+          "wd"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "scandir, rmdir prism-<run_id>/",
+       "sub": "its own copy, only if node-local",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t1",
+         "rows": [
+          "wd"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "Verify first calibrates the clocks again. Then each rank, rank 4 too, takes median_low of its own op times. The check makes no call to the target. A median more than tolerance_ns from the asked sleep fails the run with verify_mismatch (exit 4), naming the rank. After a passing run, teardown removes the work directory. A failed run's is removed after the record.",
+    "c": [
+     "facts:phases[5].span"
+    ]
+   }
+  },
+  {
+   "num": "=",
+   "kind": "meaning",
+   "beats": [
+    "m"
+   ],
+   "title": "What the reported numbers mean",
+   "rows": [
+    {
+     "lead": {
+      "t": "latency p50 / p99",
+      "c": [
+       "facts:metrics[0].name"
+      ]
+     },
+     "text": {
+      "t": "nearest-rank percentiles of the spans (green boxes) of all ranks, one sleep each. They should sit just above sleep_ns=1,000,000. The excess is timer and scheduler overhead of the host, not storage.",
+      "c": [
+       "facts:metrics[0].formula",
+       "facts:metrics[0].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "ops_per_s",
+      "c": [
+       "facts:metrics[1].name"
+      ]
+     },
+     "text": {
+      "t": "all ranks' ops / the longest rank window (t1 minus t0). Ideal in this example: 8 ranks x 1,000 = 8,000 ops/s. A slow rank lowers it.",
+      "c": [
+       "facts:metrics[1].formula",
+       "facts:metrics[1].read",
+       "computed:8 ranks x 10**9 / 1,000,000 ns = 8,000 ops/s"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "start spread, skew",
+      "c": [
+       "facts:metrics[4].name"
+      ]
+     },
+     "text": {
+      "t": "start_spread_ns: how far apart the ranks read t0, on rank 0's clock. skew_bound_ns: a bound on that from the two calibrations. timing_quality is good when the bound is at most 1 % of the window.",
+      "c": [
+       "facts:metrics[4].formula",
+       "facts:metrics[5].formula"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "straggler_ratio",
+      "c": [
+       "facts:metrics[3].name"
+      ]
+     },
+     "text": {
+      "t": "the slowest rank's window over the lower median window: about 1 here, since straggler_rank=null (default).",
+      "c": [
+       "facts:metrics[3].formula"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+# site: launch.ranks_per_node=1, every CPU to the rank
+# scenarios: data.read
+# node-hours per system: at most 33.60 at limits.max_job_minutes=10, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: image-stage-in
+intent: >-
+  How long each node takes to read the part of one shared image that a sandbox
+  start needs, when 1, 4, or 16 nodes start at once, against reading the whole
+  image.
+# One rank per node with every CPU, so the ranks of a job are nodes. Every rank
+# reads the same 4 GiB image (layout shared, hot), from a cold cache, in random
+# 1 MiB ranges, as a lazily fetched image is read, and all ranks start at one
+# instant. read_fraction 0.064 is the share of the pulled data that a container
+# read at start in Slacker (FAST 2016), 0.13 a second point chosen at about twice
+# that, to show whether the time falls with the fraction, and 1.0 reads the whole
+# image as a control. dataset_dir keeps the image between jobs and repeats, so
+# setup writes it once; remove prism-stage-in-4g from the target after the
+# campaign. Each rank reads the image in one op, so read the largest read (latency
+# max) and the phase wall; a 1-rank cell has no p50.
+# The 4-rank cells span 4 nodes, which makes this a dense campaign, so ask the
+# storage owner before you run any stage of it (docs/scheduling.md).
+targets:
+  fs: /mnt/shared/prism
+defaults:
+  repeat: 3
+jobs:
+  - name: stage-in
+    scenario: data.read
+    target: fs
+    params: &stage {layout: shared, hot: true, files_per_rank: 1, file_size: [4GiB], cache: cold, io_mode: buffered, access: random, range_bytes: 1MiB, duration_s: null, dataset_dir: prism-stage-in-4g}
+    matrix:
+      read_fraction: [0.064, 0.13, 1.0]
+      ranks: [1, 4]
+  # gated: run only in its own pass, after the storage owner agrees to 16 nodes
+  # reading the image cold at once
+  - name: stage-in-herd
+    scenario: data.read
+    target: fs
+    params: *stage
+    matrix:
+      read_fraction: [0.064, 0.13, 1.0]
+      ranks: [16]

@@ -1,0 +1,1053 @@
+{
+ "name": "metadata.stat",
+ "style": "story",
+ "inputs_sha256": "51e8806c716e22bc50b04fb0d0d87adcff5b7891b3839bc4054d4da712649159",
+ "loop_s": 30,
+ "checkpoints": [
+  2,
+  6,
+  9,
+  11.5,
+  14.8,
+  17.5,
+  20.3,
+  23.5,
+  27.5
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 4,
+   "beat": "s1"
+  },
+  {
+   "t0": 4,
+   "t1": 8,
+   "beat": "p1"
+  },
+  {
+   "t0": 8,
+   "t1": 10,
+   "beat": "p2"
+  },
+  {
+   "t0": 10,
+   "t1": 13,
+   "beat": "r1"
+  },
+  {
+   "t0": 13,
+   "t1": 16.5,
+   "beat": "r2"
+  },
+  {
+   "t0": 16.5,
+   "t1": 18.5,
+   "beat": "r3"
+  },
+  {
+   "t0": 18.5,
+   "t1": 22,
+   "beat": "v1"
+  },
+  {
+   "t0": 22,
+   "t1": 25,
+   "beat": "v2"
+  },
+  {
+   "t0": 25,
+   "t1": 30,
+   "beat": "m"
+  }
+ ],
+ "labels": [
+  {
+   "text": "metadata.stat: what one run does, panel by panel",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Each rank stats the 10,000 empty files it created, one timed op per stat. Panels play in order; the blue bar says what is happening now. All values are defaults.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls on their own files at the same time.",
+   "where": "who strip"
+  },
+  {
+   "text": "Every caller is a CPU process: the rank makes each call itself with Python's os module. metadata.stat has no GPU or torch code, starts no thread or child process, and requires nothing.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "In this example the 8 ranks own 80,000 empty files, 10,000 each (files_per_rank=10000, file_size=0, defaults). With stat_peer=0 (default) each rank stats only its own files. Rank 0 and rank 4 are the lowest rank of their node, so they also run the untimed walk before the phase.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:8 ranks x 10,000 files_per_rank = 80,000 files"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "caller box",
+   "where": "legend"
+  },
+  {
+   "text": "storage under test (--target)",
+   "where": "legend"
+  },
+  {
+   "text": "call or write",
+   "where": "legend"
+  },
+  {
+   "text": "read: data back",
+   "where": "legend"
+  },
+  {
+   "text": "timed span",
+   "where": "legend"
+  },
+  {
+   "text": "untimed",
+   "where": "legend"
+  },
+  {
+   "text": "1 Setup, untimed. Each rank makes rank-<r>/ and creates its 10,000 files: open(O_WRONLY|O_CREAT|O_EXCL, 0644), close. file_size=0: nothing is written.",
+   "where": "caption s1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "2 Prepare, untimed. cache=as-is: nothing is evicted. Each node's lowest rank lists 4 rank directories and stats their 40,000 files.",
+   "where": "caption p1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:4 ranks per node = 4 rank directories listed per node"
+    },
+    {
+     "src": "computed:4 ranks per node x 10,000 files per rank = 40,000 size stats per node"
+    }
+   ]
+  },
+  {
+   "text": "2 Prepare, untimed. Barrier and agreement, then each rank reads its own clock: t0. No aligned start in the stat phase.",
+   "where": "caption p2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "3 stat, op 1, timed: rank 0 stats rank-00000/f0000000, its own file. The reply can come from node 0's attribute cache, else the server.",
+   "where": "caption r1",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "3 stat, ops 2 to 10,000, timed: f0000001 to f0009999 in index order, one span each. Rank 4 does the same in rank-00004/.",
+   "where": "caption r2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "3 stat: after op 10,000 each rank reads t1 on its own clock. No stonewall (duration_s=null).",
+   "where": "caption r3"
+  },
+  {
+   "text": "4 Verify, untimed. Each rank lists its own directory and stats each file: a regular file of 0 bytes, or verify_mismatch (exit 4).",
+   "where": "caption v1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "4 Teardown, untimed. Each rank unlinks its 10,000 files by name and removes its directory.",
+   "where": "caption v2",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "5 What the numbers mean: ops_per_s = all stats / the longest rank window; latency = one os.stat span.",
+   "where": "caption m",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].read"
+    }
+   ]
+  },
+  {
+   "text": "All five panels at once (motion reduced). Read them in order: 1 setup, 2 prepare, 3 timed stats, 4 verify and teardown, 5 what the numbers mean.",
+   "where": "caption (reduced motion)"
+  },
+  {
+   "text": "the --target mount, seen by both nodes",
+   "where": "panel 1 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[1]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 1 root"
+  },
+  {
+   "text": "rank-00000/",
+   "where": "panel 1 row d0"
+  },
+  {
+   "text": "f0000000",
+   "where": "panel 1 row f0a"
+  },
+  {
+   "text": "f0000001",
+   "where": "panel 1 row f0b"
+  },
+  {
+   "text": "… f0009999",
+   "where": "panel 1 row f0z"
+  },
+  {
+   "text": "rank-00001/",
+   "where": "panel 1 row d1"
+  },
+  {
+   "text": "rank-00002/",
+   "where": "panel 1 row d2"
+  },
+  {
+   "text": "rank-00003/",
+   "where": "panel 1 row d3"
+  },
+  {
+   "text": "rank-00004/",
+   "where": "panel 1 row d4"
+  },
+  {
+   "text": "f0000000",
+   "where": "panel 1 row f4a"
+  },
+  {
+   "text": "f0000001",
+   "where": "panel 1 row f4b"
+  },
+  {
+   "text": "… f0009999",
+   "where": "panel 1 row f4z"
+  },
+  {
+   "text": "rank-00005/",
+   "where": "panel 1 row d5"
+  },
+  {
+   "text": "rank-00006/",
+   "where": "panel 1 row d6"
+  },
+  {
+   "text": "rank-00007/",
+   "where": "panel 1 row d7"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 1 caller 0"
+  },
+  {
+   "text": "creates its 10,000 files",
+   "where": "panel 1 caller 0 line 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 1 caller 1"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 1 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "mkdir(rank-00000)",
+   "where": "panel 1 lane 0 syscalls"
+  },
+  {
+   "text": "its own directory",
+   "where": "panel 1 lane 0 target"
+  },
+  {
+   "text": "open(O_WRONLY|O_CREAT|O_EXCL), close",
+   "where": "panel 1 lane 1 syscalls"
+  },
+  {
+   "text": "×10,000, mode 0644, 0 bytes",
+   "where": "panel 1 lane 1 target"
+  },
+  {
+   "text": "the same in rank-00004/",
+   "where": "panel 1 lane 2 syscalls"
+  },
+  {
+   "text": "each rank creates only its own files",
+   "where": "panel 1 lane 2 target"
+  },
+  {
+   "text": "Every rank first tries mkdir of the work directory and gets EEXIST, because the runner made it. The runner's agreement after setup means every rank's files exist before any phase starts.",
+   "where": "panel 1 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].outside"
+    }
+   ]
+  },
+  {
+   "text": "Setup",
+   "where": "panel 1 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 1 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "the --target mount, seen by both nodes",
+   "where": "panel 2 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[1]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 2 root"
+  },
+  {
+   "text": "rank-00000/",
+   "where": "panel 2 row d0"
+  },
+  {
+   "text": "f0000000",
+   "where": "panel 2 row f0a"
+  },
+  {
+   "text": "f0000001",
+   "where": "panel 2 row f0b"
+  },
+  {
+   "text": "… f0009999",
+   "where": "panel 2 row f0z"
+  },
+  {
+   "text": "rank-00001/",
+   "where": "panel 2 row d1"
+  },
+  {
+   "text": "rank-00002/",
+   "where": "panel 2 row d2"
+  },
+  {
+   "text": "rank-00003/",
+   "where": "panel 2 row d3"
+  },
+  {
+   "text": "rank-00004/",
+   "where": "panel 2 row d4"
+  },
+  {
+   "text": "f0000000",
+   "where": "panel 2 row f4a"
+  },
+  {
+   "text": "f0000001",
+   "where": "panel 2 row f4b"
+  },
+  {
+   "text": "… f0009999",
+   "where": "panel 2 row f4z"
+  },
+  {
+   "text": "rank-00005/",
+   "where": "panel 2 row d5"
+  },
+  {
+   "text": "rank-00006/",
+   "where": "panel 2 row d6"
+  },
+  {
+   "text": "rank-00007/",
+   "where": "panel 2 row d7"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 2 caller 0"
+  },
+  {
+   "text": "lowest rank of node 0",
+   "where": "panel 2 caller 0 line 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 2 caller 1"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 2 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    }
+   ]
+  },
+  {
+   "text": "scandir 4 rank directories",
+   "where": "panel 2 lane 0 syscalls"
+  },
+  {
+   "text": "node 0's rank-00000/ to -00003/",
+   "where": "panel 2 lane 0 target",
+   "sources": [
+    {
+     "src": "computed:4 ranks per node = 4 rank directories listed per node"
+    }
+   ]
+  },
+  {
+   "text": "stat ×40,000",
+   "where": "panel 2 lane 1 syscalls",
+   "sources": [
+    {
+     "src": "computed:4 ranks per node x 10,000 files per rank = 40,000 size stats per node"
+    }
+   ]
+  },
+  {
+   "text": "node 0's files, in path order",
+   "where": "panel 2 lane 1 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[6]"
+    }
+   ]
+  },
+  {
+   "text": "ranks 0-3's attributes",
+   "where": "panel 2 lane 2 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[6]"
+    }
+   ]
+  },
+  {
+   "text": "node 0 made them, so may have them cached",
+   "where": "panel 2 lane 2 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[6]"
+    }
+   ]
+  },
+  {
+   "text": "list and stat node 1's files",
+   "where": "panel 2 lane 3 syscalls"
+  },
+  {
+   "text": "as the lowest rank of node 1",
+   "where": "panel 2 lane 3 target"
+  },
+  {
+   "text": "cache=as-is: nothing is evicted. No metadata phase sets a cache policy, since fadvise would drop only file pages, not attributes. The files are empty, so the page-cache measure samples none. A barrier and an agreement come right before t0.",
+   "where": "panel 2 note"
+  },
+  {
+   "text": "Prepare: stat the files of each node's ranks",
+   "where": "panel 2 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].name"
+    },
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 2 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    }
+   ]
+  },
+  {
+   "text": "the --target mount, seen by both nodes",
+   "where": "panel 3 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[1]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 3 root"
+  },
+  {
+   "text": "rank-00000/",
+   "where": "panel 3 row d0"
+  },
+  {
+   "text": "f0000000",
+   "where": "panel 3 row f0a"
+  },
+  {
+   "text": "f0000001",
+   "where": "panel 3 row f0b"
+  },
+  {
+   "text": "… f0009999",
+   "where": "panel 3 row f0z"
+  },
+  {
+   "text": "rank-00001/",
+   "where": "panel 3 row d1"
+  },
+  {
+   "text": "rank-00002/",
+   "where": "panel 3 row d2"
+  },
+  {
+   "text": "rank-00003/",
+   "where": "panel 3 row d3"
+  },
+  {
+   "text": "rank-00004/",
+   "where": "panel 3 row d4"
+  },
+  {
+   "text": "f0000000",
+   "where": "panel 3 row f4a"
+  },
+  {
+   "text": "f0000001",
+   "where": "panel 3 row f4b"
+  },
+  {
+   "text": "… f0009999",
+   "where": "panel 3 row f4z"
+  },
+  {
+   "text": "rank-00005/",
+   "where": "panel 3 row d5"
+  },
+  {
+   "text": "rank-00006/",
+   "where": "panel 3 row d6"
+  },
+  {
+   "text": "rank-00007/",
+   "where": "panel 3 row d7"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 3 caller 0"
+  },
+  {
+   "text": "stats its own files (stat_peer=0)",
+   "where": "panel 3 caller 0 line 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 3 caller 1"
+  },
+  {
+   "text": "inside one op's span",
+   "where": "panel 3 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "stat(rank-00000/f<i>)",
+   "where": "panel 3 lane 0 syscalls"
+  },
+  {
+   "text": "i = 0 to 9,999, in order",
+   "where": "panel 3 lane 0 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "attributes back",
+   "where": "panel 3 lane 1 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "can come from node 0's attribute cache",
+   "where": "panel 3 lane 1 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "the same stats, on its own clock",
+   "where": "panel 3 lane 2 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "rank-00004/f0000000 … f0009999",
+   "where": "panel 3 lane 2 target"
+  },
+  {
+   "text": "rank 0:",
+   "where": "panel 3 strip 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 0 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "op 1: f0000000",
+   "where": "panel 3 strip 0 seg 1"
+  },
+  {
+   "text": "op 2",
+   "where": "panel 3 strip 0 seg 2"
+  },
+  {
+   "text": "op 3",
+   "where": "panel 3 strip 0 seg 3"
+  },
+  {
+   "text": "… 9,996 more …",
+   "where": "panel 3 strip 0 seg 4"
+  },
+  {
+   "text": "op 10,000",
+   "where": "panel 3 strip 0 seg 5"
+  },
+  {
+   "text": "t1: 10,000 done",
+   "where": "panel 3 strip 0 seg 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 4:",
+   "where": "panel 3 strip 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "skew",
+   "where": "panel 3 strip 1 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 1 seg 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "op 1: f0000000",
+   "where": "panel 3 strip 1 seg 2"
+  },
+  {
+   "text": "op 2",
+   "where": "panel 3 strip 1 seg 3"
+  },
+  {
+   "text": "op 3",
+   "where": "panel 3 strip 1 seg 4"
+  },
+  {
+   "text": "… 9,996 more …",
+   "where": "panel 3 strip 1 seg 5"
+  },
+  {
+   "text": "op 10,000",
+   "where": "panel 3 strip 1 seg 6"
+  },
+  {
+   "text": "t1: rank 4's own",
+   "where": "panel 3 strip 1 seg 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Each green box is one timed os.stat. Box widths only show that spans differ; each rank starts and ends on its own clock. The gaps between boxes are path building: in the window t0 to t1, so in ops_per_s, but in no latency.",
+   "where": "panel 3 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    },
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "Timed stats: phase stat",
+   "where": "panel 3 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: one span per stat",
+   "where": "panel 3 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "the --target mount, seen by both nodes",
+   "where": "panel 4 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[1]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 4 root"
+  },
+  {
+   "text": "rank-00000/",
+   "where": "panel 4 row d0"
+  },
+  {
+   "text": "f0000000",
+   "where": "panel 4 row f0a"
+  },
+  {
+   "text": "f0000001",
+   "where": "panel 4 row f0b"
+  },
+  {
+   "text": "… f0009999",
+   "where": "panel 4 row f0z"
+  },
+  {
+   "text": "rank-00001/",
+   "where": "panel 4 row d1"
+  },
+  {
+   "text": "rank-00002/",
+   "where": "panel 4 row d2"
+  },
+  {
+   "text": "rank-00003/",
+   "where": "panel 4 row d3"
+  },
+  {
+   "text": "rank-00004/",
+   "where": "panel 4 row d4"
+  },
+  {
+   "text": "f0000000",
+   "where": "panel 4 row f4a"
+  },
+  {
+   "text": "f0000001",
+   "where": "panel 4 row f4b"
+  },
+  {
+   "text": "… f0009999",
+   "where": "panel 4 row f4z"
+  },
+  {
+   "text": "rank-00005/",
+   "where": "panel 4 row d5"
+  },
+  {
+   "text": "rank-00006/",
+   "where": "panel 4 row d6"
+  },
+  {
+   "text": "rank-00007/",
+   "where": "panel 4 row d7"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 4 caller 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 4 caller 1"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 4 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].timed"
+    }
+   ]
+  },
+  {
+   "text": "scandir(rank-00000/), stat ×10,000",
+   "where": "panel 4 lane 0 syscalls"
+  },
+  {
+   "text": "regular files of 0 bytes; nothing read",
+   "where": "panel 4 lane 0 target"
+  },
+  {
+   "text": "unlink ×10,000, rmdir(rank-00000)",
+   "where": "panel 4 lane 1 syscalls"
+  },
+  {
+   "text": "by name, without listing",
+   "where": "panel 4 lane 1 target"
+  },
+  {
+   "text": "the same for rank-00004/",
+   "where": "panel 4 lane 2 syscalls"
+  },
+  {
+   "text": "each rank checks only its own files",
+   "where": "panel 4 lane 2 target",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "A missing or wrong file fails the run with verify_mismatch (exit 4); a storage error leaves that file unchecked and fails it with scenario_error. The runner then removes prism-<run_id>.",
+   "where": "panel 4 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "Verify, then teardown",
+   "where": "panel 4 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].name"
+    },
+    {
+     "src": "explain.json:phases[4].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: checks, not in rate",
+   "where": "panel 4 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].timed"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s",
+   "where": "meaning 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].name"
+    }
+   ]
+  },
+  {
+   "text": "all stats by all ranks (80,000 here) / the longest rank window (t1 − t0), shown as lookups/s. Without stat_peer each stat can be served by the client attribute cache, as the mount options allow, so the rate can reflect that cache and PRISM's cost per op more than the server.",
+   "where": "meaning 0 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[0].read"
+    },
+    {
+     "src": "computed:8 ranks x 10,000 files_per_rank = 80,000 files"
+    }
+   ]
+  },
+  {
+   "text": "latency p50 / p99",
+   "where": "meaning 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].name"
+    }
+   ]
+  },
+  {
+   "text": "nearest-rank percentiles of the spans (green boxes) of all ranks: one os.stat each, 80,000 samples, exact.",
+   "where": "meaning 1 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "computed:8 ranks x 10,000 files_per_rank = 80,000 files"
+    }
+   ]
+  },
+  {
+   "text": "herd_ratio",
+   "where": "meaning 2 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].name"
+    }
+   ]
+  },
+  {
+   "text": "median first op / median op. The stat phase starts ranks apart, so it shows first-op warm-up, not a herd.",
+   "where": "meaning 2 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].read"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "panel 5 title"
+  },
+  {
+   "text": "Drawn at defaults: files_per_rank=10000, file_size=0, layout=per_rank, duration_s=null, hot=false, stat_peer=0, names=existing, revisit_s=null. Not drawn: stat_peer, which stats another rank's files; hot=true, phase open, where every rank opens and closes one shared file from one instant; names=missing, which stats names that do not exist; and revisit_s, which stats each file again on a schedule.",
+   "where": "footer",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    },
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:measures.details[8]"
+    },
+    {
+     "src": "explain.json:measures.details[10]"
+    },
+    {
+     "src": "explain.json:measures.details[11]"
+    }
+   ]
+  }
+ ]
+}

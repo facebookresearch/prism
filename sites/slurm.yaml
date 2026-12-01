@@ -1,0 +1,12 @@
+schema: prism.site/v1
+name: slurm
+scheduler: slurm
+mounts:
+  scratch: /mnt/scratch
+launch:
+  command: "srun --ntasks={ranks} --ntasks-per-node={ranks_per_node} {prism}"
+  ranks_per_node: 8
+  sbatch: ["--time=01:00:00", "--exclusive"]
+# Writes back dirty pages, then drops this node's page cache, dentries, and inodes
+# (drop_caches in proc(5)).
+cache_drop: ["sh", "-c", "sync && echo 3 | sudo -n tee /proc/sys/vm/drop_caches > /dev/null"]

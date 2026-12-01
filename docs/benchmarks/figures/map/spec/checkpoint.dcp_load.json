@@ -1,0 +1,768 @@
+{
+ "name": "checkpoint.dcp_load",
+ "alt": "System map of checkpoint.dcp_load with an example of 8 ranks on 2 nodes, 4 per node. Left: rank 0 on node 0 (followed, with a stopwatch) and rank 4 on node 1, each a GPU process on cuda:0. Middle: the shared mount that every node sees. Right: the checkpoint tree <target>/prism-checkpoint/<run_id>/ with ckpt-0 to ckpt-4, each holding one .metadata and one __<rank>_0.distcp shard file of about 1 GiB per rank. Setup saves the five checkpoints with dcp.save (untimed), prepare evicts the files from each node's client page cache (untimed), then each op is one rank's dcp.load of one checkpoint: read .metadata, plan with all ranks, read its own shard file into host memory and copy it to the GPU, and end with an all_gather, so every rank's op ends together. Between loads, each rank checks and zeroes its copy, waits for the GPU and agrees over the hub. In verify, each rank rereads its 5 shards in this example, rank 0 also each .metadata, and compares blake2b digests with setup's. Each rank then checks tensors from the last load. A mismatch fails with verify_mismatch. Teardown unlinks each rank's files.",
+ "title": {
+  "text": "checkpoint.dcp_load: every rank loads its own shard at once",
+  "cite": [
+   "facts:title",
+   "facts:one_liner"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls on their own shard files at the same time, and every rank's op ends together.",
+  "follows_src": [
+   "facts:measures.summary"
+  ],
+  "notes": [
+   {
+    "text": "At the default device=cuda each rank is a GPU process on cuda:<LOCAL_RANK % device_count>, so ranks 0 and 4 use cuda:0, and every rank needs a GPU of its own: 4 per node here. With device=cpu the ranks are CPU processes and the tensors stay in host memory."
+   },
+   {
+    "text": "The rank's own process opens and reads the files: torch reads each tensor into host memory, then copies it into the rank's shard on its GPU. In this example the state dict is 8 GiB, 8 ranks x target_bytes=1 GiB, so each shard file holds about 1 GiB.",
+    "src": [
+     "facts:runs_on.summary",
+     "facts:phases[2].span",
+     "facts:measures.details[0]"
+    ]
+   },
+   {
+    "text": "Each rank keeps one shard buffer on its GPU. Setup zeroes it before the first load, and later loads reuse it after zeroing."
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "gpu",
+    "rank": 0,
+    "device": "cuda:0",
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "gpu",
+    "rank": 4,
+    "device": "cuda:0",
+    "follow": true
+   }
+  ]
+ },
+ "nodes": [
+  {
+   "node": 0,
+   "note": {
+    "text": "ranks 1-3 too"
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "stopwatch": true
+    }
+   ]
+  },
+  {
+   "node": 1,
+   "note": {
+    "text": "ranks 5-7 too"
+   },
+   "callers": [
+    {
+     "caller": "r4"
+    }
+   ]
+  }
+ ],
+ "nodesNote": {
+  "text": "Every rank's op ends at the same all_gather.",
+  "cite": [
+   "facts:measures.summary"
+  ]
+ },
+ "windowText": {
+  "text": "phase window open"
+ },
+ "mount": {
+  "lines": [
+   "shared mount",
+   "seen by every node",
+   "at <target>"
+  ]
+ },
+ "storage": {
+  "title": "shared mount: the checkpoints",
+  "root": [
+   "<target>/prism-checkpoint/",
+   "  <run_id>/"
+  ],
+  "rows": [
+   {
+    "id": "d0",
+    "depth": 0,
+    "text": "ckpt-0/",
+    "cite": [
+     "facts:measures.details[2]"
+    ],
+    "note": "the first load reads it",
+    "kind": "dir"
+   },
+   {
+    "id": "m0",
+    "depth": 1,
+    "text": ".metadata",
+    "cite": [
+     "facts:phases[2].span"
+    ],
+    "note": "every rank reads it"
+   },
+   {
+    "id": "s0",
+    "depth": 1,
+    "text": "__0_0.distcp",
+    "cite": [
+     "facts:at_32_nodes.assumptions[3]",
+     "facts:measures.details[1]",
+     "computed:sizes() of 8 GiB at seed 0, lognormal, max_tensor_share 0.05, bfloat16, sharded ceil(n/8) per tensor, gives 57 tensors and 1,073,741,876 bytes on ranks 0 to 6, 1,073,741,460 on rank 7"
+    ],
+    "note": "rank 0's, ~1 GiB"
+   },
+   {
+    "id": "s1",
+    "depth": 1,
+    "text": "__1_0.distcp",
+    "cite": [
+     "facts:at_32_nodes.assumptions[3]"
+    ],
+    "note": "rank 1"
+   },
+   {
+    "id": "s2",
+    "depth": 1,
+    "text": "__2_0.distcp",
+    "cite": [
+     "facts:at_32_nodes.assumptions[3]"
+    ],
+    "note": "rank 2"
+   },
+   {
+    "id": "s3",
+    "depth": 1,
+    "text": "__3_0.distcp",
+    "cite": [
+     "facts:at_32_nodes.assumptions[3]"
+    ],
+    "note": "rank 3"
+   },
+   {
+    "id": "s4",
+    "depth": 1,
+    "text": "__4_0.distcp",
+    "cite": [
+     "facts:at_32_nodes.assumptions[3]",
+     "facts:measures.details[1]",
+     "computed:sizes() of 8 GiB at seed 0, lognormal, max_tensor_share 0.05, bfloat16, sharded ceil(n/8) per tensor, gives 57 tensors and 1,073,741,876 bytes on ranks 0 to 6, 1,073,741,460 on rank 7"
+    ],
+    "note": "rank 4's, ~1 GiB"
+   },
+   {
+    "id": "s5",
+    "depth": 1,
+    "text": "__5_0.distcp",
+    "cite": [
+     "facts:at_32_nodes.assumptions[3]"
+    ],
+    "note": "rank 5"
+   },
+   {
+    "id": "s6",
+    "depth": 1,
+    "text": "__6_0.distcp",
+    "cite": [
+     "facts:at_32_nodes.assumptions[3]"
+    ],
+    "note": "rank 6"
+   },
+   {
+    "id": "s7",
+    "depth": 1,
+    "text": "__7_0.distcp",
+    "cite": [
+     "facts:at_32_nodes.assumptions[3]"
+    ],
+    "note": "rank 7"
+   },
+   {
+    "id": "d1",
+    "depth": 0,
+    "text": "ckpt-1/",
+    "cite": [
+     "facts:measures.details[2]"
+    ],
+    "note": "the same 9 files",
+    "kind": "dir"
+   },
+   {
+    "id": "d2",
+    "depth": 0,
+    "text": "ckpt-2/",
+    "cite": [
+     "facts:measures.details[2]"
+    ],
+    "note": "the same 9 files",
+    "kind": "dir"
+   },
+   {
+    "id": "d3",
+    "depth": 0,
+    "text": "ckpt-3/",
+    "cite": [
+     "facts:measures.details[2]"
+    ],
+    "note": "the same 9 files",
+    "kind": "dir"
+   },
+   {
+    "id": "d4",
+    "depth": 0,
+    "text": "ckpt-4/",
+    "cite": [
+     "facts:measures.details[2]"
+    ],
+    "note": "the same 9 files",
+    "kind": "dir"
+   }
+  ]
+ },
+ "phases": [
+  {
+   "id": "setup",
+   "label": "setup",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[0]"
+   ]
+  },
+  {
+   "id": "prepare",
+   "label": "prepare",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[1]"
+   ]
+  },
+  {
+   "id": "load",
+   "label": "load",
+   "note": "timed",
+   "timed": true,
+   "cite": [
+    "facts:phases[2]"
+   ]
+  },
+  {
+   "id": "verify",
+   "label": "verify",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[3]"
+   ]
+  },
+  {
+   "id": "teardown",
+   "label": "teardown",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[4]"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "phase": "setup",
+   "dur": 4,
+   "timed": false,
+   "list": "save 5 checkpoints",
+   "caption": "Untimed. Each rank sets its torch threads, creates ckpt-0 to ckpt-4, joins the NCCL group, builds its shard of the 8 GiB state dict on its GPU, and runs dcp.save once per event: rank r writes __r_0.distcp, and rank 0 also writes .metadata. Then each rank reads each checkpoint's .metadata for its own shard files.",
+   "timer": "Setup is never timed.",
+   "cite": [
+    "facts:phases[0].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "s0",
+      "m0",
+      "d1",
+      "d2",
+      "d3",
+      "d4"
+     ],
+     "dir": "out",
+     "label": [
+      "dcp.save x 5:",
+      "write __0_0.distcp,",
+      "fsync; .metadata"
+     ],
+     "reps": 2
+    },
+    {
+     "from": "r4",
+     "to": [
+      "s4",
+      "d1",
+      "d2",
+      "d3",
+      "d4"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 4,
+   "timed": false,
+   "list": "evict client page cache",
+   "caption": "Untimed. cache=cold: node 0's 4 ranks split its 25 named files (20 shard files, 5 .metadata) into shares of 7, 6, 6, 6 and run syncfs and fadvise(DONTNEED) on their share. Client page cache only: a server cache may still hold what setup wrote.",
+   "timer": "Prepare is never timed.",
+   "cite": [
+    "facts:phases[1].span",
+    "computed:node 0's ranks 0 to 3 name their 5 shard files and the 5 .metadata files; the union in rank order without repeats holds 25 files, and ceiling bounds split it 7, 6, 6, 6, rank 0's share being ckpt-0 to ckpt-2 __0_0.distcp and .metadata, and ckpt-3/__0_0.distcp"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "s0",
+      "m0",
+      "d1",
+      "d2",
+      "d3"
+     ],
+     "dir": "out",
+     "label": [
+      "rank 0's 7 files:",
+      "syncfs, fadvise",
+      "(DONTNEED)"
+     ],
+     "cite": [
+      "computed:node 0's ranks 0 to 3 name their 5 shard files and the 5 .metadata files; the union in rank order without repeats holds 25 files, and ceiling bounds split it 7, 6, 6, 6, rank 0's share being ckpt-0 to ckpt-2 __0_0.distcp and .metadata, and ckpt-3/__0_0.distcp",
+      "facts:phases[1].span"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "s4",
+      "m0",
+      "d1",
+      "d2",
+      "d3"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 2,
+   "timed": false,
+   "list": "mincore, barrier, t0",
+   "caption": "Rank 0, node 0's lowest rank, measures all 25 of node 0's files with mincore, and rank 4 does the same for node 1: above 1 percent of their bytes cached fails with cache_not_cold (exit 3). A barrier and an agreement, then each rank reads its clock: t0.",
+   "timer": "Waiting for t0."
+  },
+  {
+   "phase": "load",
+   "dur": 6,
+   "timed": true,
+   "list": "load of ckpt-0",
+   "caption": "One op span, the load of ckpt-0: read .metadata, plan on the CPU, reduce_scatter of the plans over all 8 ranks, open __0_0.distcp and read its 57 tensors into host memory, copy each to cuda:0, all_gather, torch.cuda.synchronize(). The op ends when the slowest rank is done.",
+   "timer": "Span: one rank's load of one checkpoint.",
+   "cite": [
+    "facts:phases[2].span",
+    "facts:measures.details[0]",
+    "computed:a copy of synthetic_model.sizes(8 GiB, bfloat16, lognormal, seed 0, 0.05) gives 57 tensors",
+    "facts:measures.summary",
+    "facts:runs_on.summary",
+    "facts:phases[2].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "m0"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.3
+     ],
+     "label": [
+      "read .metadata,",
+      "may hit node 0's",
+      "page cache"
+     ],
+     "cite": [
+      "facts:phases[2].span"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "s0"
+     ],
+     "dir": "out",
+     "at": [
+      0.3,
+      0.42
+     ],
+     "label": [
+      "open(rb)",
+      "__0_0.distcp"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "s0"
+     ],
+     "dir": "in",
+     "at": [
+      0.4,
+      0.9
+     ],
+     "label": [
+      "seek + read x 57,",
+      "about 1 GiB, then",
+      "copy to cuda:0"
+     ],
+     "cite": [
+      "facts:phases[2].span",
+      "facts:measures.details[0]",
+      "computed:a copy of synthetic_model.sizes(8 GiB, bfloat16, lognormal, seed 0, 0.05) gives 57 tensors",
+      "facts:measures.details[1]",
+      "computed:sizes() of 8 GiB at seed 0, lognormal, max_tensor_share 0.05, bfloat16, sharded ceil(n/8) per tensor, gives 57 tensors and 1,073,741,876 bytes on ranks 0 to 6, 1,073,741,460 on rank 7"
+     ],
+     "reps": 4
+    },
+    {
+     "from": "r4",
+     "to": [
+      "m0"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.3
+     ],
+     "faint": true
+    },
+    {
+     "from": "r4",
+     "to": [
+      "s4"
+     ],
+     "dir": "in",
+     "at": [
+      0.4,
+      0.9
+     ],
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "load",
+   "dur": 2,
+   "timed": false,
+   "window": true,
+   "list": "Judge, zero, agree",
+   "caption": "After each nonfinal span, each rank checks and zeroes its shard and waits for the GPU. A hub agreement starts the next load on every rank together.",
+   "timer": "Between spans.",
+   "cite": [
+    "facts:phases[2].outside"
+   ]
+  },
+  {
+   "phase": "load",
+   "dur": 5,
+   "timed": true,
+   "list": "loads of ckpt-1 to ckpt-4",
+   "caption": "The next 4 ops load ckpt-1 to ckpt-4 the same way, one span each, so every load reads files no earlier load read. Each op is one latency sample per rank.",
+   "timer": "Span: one rank's load of one checkpoint.",
+   "cite": [
+    "facts:measures.details[2]"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d1"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.26
+     ],
+     "label": [
+      "load ckpt-1/",
+      "__0_0.distcp"
+     ],
+     "cite": [
+      "facts:measures.details[2]"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "d2"
+     ],
+     "dir": "in",
+     "at": [
+      0.25,
+      0.51
+     ],
+     "label": [
+      "load ckpt-2/",
+      "__0_0.distcp"
+     ],
+     "cite": [
+      "facts:measures.details[2]"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "d3"
+     ],
+     "dir": "in",
+     "at": [
+      0.5,
+      0.76
+     ],
+     "label": [
+      "load ckpt-3/",
+      "__0_0.distcp"
+     ],
+     "cite": [
+      "facts:measures.details[2]"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "d4"
+     ],
+     "dir": "in",
+     "at": [
+      0.75,
+      1
+     ],
+     "label": [
+      "load ckpt-4/",
+      "__0_0.distcp"
+     ],
+     "cite": [
+      "facts:measures.details[2]"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d1"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.26
+     ],
+     "faint": true
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d2"
+     ],
+     "dir": "in",
+     "at": [
+      0.25,
+      0.51
+     ],
+     "faint": true
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d3"
+     ],
+     "dir": "in",
+     "at": [
+      0.5,
+      0.76
+     ],
+     "faint": true
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4"
+     ],
+     "dir": "in",
+     "at": [
+      0.75,
+      1
+     ],
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "load",
+   "dur": 2,
+   "timed": false,
+   "window": true,
+   "list": "all 5 loads done, t1",
+   "caption": "After the load of ckpt-4 each rank sets logical_bytes from the shard bytes setup summed and reads its clock: t1. Each rank's 5 load spans are its latency samples, 40 over the 8 ranks here. The judging, zeroing and agreement count in throughput and stay outside latency.",
+   "timer": "Between spans: not in latency.",
+   "cite": [
+    "facts:phases[2].outside",
+    "computed:8 ranks x events=5 = 40 ops",
+    "facts:metrics[0]"
+   ]
+  },
+  {
+   "phase": "verify",
+   "dur": 3,
+   "timed": false,
+   "list": "compare digests",
+   "caption": "Untimed. Each rank rereads its shards, rank 0 also each .metadata, and checks blake2b digests against setup. Then each rank checks tensors from the last load. A mismatch fails with verify_mismatch (exit 4). If rank 0's checks pass, it stats ckpt-4's shards for the distinct-data bound.",
+   "timer": "Verify is never timed.",
+   "cite": [
+    "facts:phases[3].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "s0",
+      "m0",
+      "d1",
+      "d2",
+      "d3",
+      "d4"
+     ],
+     "dir": "in",
+     "label": [
+      "reread __0_0.distcp",
+      "and .metadata",
+      "at each checkpoint"
+     ],
+     "cite": [
+      "facts:phases[3].span"
+     ],
+     "at": [
+      0,
+      0.57
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "d4"
+     ],
+     "dir": "out",
+     "label": [
+      "stat ckpt-4's",
+      "shard files, for the",
+      "distinct-data bound"
+     ],
+     "cite": [
+      "facts:phases[3].span"
+     ],
+     "at": [
+      0.63,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "teardown",
+   "dur": 2,
+   "timed": false,
+   "list": "unlink own files",
+   "caption": "Untimed. Each rank leaves the NCCL group and unlinks its own shard file of each checkpoint; rank 0 also unlinks .metadata. Then each rank tries to rmdir ckpt-0 to ckpt-4, the run directory and prism-checkpoint/, and the last rank finds them empty (keep=false, default).",
+   "timer": "Teardown is never timed.",
+   "cite": [
+    "facts:phases[4].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "s0",
+      "m0",
+      "d0",
+      "d1",
+      "d2",
+      "d3",
+      "d4"
+     ],
+     "dir": "out",
+     "label": [
+      "unlink __0_0.distcp",
+      "and .metadata x 5,",
+      "rmdir empty dirs"
+     ],
+     "cite": [
+      "facts:phases[4].span"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "s4",
+      "d0",
+      "d1",
+      "d2",
+      "d3",
+      "d4"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "text": "latency.max_ns: the slowest load over every rank and event. Every rank's op ends at the same all_gather, so it is how long the job waits for one restart. Dashboard headline: latency_max_ns at device=cpu.",
+   "cite": [
+    "facts:metrics[0]"
+   ]
+  },
+  {
+   "text": "throughput_bps = every rank's shard-file bytes (st_size, .metadata not counted) / the longest window t0 to t1. About 8 x 5 x 1 GiB here.",
+   "cite": [
+    "facts:metrics[2]",
+    "facts:measures.details[3]"
+   ]
+  },
+  {
+   "text": "ops_per_s: rank loads per second; one job-wide load counts 8 ops here. straggler_ratio stays near 1 because ops end together.",
+   "cite": [
+    "facts:metrics[4]",
+    "facts:metrics[6]"
+   ]
+  },
+  {
+   "text": "cache.residency_before_pct: percent of the bytes of the first node's named files in its page cache after prepare, at most 1 for cold; residency_min_pct and residency_max_pct give the lowest and highest node.",
+   "cite": [
+    "facts:metrics[7]"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,143 @@
+# site: launch.ranks_per_node=8
+# scenarios: swarm.eventlog
+# node-hours per system: at most 48.45 at limits.max_job_minutes=25, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: trajectory-store
+intent: how fast single writers append and seal records on this mount, and how soon and how safely consumers on another node read each sealed segment
+# The site gives 8 ranks per node, so 16 ranks are 2 nodes. Consumers sit on the
+# last rank of each node (2 consumers on 2 nodes), so every writer has a consumer
+# on another node. The append, trajectory-store, and compact jobs also run on
+# node-local storage, at the same 7 writers per node with placement same_node, as
+# a control.
+# No criteria: a promised property violated in any record fails the verdict.
+# Read each phase's latencies, and the seal delays and counts of each record's
+# phases[].hazards.segments. To bound an unpromised outcome, add a criterion such
+# as semantics.visible_within_timeout.violations <= 0 count.
+targets:
+  fs: /mnt/shared/prism
+  local: /tmp/prism-local
+defaults:
+  repeat: 3
+  params:
+    consumers: 2
+jobs:
+  # Append and seal cost by writer style and flush policy, at 1,000 records a
+  # second.
+  - name: append
+    scenario: swarm.eventlog
+    target: fs
+    ranks: 16
+    params: &append
+      duration_s: 120
+      segment_bytes: 4MiB
+      poll: stat
+      poll_interval_ms: 100
+    matrix:
+      writer_fd: [held, close]
+      flush: [none, fdatasync, fsync]
+  - name: append-local
+    scenario: swarm.eventlog
+    target: local
+    ranks: 8
+    params:
+      <<: *append
+      placement: same_node
+      consumers: 1
+    matrix:
+      writer_fd: [held, close]
+      flush: [none, fdatasync, fsync]
+  # The trajectory-store preset: seal at 60 s or 64 MiB, consumers poll every 60 s.
+  - name: trajectory-store
+    scenario: swarm.eventlog
+    target: fs
+    ranks: 16
+    params: &store
+      writer_fd: held
+      flush: none
+      records_per_s: 100
+      seal_interval_s: 60
+      segment_bytes: 64MiB
+      poll_interval_ms: 60000
+      timeout_s: 180
+      duration_s: 900
+    matrix:
+      poll: [stat, reopen]
+  - name: trajectory-store-local
+    scenario: swarm.eventlog
+    target: local
+    ranks: 8
+    params:
+      <<: *store
+      placement: same_node
+      consumers: 1
+    matrix:
+      poll: [stat, reopen]
+  # Poll ladder: delay against the NFS attribute-cache timers, seals every 5 s.
+  - name: poll-ladder
+    scenario: swarm.eventlog
+    target: fs
+    ranks: 16
+    repeat: 1
+    params:
+      writer_fd: held
+      records_per_s: 100
+      seal_interval_s: 5
+      segment_bytes: 64MiB
+      timeout_s: 180
+      duration_s: 300
+    matrix:
+      poll: [stat, reopen]
+      poll_interval_ms: [100, 1000, 3000, 30000, 60000]
+  # Segment size ladder for the seal population. At 10,000 records a second, about
+  # 17 MB/s, a writer fills a 256 MiB segment about every 16 s.
+  - name: segment-ladder
+    scenario: swarm.eventlog
+    target: fs
+    ranks: 16
+    repeat: 1
+    params:
+      records_per_s: 10000
+      records_per_writer: 1500000
+      duration_s: 120
+    matrix:
+      segment_bytes: [4MiB, 64MiB, 256MiB]
+  # Compaction while consumers hold the merged segments open.
+  - name: compact
+    scenario: swarm.eventlog
+    target: fs
+    ranks: 16
+    params:
+      duration_s: 120
+      compact: 4
+  - name: compact-local
+    scenario: swarm.eventlog
+    target: local
+    ranks: 8
+    params:
+      duration_s: 120
+      compact: 4
+      placement: same_node
+      consumers: 1
+  # The transcript preset: one closed-after-each-append transcript per session,
+  # 2 records per call at the public think pacing, each segment sealed 287 s after
+  # its first record, about one session at that pacing, and a reader on the same
+  # node that rereads each live transcript every second.
+  - name: transcript
+    scenario: swarm.eventlog
+    target: fs
+    ranks: 8
+    params:
+      writer_fd: close
+      flush: none
+      records_per_s: 0
+      records_per_call: 2
+      think_profile: public-openhands@1
+      seal_interval_s: 287
+      segment_bytes: 64MiB
+      poll: reopen
+      poll_interval_ms: 1000
+      consume: tail
+      placement: same_node
+      consumers: 1
+      timeout_s: 60
+      duration_s: 600

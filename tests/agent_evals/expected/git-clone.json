@@ -1,0 +1,31 @@
+{
+  "scenarios": [
+    "workflow.git_clone"
+  ],
+  "targets": [
+    "/mnt/shared"
+  ],
+  "ranks": {
+    "min": 1,
+    "max": 64
+  },
+  "criteria": [
+    {
+      "metric": "latency.p50_ns",
+      "op": "<="
+    }
+  ],
+  "params": {
+    "workflow.git_clone": {
+      "num_files": {
+        "min": 10000,
+        "max": 10000
+      },
+      "mode": {
+        "in": [
+          "clone"
+        ]
+      }
+    }
+  }
+}

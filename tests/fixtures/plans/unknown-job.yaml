@@ -1,0 +1,20 @@
+schema: prism.plan/v1
+name: unknown-job
+intent: A criterion names a job the plan does not have.
+targets:
+  scratch: /tmp/prism-fixture
+jobs:
+  - name: create
+    scenario: metadata.create
+    target: scratch
+    ranks: 1
+    params:
+      files_per_rank: 100
+criteria:
+  - job: ckpt
+    phase: create
+    metric: ops_per_s
+    op: ">="
+    value: 1000
+    unit: ops/s
+    aggregate: median

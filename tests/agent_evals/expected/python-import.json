@@ -1,0 +1,32 @@
+{
+  "scenarios": [
+    "workflow.python_import"
+  ],
+  "targets": [
+    "/mnt/shared/prism"
+  ],
+  "ranks": {
+    "min": 1,
+    "max": 64
+  },
+  "criteria": [
+    {
+      "metric": "latency.p50_ns",
+      "op": "<="
+    }
+  ],
+  "params": {
+    "workflow.python_import": {
+      "module": {
+        "in": [
+          "torch"
+        ]
+      },
+      "python": {
+        "in": [
+          "/mnt/shared/venv/bin/python"
+        ]
+      }
+    }
+  }
+}

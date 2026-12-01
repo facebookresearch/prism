@@ -1,0 +1,1079 @@
+{
+ "name": "agent.session",
+ "style": "story",
+ "inputs_sha256": "7f48d1b92e5fbf0e0e868a1d12ce23de2e0b4b960ae143f489e820281c6a925e",
+ "loop_s": 35,
+ "checkpoints": [
+  1.3,
+  3.8,
+  6.5,
+  9.5,
+  12.5,
+  15.5,
+  18.5,
+  21.5,
+  24.5,
+  26.8,
+  28.5,
+  30.5,
+  33.3
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 2.5,
+   "beat": "s1"
+  },
+  {
+   "t0": 2.5,
+   "t1": 5,
+   "beat": "s2"
+  },
+  {
+   "t0": 5,
+   "t1": 8,
+   "beat": "u1"
+  },
+  {
+   "t0": 8,
+   "t1": 11,
+   "beat": "u2"
+  },
+  {
+   "t0": 11,
+   "t1": 14,
+   "beat": "t1"
+  },
+  {
+   "t0": 14,
+   "t1": 17,
+   "beat": "t2"
+  },
+  {
+   "t0": 17,
+   "t1": 20,
+   "beat": "t3"
+  },
+  {
+   "t0": 20,
+   "t1": 23,
+   "beat": "t4"
+  },
+  {
+   "t0": 23,
+   "t1": 26,
+   "beat": "t5"
+  },
+  {
+   "t0": 26,
+   "t1": 27.5,
+   "beat": "tr"
+  },
+  {
+   "t0": 27.5,
+   "t1": 29.5,
+   "beat": "v1"
+  },
+  {
+   "t0": 29.5,
+   "t1": 31.5,
+   "beat": "v2"
+  },
+  {
+   "t0": 31.5,
+   "t1": 35,
+   "beat": "m"
+  }
+ ],
+ "labels": [
+  {
+   "text": "agent.session: what one run does, panel by panel",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Agents copy one source tree into their own workspace, then loop over small steps in it. Panels play in order; the blue bar says what is happening now. All values are defaults.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    },
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows agent 0 on node 0 and agent 4 on node 1. Agents 1 to 3 and 5 to 7 make the same calls on their own files at the same time.",
+   "where": "who strip"
+  },
+  {
+   "text": "Each rank runs 1 agent (agents_per_rank=1, the default) in the rank's own process. With more, the rank forks one process per agent and only coordinates.",
+   "where": "who strip"
+  },
+  {
+   "text": "No GPU and no child process at these defaults: every call is a POSIX call from Python (requires is empty), and git runs as a child process only under start_method=git_worktree, git_status or commit.",
+   "where": "who strip"
+  },
+  {
+   "text": "AI coding agent: replays a coding agent's file calls, no model runs",
+   "where": "who strip legend"
+  },
+  {
+   "text": "caller box",
+   "where": "legend"
+  },
+  {
+   "text": "storage under test (--target)",
+   "where": "legend"
+  },
+  {
+   "text": "call or write",
+   "where": "legend"
+  },
+  {
+   "text": "read: data back",
+   "where": "legend"
+  },
+  {
+   "text": "timed span",
+   "where": "legend"
+  },
+  {
+   "text": "untimed",
+   "where": "legend"
+  },
+  {
+   "text": "1 Setup, untimed. Rank 0 writes the seeded source tree src/ on node 0: 1000 files, 64 MiB in total (defaults), all in directory d0000.",
+   "where": "caption s1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "1 Setup, untimed. Every rank makes its agent directory rank<g>/ and an empty notes/r<g:05d>.log in the one notes/ dir all agents share. Every step is planned now.",
+   "where": "caption s2",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "2 Startup herd, timed. At one instant on every rank, all agents start. Each copies src/ into its own rank<g>/ws/: read a source file, write the copy, close.",
+   "where": "caption u1",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "2 Startup herd, timed. Then each agent lstats, opens and reads to the end every file of its copy. Its span ends here: one span per agent.",
+   "where": "caption u2",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "3 Steady, part A of one step (parts A to E), timed: lstat all 1000 files of rank<g>/ws/ (attributes only, no file data).",
+   "where": "caption t1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].op"
+    }
+   ]
+  },
+  {
+   "text": "3 Steady, part B, timed: read 20 seeded files whole (open, readv to the end of the file, close).",
+   "where": "caption t2",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].op"
+    }
+   ]
+  },
+  {
+   "text": "3 Steady, parts C1 then C2, timed: rewrite 2 files, one at a time: write f<j>.tmp.<g>, close it, rename it over f<j>, then the next.",
+   "where": "caption t3",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].op"
+    }
+   ]
+  },
+  {
+   "text": "3 Steady, part D, timed: append one 256-byte note to its own notes/r<g:05d>.log, in the notes/ dir all agents share.",
+   "where": "caption t4",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].op"
+    }
+   ]
+  },
+  {
+   "text": "3 Steady, part E, timed: read the last note of agents g+1 to g+4 (open, fstat, pread 256 B, close; no pread while a log is empty).",
+   "where": "caption t5",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].op"
+    }
+   ]
+  },
+  {
+   "text": "3 Steady: the step's span ends. The next step starts after the think gap (0 ms default), until 300 s or 30,000 steps (defaults).",
+   "where": "caption tr",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "4 Verify, untimed. Rank 0 checks the source tree; each rank replays the planned steps and checks every workspace file by blake2b.",
+   "where": "caption v1",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "4 Verify, untimed. Each notes file must hold exactly the planned notes, in order. Then teardown removes the run's files.",
+   "where": "caption v2",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    },
+    {
+     "src": "explain.json:phases[7].span"
+    }
+   ]
+  },
+  {
+   "text": "What the numbers mean: startup reports the slowest agent's span; steady reports p50 and p99 over all step spans.",
+   "where": "caption m",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].read"
+    },
+    {
+     "src": "explain.json:metrics[1].formula"
+    }
+   ]
+  },
+  {
+   "text": "All four panels at once (motion reduced). Read them in order: 1 setup, 2 startup herd, 3 steady step, 4 verify.",
+   "where": "caption (reduced motion)"
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 1 mount"
+  },
+  {
+   "text": "<target>/prism-agent/<run_id>/",
+   "where": "panel 1 root"
+  },
+  {
+   "text": "src/d0000/f00000000 … f00000999",
+   "where": "panel 1 row src"
+  },
+  {
+   "text": "rank<g>/   (agent g's own)",
+   "where": "panel 1 row rankdir"
+  },
+  {
+   "text": "notes/r<g:05d>.log  (empty; dir shared)",
+   "where": "panel 1 row note"
+  },
+  {
+   "text": "agent 0 (rank 0) · AI coding agent · node 0",
+   "where": "panel 1 caller 0"
+  },
+  {
+   "text": "agent 4 (rank 4) · AI coding agent · node 1",
+   "where": "panel 1 caller 1"
+  },
+  {
+   "text": "every rank does this",
+   "where": "panel 1 caller 1 line 0"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 1 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "mkdir d0000; open, write, close ×1000",
+   "where": "panel 1 lane 0 syscalls"
+  },
+  {
+   "text": "rank 0 only: 1000 files, 64 MiB (defaults)",
+   "where": "panel 1 lane 0 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "mkdir rank<g>/",
+   "where": "panel 1 lane 1 syscalls"
+  },
+  {
+   "text": "its agent directory",
+   "where": "panel 1 lane 1 target"
+  },
+  {
+   "text": "open(O_CREAT|O_EXCL), close",
+   "where": "panel 1 lane 2 syscalls"
+  },
+  {
+   "text": "its empty notes file",
+   "where": "panel 1 lane 2 target"
+  },
+  {
+   "text": "Also untimed: every step's file picks and payloads are made here, before any phase. Rank 0 closes each source file with no fsync, and cache=as-is (default) drops nothing before startup, so node 0 may still hold src/ in its page cache.",
+   "where": "panel 1 note",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    },
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Setup",
+   "where": "panel 1 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 1 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 2 mount"
+  },
+  {
+   "text": "<target>/prism-agent/<run_id>/",
+   "where": "panel 2 root"
+  },
+  {
+   "text": "src/d0000/f00000000 … f00000999",
+   "where": "panel 2 row src"
+  },
+  {
+   "text": "rank0/ws/d0000/f00000000 … f00000999",
+   "where": "panel 2 row ws"
+  },
+  {
+   "text": "rank4/ws/d0000/f00000000 … f00000999",
+   "where": "panel 2 row ws4"
+  },
+  {
+   "text": "agent 0 (rank 0) · AI coding agent · node 0",
+   "where": "panel 2 caller 0"
+  },
+  {
+   "text": "every agent at once",
+   "where": "panel 2 caller 0 line 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "agent 4 (rank 4) · AI coding agent · node 1",
+   "where": "panel 2 caller 1"
+  },
+  {
+   "text": "inside the timed span",
+   "where": "panel 2 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "open, readv into a 1 MiB buffer",
+   "where": "panel 2 lane 0 syscalls"
+  },
+  {
+   "text": "src/d0000/f…; may be node 0's page cache",
+   "where": "panel 2 lane 0 target"
+  },
+  {
+   "text": "open(O_CREAT|O_TRUNC), write, close",
+   "where": "panel 2 lane 1 syscalls"
+  },
+  {
+   "text": "its own copy rank0/ws/d0000/f…",
+   "where": "panel 2 lane 1 target"
+  },
+  {
+   "text": "lstat, open, readv to EOF, close",
+   "where": "panel 2 lane 2 syscalls"
+  },
+  {
+   "text": "every file of its copy, 64 MiB",
+   "where": "panel 2 lane 2 target",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "open, readv into a 1 MiB buffer",
+   "where": "panel 2 lane 3 syscalls"
+  },
+  {
+   "text": "same src/ files: server, or node 1's cache",
+   "where": "panel 2 lane 3 target"
+  },
+  {
+   "text": "open(O_CREAT|O_TRUNC), write, close",
+   "where": "panel 2 lane 4 syscalls"
+  },
+  {
+   "text": "its own copy rank4/ws/d0000/f…",
+   "where": "panel 2 lane 4 target"
+  },
+  {
+   "text": "lstat, open, readv to EOF, close",
+   "where": "panel 2 lane 5 syscalls"
+  },
+  {
+   "text": "every file of its copy; one span, like agent 0",
+   "where": "panel 2 lane 5 target"
+  },
+  {
+   "text": "agent 0:",
+   "where": "panel 2 strip 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 2 strip 0 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "agent 0's start: copy + read back",
+   "where": "panel 2 strip 0 seg 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "its own end",
+   "where": "panel 2 strip 0 seg 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "agent 4:",
+   "where": "panel 2 strip 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 2 strip 1 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "agent 4's start: copy + read back",
+   "where": "panel 2 strip 1 seg 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "its own end, later in this example",
+   "where": "panel 2 strip 1 seg 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Reported: latency.max_ns, the slowest of all 8 agents' spans, whichever agent that is. Also inside the span: one mkdir and one scandir per directory. durability=close (default) closes each copy with no fsync. The op counts 64 MiB per agent (the read back only), so bytes/s undercounts a copy; the read back may be served from the client page cache the copy just filled.",
+   "where": "panel 2 note",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].formula"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    },
+    {
+     "src": "explain.json:metrics[0].formula"
+    }
+   ]
+  },
+  {
+   "text": "Startup herd",
+   "where": "panel 2 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: one span per agent",
+   "where": "panel 2 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 3 mount"
+  },
+  {
+   "text": "<target>/prism-agent/<run_id>/",
+   "where": "panel 3 root"
+  },
+  {
+   "text": "rank0/ws/d0000/  private, 1000 files",
+   "where": "panel 3 row wsdir",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "f<k>   20 seeded picks",
+   "where": "panel 3 row pick",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "f<j>.tmp.0   new temp file",
+   "where": "panel 3 row tmp"
+  },
+  {
+   "text": "f<j>   2 seeded picks, replaced",
+   "where": "panel 3 row edit",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "notes/   one dir shared by all agents",
+   "where": "panel 3 row notes"
+  },
+  {
+   "text": "r00000.log   its own notes",
+   "where": "panel 3 row note"
+  },
+  {
+   "text": "r00001 … r00004.log  other agents' notes",
+   "where": "panel 3 row peers"
+  },
+  {
+   "text": "agent 0 (rank 0) · AI coding agent · node 0",
+   "where": "panel 3 caller 0"
+  },
+  {
+   "text": "one step at a time, in a loop; picks seeded per agent and step",
+   "where": "panel 3 caller 0 line 0",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "inside one step's span",
+   "where": "panel 3 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "lstat ×1000",
+   "where": "panel 3 lane 0 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].op"
+    }
+   ]
+  },
+  {
+   "text": "every file in rank0/ws/d0000/",
+   "where": "panel 3 lane 0 target"
+  },
+  {
+   "text": "open, readv to EOF, close ×20",
+   "where": "panel 3 lane 1 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].op"
+    }
+   ]
+  },
+  {
+   "text": "20 seeded picks; may be page cache",
+   "where": "panel 3 lane 1 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "write f<j>.tmp.0, close, rename",
+   "where": "panel 3 lane 2 syscalls"
+  },
+  {
+   "text": "1st pick: temp, then os.replace over f<j>",
+   "where": "panel 3 lane 2 target"
+  },
+  {
+   "text": "write f<j>.tmp.0, close, rename",
+   "where": "panel 3 lane 3 syscalls"
+  },
+  {
+   "text": "2nd pick, after C1's rename; f<j>'s size",
+   "where": "panel 3 lane 3 target"
+  },
+  {
+   "text": "open(O_APPEND), write 256 B, close",
+   "where": "panel 3 lane 4 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "one note to its own file in shared notes/",
+   "where": "panel 3 lane 4 target"
+  },
+  {
+   "text": "open, fstat, pread 256 B, close ×4",
+   "where": "panel 3 lane 5 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "agents 1-3 on node 0, 4 on node 1",
+   "where": "panel 3 lane 5 target"
+  },
+  {
+   "text": "agent 0:",
+   "where": "panel 3 strip 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 0 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "step s: parts A to E",
+   "where": "panel 3 strip 0 seg 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "think gap",
+   "where": "panel 3 strip 0 seg 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "step s+1",
+   "where": "panel 3 strip 0 seg 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "…",
+   "where": "panel 3 strip 0 seg 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "stop: 300 s or 30,000 steps",
+   "where": "panel 3 strip 0 seg 5",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "agent 4:",
+   "where": "panel 3 strip 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "not aligned:",
+   "where": "panel 3 strip 1 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 1 seg 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "step s, other picks",
+   "where": "panel 3 strip 1 seg 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "think gap",
+   "where": "panel 3 strip 1 seg 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "step s+1",
+   "where": "panel 3 strip 1 seg 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "… its own stop",
+   "where": "panel 3 strip 1 seg 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "One latency sample is one whole step, parts A to E. No aligned start: each rank reads its t0 as the start agreement reaches it. The think gap (0 ms default) and its sleep sit outside every span. durability=close (default): no fsync. A step's reads may be served from the client page cache, not storage.",
+   "where": "panel 3 note",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].read"
+    },
+    {
+     "src": "explain.json:phases[3].outside"
+    },
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    },
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Steady: one step, repeated",
+   "where": "panel 3 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: one span per step",
+   "where": "panel 3 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 4 mount"
+  },
+  {
+   "text": "<target>/prism-agent/<run_id>/",
+   "where": "panel 4 root"
+  },
+  {
+   "text": "rank0/ws/d0000/f00000000 … f00000999",
+   "where": "panel 4 row ws"
+  },
+  {
+   "text": "notes/r00000.log",
+   "where": "panel 4 row note"
+  },
+  {
+   "text": "agent 0 (rank 0) · AI coding agent · node 0",
+   "where": "panel 4 caller 0"
+  },
+  {
+   "text": "each rank checks its own agent",
+   "where": "panel 4 caller 0 line 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "panel 4 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].timed"
+    }
+   ]
+  },
+  {
+   "text": "open, read 1 MiB chunks, blake2b",
+   "where": "panel 4 lane 0 syscalls"
+  },
+  {
+   "text": "each file vs its manifest or last edit",
+   "where": "panel 4 lane 0 target"
+  },
+  {
+   "text": "read notes/r00000.log whole",
+   "where": "panel 4 lane 1 syscalls"
+  },
+  {
+   "text": "must equal the planned notes, in order",
+   "where": "panel 4 lane 1 target"
+  },
+  {
+   "text": "A file that differs fails the run with verify_mismatch (exit 4). share=private (default) judges no POSIX property. Teardown then removes the run's files (keep=false default).",
+   "where": "panel 4 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[7].span"
+    }
+   ]
+  },
+  {
+   "text": "Verify",
+   "where": "panel 4 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: checks, not in rate",
+   "where": "panel 4 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].timed"
+    }
+   ]
+  },
+  {
+   "text": "startup max",
+   "where": "meaning 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].name"
+    }
+   ]
+  },
+  {
+   "text": "latency.max_ns of the startup spans: the slowest agent's copy + read back (panel 2). Lower is better.",
+   "where": "meaning 0 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[0].read"
+    }
+   ]
+  },
+  {
+   "text": "steady p50 / p99",
+   "where": "meaning 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].name"
+    }
+   ]
+  },
+  {
+   "text": "nearest-rank percentiles over every step span of every agent (panel 3). One sample is one whole step. A p99 far above p50 means stalls.",
+   "where": "meaning 1 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].read"
+    }
+   ]
+  },
+  {
+   "text": "steps/s, bytes/s",
+   "where": "meaning 2 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].name"
+    },
+    {
+     "src": "explain.json:metrics[3].name"
+    }
+   ]
+  },
+  {
+   "text": "all steps of all agents / the longest rank window, think gaps included. Bytes/s is a logical rate, not storage bandwidth.",
+   "where": "meaning 2 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].formula"
+    },
+    {
+     "src": "explain.json:metrics[2].read"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "panel 5 title"
+  },
+  {
+   "text": "Drawn at defaults: start_method=copy, share=private, agents_per_rank=1, durability=close, cache=as-is. Off by default and not drawn: the op-<class> probe phases, cleanup, git modes and shared trees.",
+   "where": "footer",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:phases[4].name"
+    },
+    {
+     "src": "explain.json:phases[5].name"
+    }
+   ]
+  }
+ ]
+}

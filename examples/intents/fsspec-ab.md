@@ -1,0 +1,1 @@
+compare native POSIX calls with fsspec for listing a 5,000-file directory on /mnt/scratch/prism, with a stat of every entry, as a Python data loader lists a dataset. Run 16 ranks, each listing its own directory 20 times through each access path, 3 times each. There is no pass bar; show the two paths side by side.

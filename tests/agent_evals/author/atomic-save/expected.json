@@ -1,0 +1,13 @@
+{
+  "kind": "scenario",
+  "name": "workflow.atomic_save",
+  "calls": [
+    "close",
+    "fsync",
+    "open",
+    "rename",
+    "write"
+  ],
+  "calls_any": [],
+  "moves_bytes": true
+}

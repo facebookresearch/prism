@@ -1,0 +1,835 @@
+{
+ "name": "selftest.sleep",
+ "style": "map",
+ "inputs_sha256": "1dadfff95747f586be3247a90d2d325cda7dd8b746576bef0168b444b3cc2e0e",
+ "loop_s": 35,
+ "checkpoints": [
+  1.5,
+  5,
+  8.3,
+  11.3,
+  15.5,
+  20,
+  23.5,
+  26.8,
+  29.8,
+  33
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 3,
+   "phase": "start",
+   "step": "1/10"
+  },
+  {
+   "t0": 3,
+   "t1": 7,
+   "phase": "start",
+   "step": "2/10"
+  },
+  {
+   "t0": 7,
+   "t1": 9.5,
+   "phase": "setup",
+   "step": "3/10"
+  },
+  {
+   "t0": 9.5,
+   "t1": 13,
+   "phase": "prepare",
+   "step": "4/10"
+  },
+  {
+   "t0": 13,
+   "t1": 18,
+   "phase": "sleep",
+   "step": "5/10"
+  },
+  {
+   "t0": 18,
+   "t1": 22,
+   "phase": "sleep",
+   "step": "6/10"
+  },
+  {
+   "t0": 22,
+   "t1": 25,
+   "phase": "sleep",
+   "step": "7/10"
+  },
+  {
+   "t0": 25,
+   "t1": 28.5,
+   "phase": "verify",
+   "step": "8/10"
+  },
+  {
+   "t0": 28.5,
+   "t1": 31,
+   "phase": "teardown",
+   "step": "9/10"
+  },
+  {
+   "t0": 31,
+   "t1": 35,
+   "phase": "record",
+   "step": "10/10"
+  }
+ ],
+ "labels": [
+  {
+   "text": "selftest.sleep: every op only sleeps, to check the timing itself",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    }
+   ]
+  },
+  {
+   "text": "animation 35 s · defaults",
+   "where": "title"
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 run the same sleep loop at the same time. Each rank runs its own loop independently.",
+   "where": "who strip"
+  },
+  {
+   "text": "Every caller is a CPU process: the rank calls time.sleep and then busy-spins on the node's monotonic counter (perf_counter_ns). selftest.sleep has no GPU or torch code, starts no thread or child process, and requires nothing at its defaults.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "Only the runner's calls reach the target. Every rank stats and resolves it (isdir, realpath, an O_PATH open to find its mount). Rank 0 describes it (mount entry, a probe file, statfs, statvfs) and makes the work directory. The first rank of each other node calls the same mkdir. The lowest rank of each node lists the work directory before the phase, and each rank that made a work directory removes it at the end. No timed op touches storage.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "Step 1 of 10, start: calibrate clocks, NFS idle check",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed, before setup. After one barrier, rank 0 runs 32 ping-pongs with the lowest rank of each other clock domain over the network to measure its clock offset. Rank 0 then calls statvfs on the target. On an NFS mount the lowest rank of each node waits 1 s, reading only /proc/self/mountstats, to check that the mount is idle.",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 2 of 10, start: rank 0 probes the target, mkdir",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[10]"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[10]"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Rank 0 reads the mount entry and calls statvfs again, creates .prism-direct-probe-<host>-<pid>-<8 hex>, calls statfs (is it tmpfs?), writes and reads back one 4096-byte block with O_DIRECT, unlinks it, and makes prism-<run_id>/. Rank 4, first on node 1, calls mkdir too: EEXIST on a shared target.",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[10]"
+    }
+   ]
+  },
+  {
+   "text": "Step 3 of 10, setup: check requirements: none",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. The scenario requires nothing and require=[] (default), so setup probes nothing: the ranks gather and broadcast an empty verdict, and each rank clears its list of op times. No call reaches the target.",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 4 of 10, prepare: list the empty workdir, t0",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. cache=as-is: the lowest rank of each node lists prism-<run_id>/ and finds no file, so the page-cache residency is measured over 0 bytes: 0.0. Nothing is evicted. A barrier and an agreement, then each rank reads the clock: t0.",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 5 of 10, sleep: op 1: one 1 ms sleep",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Op span: the recorder reads perf_counter_ns. precise_sleep(1,000,000 ns) calls time.sleep(0.0008), then spins on perf_counter_ns for the last 200 µs. The recorder reads the clock again. No call reaches the target, so the tree stays dark.",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 6 of 10, sleep: ops 2-1000",
+   "where": "caption step 6"
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 6"
+  },
+  {
+   "text": "Ops 2 to 1,000 repeat it (ops=1000, default). Each rank runs its own loop and never waits for another, so its window lasts about 1 s. Each op is one latency sample near 1 ms.",
+   "where": "caption step 6"
+  },
+  {
+   "text": "Step 7 of 10, sleep: 1,000 ops done, t1",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].outside"
+    }
+   ]
+  },
+  {
+   "text": "untimed (between op spans, phase window open)",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].outside"
+    }
+   ]
+  },
+  {
+   "text": "Between spans: a second clock pair around each op, kept for verify, and the list append. They count in the window but not in latency. After op 1,000 the rank reads its clock: t1.",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].outside"
+    }
+   ]
+  },
+  {
+   "text": "Step 8 of 10, verify: calibrate again, check median",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. The clocks are calibrated again. Each rank takes median_low of its own op times and fails the run with verify_mismatch (exit 4) when it is more than tolerance_ns=100,000 ns (default) away from 1,000,000 ns.",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 9 of 10, teardown: remove the workdir",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. The scenario's teardown does nothing. After every rank meets, each rank that made a work directory removes it: rank 0 on a shared target, rank 4 too on a node-local one. After a failed run it is removed once the record is written.",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 10 of 10, record: what is reported",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "The record holds one timed phase, sleep. Each sample is one sleep span. Calibration, the probe, setup, prepare, verify and teardown are never inside a sample or the window.",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "node 0",
+   "where": "node"
+  },
+  {
+   "text": "ranks 1-3 too",
+   "where": "node note"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "caller"
+  },
+  {
+   "text": "node 1",
+   "where": "node"
+  },
+  {
+   "text": "ranks 5-7 too",
+   "where": "node note"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "caller"
+  },
+  {
+   "text": "Ranks do not wait for each other per op.",
+   "where": "node column note",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[9]"
+    }
+   ]
+  },
+  {
+   "text": "stopwatch",
+   "where": "stopwatch"
+  },
+  {
+   "text": "Calibration is never timed.",
+   "where": "stopwatch step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Never timed.",
+   "where": "stopwatch step 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[10]"
+    }
+   ]
+  },
+  {
+   "text": "Setup is never timed.",
+   "where": "stopwatch step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Prepare is never timed.",
+   "where": "stopwatch step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Span: one 1 ms sleep.",
+   "where": "stopwatch step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Span: one 1 ms sleep.",
+   "where": "stopwatch step 6"
+  },
+  {
+   "text": "Between spans: not in latency.",
+   "where": "stopwatch step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].outside"
+    }
+   ]
+  },
+  {
+   "text": "Verify is never timed.",
+   "where": "stopwatch step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "Teardown is never timed.",
+   "where": "stopwatch step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "Latency: each sleep. Rate: t0 to t1.",
+   "where": "stopwatch step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "phase window open",
+   "where": "stopwatch",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "phase window closed",
+   "where": "stopwatch",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "the target directory / shared or / node-local: / both work",
+   "where": "mount",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[10]"
+    }
+   ]
+  },
+  {
+   "text": "syscall",
+   "where": "mount legend"
+  },
+  {
+   "text": "data to caller",
+   "where": "mount legend"
+  },
+  {
+   "text": "the target filesystem",
+   "where": "storage"
+  },
+  {
+   "text": "<target>/",
+   "where": "storage root"
+  },
+  {
+   "text": ".prism-direct-probe-*  step 2 only",
+   "where": "storage tree"
+  },
+  {
+   "text": "prism-<run_id>/  steps 2-9 only",
+   "where": "storage tree"
+  },
+  {
+   "text": "(no file, ever)",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "(step numbers: when it exists)",
+   "where": "storage tree"
+  },
+  {
+   "text": "create, write 4 KiB | O_DIRECT, then unlink | after the read",
+   "where": "packet in step 2"
+  },
+  {
+   "text": "4 KiB read back | O_DIRECT: from the | storage, not cache",
+   "where": "packet in step 2"
+  },
+  {
+   "text": "mkdir | prism-<run_id>/",
+   "where": "packet in step 2"
+  },
+  {
+   "text": "rank 4: mkdir, | EEXIST if shared",
+   "where": "packet in step 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[10]"
+    }
+   ]
+  },
+  {
+   "text": "list workdir: | no files",
+   "where": "packet in step 4"
+  },
+  {
+   "text": "remove | prism-<run_id>/",
+   "where": "packet in step 9"
+  },
+  {
+   "text": "rank 4: only if | node-local (its | own copy)",
+   "where": "packet in step 9"
+  },
+  {
+   "text": "1. calibrate clocks, NFS idle check",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "2. rank 0 probes the target, mkdir",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[10]"
+    }
+   ]
+  },
+  {
+   "text": "3. check requirements: none",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "4. list the empty workdir, t0",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "5. op 1: one 1 ms sleep",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "6. ops 2-1000",
+   "where": "step list"
+  },
+  {
+   "text": "7. 1,000 ops done, t1",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].outside"
+    }
+   ]
+  },
+  {
+   "text": "8. calibrate again, check median",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "9. remove the workdir",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "10. what is reported",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "start: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[0]"
+    }
+   ]
+  },
+  {
+   "text": "setup: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[1]"
+    }
+   ]
+  },
+  {
+   "text": "prepare: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[2]"
+    }
+   ]
+  },
+  {
+   "text": "warmup: off",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[3]"
+    }
+   ]
+  },
+  {
+   "text": "sleep: timed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[4]"
+    }
+   ]
+  },
+  {
+   "text": "verify: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[5]"
+    }
+   ]
+  },
+  {
+   "text": "teardown: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[6]"
+    }
+   ]
+  },
+  {
+   "text": "record: the numbers",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "latency.p50_ns / p99_ns: one sample is one sleep span, pooled over all ranks. It should sit just above sleep_ns=1,000,000. The excess is timer and scheduler overhead of the host, not storage.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s: all ranks' ops / the longest rank window. Ideal in this example: 8 ranks x 1,000 = 8,000 ops/s. throughput_bps is 0, since bytes_per_op=0 (default).",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "explain.json:metrics[2]"
+    },
+    {
+     "src": "computed:8 ranks x 10**9 / 1,000,000 ns = 8,000 ops/s"
+    }
+   ]
+  },
+  {
+   "text": "start_spread_ns, skew_bound_ns: how far apart the ranks read t0, and a bound on the clock error from the two calibrations. timing_quality is good when the skew bound is at most 1 % of the window.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4]"
+    },
+    {
+     "src": "explain.json:metrics[5]"
+    }
+   ]
+  },
+  {
+   "text": "straggler_ratio: the slowest rank's window over the lower median window, about 1 here, since straggler_rank=null (default).",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  }
+ ]
+}

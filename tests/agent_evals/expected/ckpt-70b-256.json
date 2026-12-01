@@ -1,0 +1,53 @@
+{
+  "scenarios": [
+    "checkpoint.dcp_load",
+    "checkpoint.dcp_save"
+  ],
+  "targets": [
+    "/mnt/scratch"
+  ],
+  "ranks": {
+    "min": 256,
+    "max": 256
+  },
+  "criteria": [
+    {
+      "metric": "throughput_bps",
+      "op": ">="
+    }
+  ],
+  "params": {
+    "checkpoint.dcp_save": {
+      "target_bytes": {
+        "min": 546875000,
+        "max": 546875000
+      },
+      "dtype": {
+        "in": [
+          "bfloat16"
+        ]
+      },
+      "device": {
+        "in": [
+          "cuda"
+        ]
+      }
+    },
+    "checkpoint.dcp_load": {
+      "target_bytes": {
+        "min": 546875000,
+        "max": 546875000
+      },
+      "dtype": {
+        "in": [
+          "bfloat16"
+        ]
+      },
+      "device": {
+        "in": [
+          "cuda"
+        ]
+      }
+    }
+  }
+}

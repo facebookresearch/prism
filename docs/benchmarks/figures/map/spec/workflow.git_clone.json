@@ -1,0 +1,703 @@
+{
+ "name": "workflow.git_clone",
+ "alt": "System map of workflow.git_clone at its defaults, drawn for 8 ranks on 2 nodes, 4 per node. Left: rank 0 (followed, with a stopwatch) and the git child process it starts for each op on node 0, rank 4 and its git child on node 1. Middle: the shared mount every node sees (NFS or Lustre). Right: the run directory <target>/prism-workflow/<run_id>/ with the tree src/d0000/ of 1,000 files, the bare repo repo.git/ with one pack, and each rank's checkouts rank<r>/clone0/ to clone4/. Setup has rank 0 build the tree and commit and pack it with git (untimed). Prepare only stats the repo files under cache=as-is (untimed). In the timed phase each op is one git clone --no-hardlinks: git copies the shared pack into clone<i>/.git and writes the 1,000 tree files from that copy. The span ends when git has exited and its output has closed. Between ops PRISM kills git's process group outside the span. Verify rereads every checkout and compares blake2b digests (untimed).",
+ "title": {
+  "text": "workflow.git_clone: every rank checks out a whole repo",
+  "cite": [
+   "facts:title"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1, each with the git child process it starts for each op. Ranks 1 to 3 and 5 to 7 run the same ops into their own directories at the same time.",
+  "notes": [
+   {
+    "text": "Each rank is a CPU process: the benchmark needs only git and has no GPU or torch code. In the timed phase the rank makes no file call under the target itself. For each op it starts one new git child process, which makes every file call, and waits for it to exit.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "Each op the rank also starts 2 threads that drain git's stdout and stderr pipes. They touch no file on the mount. In setup only rank 0 writes file data: the tree, then the repo through 4 git child processes. Every rank then makes its own rank<r>/."
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "g0",
+    "kind": "child",
+    "parent": "r0",
+    "name": "git",
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   },
+   {
+    "id": "g4",
+    "kind": "child",
+    "parent": "r4",
+    "name": "git",
+    "follow": true
+   }
+  ]
+ },
+ "nodes": [
+  {
+   "node": 0,
+   "note": {
+    "text": "ranks 1-3 too"
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "stopwatch": true
+    },
+    {
+     "caller": "g0"
+    }
+   ]
+  },
+  {
+   "node": 1,
+   "note": {
+    "text": "ranks 5-7 too"
+   },
+   "callers": [
+    {
+     "caller": "r4"
+    },
+    {
+     "caller": "g4"
+    }
+   ]
+  }
+ ],
+ "windowText": {
+  "text": "phase window open"
+ },
+ "mount": {
+  "lines": [
+   "shared mount",
+   "seen by every node",
+   "(NFS or Lustre)",
+   "at <target>"
+  ],
+  "cite": [
+   "facts:runs_on.requirements[3]"
+  ]
+ },
+ "storage": {
+  "title": "shared FS (NFS/Lustre)",
+  "root": [
+   "<target>/",
+   "  prism-workflow/<run_id>/"
+  ],
+  "rows": [
+   {
+    "id": "src",
+    "depth": 0,
+    "text": "src/",
+    "note": "tree, rank 0 built it",
+    "kind": "dir"
+   },
+   {
+    "id": "srcf",
+    "depth": 1,
+    "text": "d0000/ 1,000 files",
+    "note": "64 MiB"
+   },
+   {
+    "id": "man",
+    "depth": 0,
+    "text": "src.manifest.json",
+    "note": "manifest"
+   },
+   {
+    "id": "repo",
+    "depth": 0,
+    "text": "repo.git/",
+    "note": "bare repo, rank 0",
+    "kind": "dir"
+   },
+   {
+    "id": "pack",
+    "depth": 1,
+    "text": "objects/pack/",
+    "note": "1 pack + index"
+   },
+   {
+    "id": "refs",
+    "depth": 1,
+    "text": "HEAD, refs/heads/main"
+   },
+   {
+    "id": "rank0",
+    "depth": 0,
+    "text": "rank0/",
+    "note": "made after barrier",
+    "kind": "dir"
+   },
+   {
+    "id": "c0",
+    "depth": 1,
+    "text": "clone0/",
+    "note": "op 1 makes it",
+    "kind": "temp"
+   },
+   {
+    "id": "c0git",
+    "depth": 2,
+    "text": ".git/",
+    "note": "op 1 makes it",
+    "kind": "temp"
+   },
+   {
+    "id": "c0pack",
+    "depth": 3,
+    "text": "objects/pack/",
+    "note": "op 1 makes it",
+    "kind": "temp"
+   },
+   {
+    "id": "c0tree",
+    "depth": 2,
+    "text": "d0000/",
+    "note": "op 1 makes it",
+    "kind": "temp"
+   },
+   {
+    "id": "c1",
+    "depth": 1,
+    "text": "clone1/ … clone4/",
+    "note": "ops 2-5",
+    "kind": "temp"
+   },
+   {
+    "id": "rank1",
+    "depth": 0,
+    "text": "rank1/ … rank3/",
+    "note": "made after barrier",
+    "kind": "dir"
+   },
+   {
+    "id": "rank4",
+    "depth": 0,
+    "text": "rank4/",
+    "note": "made after barrier",
+    "kind": "dir"
+   },
+   {
+    "id": "c4",
+    "depth": 1,
+    "text": "clone0/ … clone4/",
+    "note": "made in clone",
+    "kind": "temp"
+   },
+   {
+    "id": "rank5",
+    "depth": 0,
+    "text": "rank5/ … rank7/",
+    "note": "made after barrier",
+    "kind": "dir"
+   }
+  ]
+ },
+ "phases": [
+  {
+   "id": "setup",
+   "label": "setup",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[0]"
+   ]
+  },
+  {
+   "id": "prepare",
+   "label": "prepare",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[1]"
+   ]
+  },
+  {
+   "id": "clone",
+   "label": "clone",
+   "note": "timed",
+   "timed": true,
+   "short": "clone",
+   "cite": [
+    "facts:phases[2]"
+   ]
+  },
+  {
+   "id": "verify",
+   "label": "verify",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[3]"
+   ]
+  },
+  {
+   "id": "teardown",
+   "label": "teardown",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[4]"
+   ]
+  },
+  {
+   "id": "record",
+   "label": "record",
+   "note": "the numbers",
+   "cite": [
+    "facts:metrics"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "phase": "setup",
+   "dur": 3.5,
+   "timed": false,
+   "list": "rank 0 builds tree",
+   "caption": "Untimed. Rank 0 alone writes the seeded tree: 1,000 files of lognormal sizes, 64 MiB in all (num_files, total_bytes, defaults), into src/d0000/, each opened O_WRONLY|O_CREAT|O_TRUNC, written buffered and closed, no fsync under cache=as-is. Then its manifest.",
+   "timer": "Setup is never timed.",
+   "cite": [
+    "facts:phases[0].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "src",
+      "srcf",
+      "man"
+     ],
+     "dir": "out",
+     "label": [
+      "write 1,000 files",
+      "buffered, 64 MiB",
+      "+ manifest"
+     ],
+     "reps": 2
+    }
+   ]
+  },
+  {
+   "phase": "setup",
+   "dur": 3.5,
+   "timed": false,
+   "list": "git commits, packs",
+   "caption": "Untimed. Rank 0 runs 4 git child processes, one after another: git init --bare repo.git, git add --all and git commit of src/, then git repack -a -d, which leaves one pack of about 64 MiB. git add reads the files rank 0 just wrote, so node 0's page cache may serve them.",
+   "timer": "Setup is never timed.",
+   "packets": [
+    {
+     "from": "g0",
+     "to": [
+      "srcf"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.5
+     ],
+     "label": [
+      "git add reads src/",
+      "node 0's page cache",
+      "may serve it"
+     ]
+    },
+    {
+     "from": "g0",
+     "to": [
+      "repo",
+      "pack",
+      "refs"
+     ],
+     "dir": "out",
+     "at": [
+      0.4,
+      1
+     ],
+     "label": [
+      "init, commit,",
+      "repack -a -d: one",
+      "pack in repo.git"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "setup",
+   "dur": 2,
+   "timed": false,
+   "list": "barrier, mkdir",
+   "caption": "Untimed. All 8 ranks meet at a barrier after rank 0's setup. Then each rank makes its own empty directory rank<r>/ and names every file of repo.git for the cache preparation of phase clone. No checkout exists yet: the grey rows are made in phase clone.",
+   "timer": "Setup is never timed.",
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "rank0"
+     ],
+     "dir": "out",
+     "label": [
+      "mkdir rank0/"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "rank4"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 3,
+   "timed": false,
+   "list": "stat repo, no drop",
+   "caption": "Untimed. cache=as-is (default): the ranks of each node split repo.git's files and stat their share. Nothing is evicted. The node's lowest rank measures residency over all of them. Node 0's page cache may still hold the pack setup wrote there. A barrier, then each rank reads t0.",
+   "timer": "Prepare is never timed.",
+   "cite": [
+    "facts:phases[1].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "pack",
+      "refs"
+     ],
+     "dir": "out",
+     "label": [
+      "stat its share",
+      "no eviction",
+      "(cache=as-is)"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "pack",
+      "refs"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "clone",
+   "dur": 3.5,
+   "timed": true,
+   "list": "op 1: copy pack",
+   "caption": "The span starts as rank 0 makes 2 pipes and starts git clone --quiet --no-hardlinks repo.git rank0/clone0 (hooks off, checkout.workers=1). git copies every file of repo.git/objects into clone0/.git, the pack among them.",
+   "timer": "Span: one whole checkout.",
+   "cite": [
+    "facts:phases[2].span"
+   ],
+   "packets": [
+    {
+     "from": "g0",
+     "to": [
+      "pack"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.55
+     ],
+     "label": [
+      "read shared pack",
+      "node 0's page cache",
+      "may serve it"
+     ]
+    },
+    {
+     "from": "g0",
+     "to": [
+      "c0git",
+      "c0pack"
+     ],
+     "dir": "out",
+     "at": [
+      0.45,
+      1
+     ],
+     "label": [
+      "write pack copy",
+      "into clone0/.git"
+     ]
+    },
+    {
+     "from": "g4",
+     "to": [
+      "pack"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.6
+     ],
+     "faint": true
+    },
+    {
+     "from": "g4",
+     "to": [
+      "c4"
+     ],
+     "dir": "out",
+     "at": [
+      0.5,
+      1
+     ],
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "clone",
+   "dur": 3.5,
+   "timed": true,
+   "list": "op 1: 1,000 files",
+   "caption": "Same span: git writes the 1,000 tree files, 64 MiB, into clone0/d0000/, reading their contents from the pack copy it just wrote, not from the shared pack. The span ends when git has exited and its output pipes have closed.",
+   "timer": "Span: one whole checkout.",
+   "cite": [
+    "facts:measures.details[2]"
+   ],
+   "packets": [
+    {
+     "from": "g0",
+     "to": [
+      "c0pack"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.5
+     ],
+     "label": [
+      "read pack copy",
+      "just written, may",
+      "come from page cache"
+     ]
+    },
+    {
+     "from": "g0",
+     "to": [
+      "c0tree"
+     ],
+     "dir": "out",
+     "at": [
+      0.3,
+      1
+     ],
+     "label": [
+      "create 1,000 files",
+      "write 64 MiB"
+     ],
+     "reps": 2,
+     "cite": [
+      "facts:measures.details[6]"
+     ]
+    },
+    {
+     "from": "g4",
+     "to": [
+      "c4"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "clone",
+   "dur": 2,
+   "timed": false,
+   "window": true,
+   "list": "kill, reap git",
+   "caption": "Between op spans, inside the phase window: PRISM SIGKILLs git's process group and reaps it (waiting up to 2 s). This time lowers ops_per_s but is in no latency sample.",
+   "timer": "Between spans: not in latency.",
+   "cite": [
+    "facts:phases[2].outside"
+   ]
+  },
+  {
+   "phase": "clone",
+   "dur": 3,
+   "timed": true,
+   "list": "ops 2 to 5",
+   "caption": "Ops 2 to 5 do the same into clone1/ to clone4/ (events=5, default), a new git each, with the kill between ops. Ranks do not wait for each other between ops, so each rank's spans end at their own times.",
+   "timer": "Span: one whole checkout.",
+   "packets": [
+    {
+     "from": "g0",
+     "to": [
+      "pack"
+     ],
+     "dir": "in",
+     "faint": true
+    },
+    {
+     "from": "g0",
+     "to": [
+      "c1"
+     ],
+     "dir": "out",
+     "label": [
+      "ops 2 to 5:",
+      "clone1/ to clone4/",
+      "the same calls"
+     ],
+     "reps": 4
+    },
+    {
+     "from": "g4",
+     "to": [
+      "c4"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "clone",
+   "dur": 2,
+   "timed": false,
+   "window": true,
+   "list": "5 ops done, t1",
+   "caption": "Rank 0 reads t1 when its 5th op and the kill after it are done. ops_per_s and throughput_bps divide by the longest rank window, t0 to t1, over all 8 ranks.",
+   "timer": "Between spans: not in latency."
+  },
+  {
+   "phase": "verify",
+   "dur": 3.5,
+   "timed": false,
+   "list": "reread, blake2b",
+   "caption": "Untimed. Each rank reads every file of its 5 checkouts with os.open and 1 MiB os.read calls and compares each blake2b with the manifest, skipping the top-level .git. git just wrote these files on this node, so the reads may come from its page cache.",
+   "timer": "Verify is never timed.",
+   "cite": [
+    "facts:phases[3].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "c0tree",
+      "c1"
+     ],
+     "dir": "in",
+     "label": [
+      "reread 5 × 1,000",
+      "files + blake2b",
+      "may hit page cache"
+     ],
+     "reps": 2,
+     "cite": [
+      "facts:phases[3].span"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "c4"
+     ],
+     "dir": "in",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "teardown",
+   "dur": 2.5,
+   "timed": false,
+   "list": "remove files",
+   "caption": "Untimed. Unless keep=true, each rank removes rank<r>/, and rank 0 also removes repo.git and src/ with its manifest, then the run directory once it is empty. After this step no row of the tree at right exists.",
+   "timer": "Teardown is never timed.",
+   "cite": [
+    "facts:phases[4].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "rank0",
+      "repo",
+      "src"
+     ],
+     "dir": "out",
+     "label": [
+      "rmtree rank0/",
+      "rank 0 also removes",
+      "repo.git and src/"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "rank4"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "record",
+   "dur": 4,
+   "timed": false,
+   "list": "what is reported",
+   "caption": "The record holds one timed phase, clone. Each latency sample is one whole checkout: the pipes, the fork and exec of git, git's run, its exit, and the drain of its output. Setup, prepare, verify, and teardown are never inside a sample. The tree at right shows the files as they were during the run. Teardown removed them.",
+   "timer": "Latency: each checkout span.",
+   "cite": [
+    "facts:phases[2].span",
+    "facts:metrics[0]"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "text": "latency.p50_ns (dashboard headline, lower is better): the median over all ranks' ops of one whole checkout, git's start included. p90 needs 10 ops and p99 100. This example has 8 ranks x 5 = 40 ops, so p99_ns is null.",
+   "cite": [
+    "facts:metrics[0]",
+    "facts:metrics[1]",
+    "computed:8 ranks x events=5 gives 40 ops; 40 >= 10 for p90, 40 < 100 for p99"
+   ]
+  },
+  {
+   "text": "ops_per_s: checkouts per second over all ranks and the longest rank window. It includes the kill and reap between ops. throughput_bps counts only the tree's 64 MiB per op, not the pack copy git also writes.",
+   "cite": [
+    "facts:metrics[2]",
+    "facts:metrics[3]"
+   ]
+  },
+  {
+   "text": "cache.residency_before_pct: the percent of the repo files' bytes in node 0's page cache before t0. residency_min_pct and residency_max_pct give the lowest and highest node, which can differ widely under as-is.",
+   "cite": [
+    "facts:metrics[5]"
+   ]
+  },
+  {
+   "text": "data_pattern seeded:0; distinct<=67108864: every checkout writes the same tree bytes again, so storage that deduplicates may store far fewer bytes than counted.",
+   "cite": [
+    "facts:metrics[4]"
+   ]
+  }
+ ]
+}

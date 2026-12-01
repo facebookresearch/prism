@@ -1,0 +1,42 @@
+{
+  "scenarios": [
+    "agent.tools"
+  ],
+  "targets": [
+    "/mnt/shared",
+    "/tmp"
+  ],
+  "ranks": {
+    "min": 1,
+    "max": 1
+  },
+  "criteria": [],
+  "params": {
+    "agent.tools": {
+      "agents_per_rank": {
+        "min": 1,
+        "max": 128
+      },
+      "think_scale": {
+        "in": [
+          0.0,
+          0.1
+        ]
+      },
+      "mix": {
+        "in": [
+          "bash-only@1"
+        ]
+      },
+      "tree_profile": {
+        "in": [
+          "repo-medium@1"
+        ]
+      },
+      "duration_s": {
+        "min": 180,
+        "max": 180
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+# Written by hand from the formats probe.sh asks ldd and findmnt for, which are inferred, since no Slurm runs on the lane host.
+host	pod
+user	alice
+home	/users/alice
+uname	Linux	x86_64
+ldd	musl libc (x86_64)
+ldd	Version 1.2.4
+python	path	/usr/bin/python3	3.12.8	cp312-x86_64-musl	/usr/bin/python3.12	False
+python	path	/usr/bin/python3.12	3.12.8	cp312-x86_64-musl	/usr/bin/python3.12	False
+sinfo_rc	127
+sinfo_stderr	sh: 1: sinfo: not found
+tool	base64
+tool	tar
+tool	qsub
+tool	flux
+tool	bsub
+findmnt_rc	0
+mount	/ overlay overlay
+space	/	1	64424509440 32212254720
+roundtrip_sha256	4dbdc2b2b62cb00749785bc84202236dbc3777d74660611b8e58812f0cfde6c3
+roundtrip	AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v

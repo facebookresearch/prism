@@ -1,0 +1,60 @@
+# site: launch.ranks_per_node=1, every CPU to the rank
+# scenarios: agent.session
+# node-hours per system: at most 7.88 at limits.max_job_minutes=10, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: agent-session-realism
+intent: how think time, directory walks, in-place edits, and the rank that builds a shared tree change the closed-loop synthetic step of agent.session, each beside a control without it
+# Every job runs the step of agents-per-node on a tree of 1000 files and 16 MiB:
+# 20 reads and 2 rewrites per step and no peer reads. closed-loop runs it back
+# to back at 16 agents on one node for 300 s, the control of the think jobs.
+# think-fixed-3s pauses 3 s between steps, the least time the NFS client caches
+# a file's attributes by default (acregmin, nfs(5)). think-lognormal draws
+# lognormal pauses with the median of public-openhands@1, 5.43 s, and sigma
+# 0.91, within the spread that its p10 to p99 imply, so a mean of 8215 ms, and
+# scales each pause by 0.1.
+# walks spreads the tree over directories of 100 files and runs each walk for
+# 60 s, paths being the control. edits runs each edit mode for 60 s, rename
+# being the control. shared-tree-builder reads one tree from 2 nodes, built by
+# the rank of the first node or of the second, and shared-tree-one-node reads
+# it from one node. cleanup-count removes 64 workspaces in each of 3 waves and
+# counts the errors of each removal instead of failing on the first.
+# `prism report` shows the cells side by side, so the plan has no criteria.
+targets:
+  fs: /mnt/shared/prism
+defaults:
+  repeat: 3
+  params:
+    num_files: 1000
+    total_bytes: 16777216
+    start_method: copy
+    share: private
+    search: pick
+    search_files: 20
+    edit_files: 2
+    note_size: 256
+    peer_reads: 0
+    think_ms: 0
+    keep: false
+    agents_per_rank: 16
+    iterations: 30000
+    duration_s: 300
+jobs:
+  - {name: closed-loop, scenario: agent.session, target: fs, ranks: 1}
+  - {name: think-fixed-3s, scenario: agent.session, target: fs, ranks: 1,
+     params: {think_dist: fixed, think_ms: 3000, iterations: 2000}}
+  - {name: think-lognormal, scenario: agent.session, target: fs, ranks: 1,
+     params: {think_dist: lognormal, think_ms: 8215, think_sigma: 0.91,
+              think_scale: 0.1, iterations: 5000}}
+  - {name: walks, scenario: agent.session, target: fs, ranks: 1,
+     params: {files_per_dir: 100, duration_s: 60},
+     matrix: {walk: [paths, readdir, readdir_shuffled]}}
+  - {name: edits, scenario: agent.session, target: fs, ranks: 1,
+     params: {duration_s: 60}, matrix: {edit_mode: [rename, inplace]}}
+  - {name: shared-tree-builder, scenario: agent.session, target: fs, ranks: 2,
+     params: {agents_per_rank: 4, share: tree, duration_s: 60},
+     matrix: {setup_rank: [0, 1]}}
+  - {name: shared-tree-one-node, scenario: agent.session, target: fs, ranks: 1,
+     params: {agents_per_rank: 8, share: tree, duration_s: 60}}
+  - {name: cleanup-count, scenario: agent.session, target: fs, ranks: 1,
+     params: {agents_per_rank: 64, iterations: 50, duration_s: null, episodes: 3,
+              cleanup: true, cleanup_errors: count}}

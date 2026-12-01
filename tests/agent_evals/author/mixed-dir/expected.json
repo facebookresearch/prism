@@ -1,0 +1,12 @@
+{
+  "kind": "scenario",
+  "name": "workflow.mixed_dir",
+  "calls": [
+    "close",
+    "fsync",
+    "open",
+    "write"
+  ],
+  "calls_any": [],
+  "moves_bytes": true
+}

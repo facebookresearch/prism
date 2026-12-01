@@ -1,0 +1,641 @@
+{
+ "name": "metadata.delete",
+ "alt": "System map of metadata.delete with an example of 8 ranks on 2 nodes, 4 ranks per node. Left: rank 0 on node 0 (followed, with a stopwatch) and rank 4 on node 1, each one CPU process. Middle: the mount under test at <target>; in this example every node sees it, such as an NFS or Lustre mount. Right: the work directory <target>/prism-<run_id>/ with one directory per rank, rank-00000/ to rank-00007/, each holding that rank's 1000 empty files f0000000 to f0000999. Setup creates each rank's files (untimed). Prepare: the lowest rank of each node lists its 4 rank directories and stats their 4,000 files for size (untimed). Then rank 0 unlinks its own files in index order, one timed op per unlink, 1000 ops; rank 4 does the same in rank-00004/. Verify lists each rank's directory and expects it empty. Teardown removes each rank's directory; then all ranks meet and rank 0, which created prism-<run_id>/, removes it.",
+ "title": {
+  "text": "metadata.delete: each rank unlinks its own files",
+  "cite": [
+   "facts:one_liner"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls on their own directories at the same time.",
+  "notes": [
+   {
+    "text": "Each rank calls os.unlink itself from Python, one file per op, so each caller is a CPU process. metadata.delete requires nothing and has no GPU, torch, thread, or child-process code.",
+    "src": [
+     "facts:measures.details[3]"
+    ]
+   },
+   {
+    "text": "Before the phase, the lowest rank of each node (rank 0 and rank 4 here) also lists the directories of its node's ranks and stats their files."
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "nodes": [
+  {
+   "node": 0,
+   "note": {
+    "text": "ranks 1-3 too"
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "stopwatch": true
+    }
+   ]
+  },
+  {
+   "node": 1,
+   "note": {
+    "text": "ranks 5-7 too"
+   },
+   "callers": [
+    {
+     "caller": "r4"
+    }
+   ]
+  }
+ ],
+ "nodesNote": {
+  "text": "Ranks do not wait for each other per op.",
+  "cite": [
+   "facts:measures.details[3]"
+  ]
+ },
+ "windowText": {
+  "text": "phase window open",
+  "cite": [
+   "facts:phases[2].span"
+  ]
+ },
+ "mount": {
+  "lines": [
+   "mount under test",
+   "at <target>; here",
+   "every node sees it",
+   "(such as NFS or",
+   "Lustre)"
+  ],
+  "cite": [
+   "facts:runs_on.requirements[2]"
+  ]
+ },
+ "storage": {
+  "title": "the --target filesystem",
+  "root": [
+   "<target>/"
+  ],
+  "rows": [
+   {
+    "id": "w",
+    "depth": 0,
+    "text": "prism-<run_id>/",
+    "kind": "dir",
+    "note": "removed in step 8"
+   },
+   {
+    "id": "d0",
+    "depth": 1,
+    "text": "rank-00000/",
+    "kind": "dir",
+    "note": "removed in step 8"
+   },
+   {
+    "id": "a0",
+    "depth": 2,
+    "text": "f0000000",
+    "note": "op 1, gone in step 4"
+   },
+   {
+    "id": "a1",
+    "depth": 2,
+    "text": "f0000001",
+    "note": "op 2, gone in step 5"
+   },
+   {
+    "id": "a2",
+    "depth": 2,
+    "text": "f0000002",
+    "note": "op 3, gone in step 5"
+   },
+   {
+    "id": "ax",
+    "depth": 2,
+    "text": "…",
+    "kind": "temp",
+    "note": "ops 4-999, gone in step 5"
+   },
+   {
+    "id": "a9",
+    "depth": 2,
+    "text": "f0000999",
+    "note": "op 1000, gone in step 5"
+   },
+   {
+    "id": "d1",
+    "depth": 1,
+    "text": "rank-00001/",
+    "kind": "dir",
+    "note": "removed in step 8"
+   },
+   {
+    "id": "d2",
+    "depth": 1,
+    "text": "rank-00002/",
+    "kind": "dir",
+    "note": "removed in step 8"
+   },
+   {
+    "id": "d3",
+    "depth": 1,
+    "text": "rank-00003/",
+    "kind": "dir",
+    "note": "removed in step 8"
+   },
+   {
+    "id": "d4",
+    "depth": 1,
+    "text": "rank-00004/",
+    "kind": "dir",
+    "note": "removed in step 8"
+   },
+   {
+    "id": "b0",
+    "depth": 2,
+    "text": "f0000000",
+    "note": "op 1, gone in step 4"
+   },
+   {
+    "id": "b1",
+    "depth": 2,
+    "text": "f0000001",
+    "note": "op 2, gone in step 5"
+   },
+   {
+    "id": "b2",
+    "depth": 2,
+    "text": "f0000002",
+    "note": "op 3, gone in step 5"
+   },
+   {
+    "id": "bx",
+    "depth": 2,
+    "text": "…",
+    "kind": "temp",
+    "note": "ops 4-999, gone in step 5"
+   },
+   {
+    "id": "b9",
+    "depth": 2,
+    "text": "f0000999",
+    "note": "op 1000, gone in step 5"
+   },
+   {
+    "id": "d5",
+    "depth": 1,
+    "text": "rank-00005/",
+    "kind": "dir",
+    "note": "removed in step 8"
+   },
+   {
+    "id": "d6",
+    "depth": 1,
+    "text": "rank-00006/",
+    "kind": "dir",
+    "note": "removed in step 8"
+   },
+   {
+    "id": "d7",
+    "depth": 1,
+    "text": "rank-00007/",
+    "kind": "dir",
+    "note": "removed in step 8"
+   }
+  ]
+ },
+ "phases": [
+  {
+   "id": "setup",
+   "label": "setup",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[0]"
+   ]
+  },
+  {
+   "id": "prepare",
+   "label": "prepare",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[1]"
+   ]
+  },
+  {
+   "id": "delete",
+   "label": "delete",
+   "note": "timed",
+   "timed": true,
+   "cite": [
+    "facts:phases[2]"
+   ]
+  },
+  {
+   "id": "verify",
+   "label": "verify",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[3]"
+   ]
+  },
+  {
+   "id": "teardown",
+   "label": "teardown",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[4]"
+   ]
+  },
+  {
+   "id": "record",
+   "label": "record",
+   "note": "the numbers",
+   "cite": [
+    "facts:metrics"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "phase": "setup",
+   "dur": 4,
+   "timed": false,
+   "list": "each rank creates its 1000 files",
+   "caption": "Untimed. Each rank makes its own directory, rank-<r>/, then creates files_per_rank=1000 files in it (default), each with open(O_WRONLY|O_CREAT|O_EXCL, 0644) and close. file_size=0 (default), so nothing is written.",
+   "timer": "Setup is never timed.",
+   "cite": [
+    "facts:phases[0].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d0",
+      "a0",
+      "a1",
+      "a2",
+      "ax",
+      "a9"
+     ],
+     "dir": "out",
+     "label": [
+      "create: open(2)",
+      "O_CREAT|O_EXCL",
+      "+ close, ×1000"
+     ],
+     "reps": 2
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4",
+      "b0",
+      "b1",
+      "b2",
+      "bx",
+      "b9"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 4,
+   "timed": false,
+   "list": "node leads list dirs and stat their files",
+   "caption": "Untimed. cache=as-is: nothing is evicted. The lowest rank of each node (rank 0, rank 4) lists the 4 rank directories on its node and stats their 4,000 files for size before measuring residency.",
+   "timer": "Prepare is never timed.",
+   "cite": [
+    "facts:phases[1].span",
+    "computed:4 ranks per node = 4 rank directories listed per node",
+    "computed:4 ranks per node x 1,000 files per rank = 4,000 files stat'ed for size per node"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d0",
+      "d1",
+      "d2",
+      "d3"
+     ],
+     "dir": "out",
+     "label": [
+      "scandir 4 dirs,",
+      "stat 4,000 sizes",
+      "(node 0's lead)"
+     ],
+     "cite": [
+      "computed:4 ranks per node = 4 rank directories listed per node",
+      "computed:4 ranks per node x 1,000 files per rank = 4,000 files stat'ed for size per node"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4",
+      "d5",
+      "d6",
+      "d7"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 2,
+   "timed": false,
+   "list": "barrier, then t0",
+   "caption": "A barrier and an agreement across all 8 ranks, then each rank reads its own clock: t0. The phase window of delete opens. From t0 to its own t1, no rank waits for another.",
+   "timer": "Waiting for t0.",
+   "cite": [
+    "facts:phases[1].span"
+   ]
+  },
+  {
+   "phase": "delete",
+   "dur": 5,
+   "timed": true,
+   "list": "op 1: unlink f0000000",
+   "caption": "Op span: one os.unlink of rank-00000/f0000000, the first file rank 0 made. The stopwatch starts just before the call and stops just after it returns. Rank 4 unlinks rank-00004/f0000000 at about the same time, on its own clock.",
+   "timer": "Span: one unlink.",
+   "cite": [
+    "facts:phases[2].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "a0"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.8
+     ],
+     "label": [
+      "unlink(rank-00000/",
+      "f0000000)"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "b0"
+     ],
+     "dir": "out",
+     "at": [
+      0.1,
+      0.9
+     ],
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "delete",
+   "dur": 5,
+   "timed": true,
+   "list": "ops 2-1000: f0000001 to f0000999",
+   "caption": "Ops 2 to 1000, one span each, in index order: f0000001, f0000002, and on to f0000999. Each op is one latency sample. duration_s=null (default), so every rank deletes all 1000.",
+   "timer": "Span: one unlink.",
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "a1"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.3
+     ],
+     "label": [
+      "op 2: unlink",
+      "f0000001"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "a2"
+     ],
+     "dir": "out",
+     "at": [
+      0.32,
+      0.6
+     ],
+     "label": [
+      "op 3: unlink",
+      "f0000002"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "ax",
+      "a9"
+     ],
+     "dir": "out",
+     "at": [
+      0.62,
+      1
+     ],
+     "label": [
+      "ops 4-1000, to",
+      "f0000999"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "b1"
+     ],
+     "dir": "out",
+     "at": [
+      0.05,
+      0.38
+     ],
+     "faint": true
+    },
+    {
+     "from": "r4",
+     "to": [
+      "b2"
+     ],
+     "dir": "out",
+     "at": [
+      0.4,
+      0.66
+     ],
+     "faint": true
+    },
+    {
+     "from": "r4",
+     "to": [
+      "bx",
+      "b9"
+     ],
+     "dir": "out",
+     "at": [
+      0.7,
+      1
+     ],
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "delete",
+   "dur": 3,
+   "timed": false,
+   "window": true,
+   "list": "1000 ops done, t1",
+   "caption": "fsync_dir=false (default): no directory sync. Rank 0 reads its clock after its last op: t1. Each rank has its own t1. The loop work between spans counts in ops_per_s, not in latency.",
+   "timer": "Between spans: not in latency.",
+   "cite": [
+    "facts:phases[2].outside"
+   ]
+  },
+  {
+   "phase": "verify",
+   "dur": 3.5,
+   "timed": false,
+   "list": "list rank-00000/, expect none",
+   "caption": "Untimed. Rank 0 lists its directory once and expects no entry, since all 1000 files are gone. Any file left, or of the wrong type, fails the run with verify_mismatch (exit 4).",
+   "timer": "Verify is never timed.",
+   "cite": [
+    "facts:phases[3].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d0"
+     ],
+     "dir": "out",
+     "label": [
+      "scandir rank-00000/",
+      "expect 0 entries"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "teardown",
+   "dur": 3,
+   "timed": false,
+   "list": "rmdir rank-00000/, then the workdir",
+   "caption": "Untimed. Each rank unlinks the files its ops did not reach (none here) and removes its directory. Then all 8 ranks meet, and rank 0, which created prism-<run_id>/, lists it and removes it. All of this counts in teardown_ns, in no op span.",
+   "timer": "Not in any op span.",
+   "cite": [
+    "facts:phases[4].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d0"
+     ],
+     "dir": "out",
+     "label": [
+      "rmdir rank-00000/",
+      "no files left"
+     ],
+     "at": [
+      0,
+      0.5
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4"
+     ],
+     "dir": "out",
+     "faint": true,
+     "at": [
+      0.05,
+      0.5
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "w"
+     ],
+     "dir": "out",
+     "at": [
+      0.55,
+      1
+     ],
+     "label": [
+      "after all meet:",
+      "scandir + rmdir",
+      "prism-<run_id>/"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "record",
+   "dur": 4,
+   "timed": false,
+   "list": "what is reported",
+   "caption": "The record holds one timed phase, delete. Each sample is one unlink. 8 ranks x 1000 = 8,000 samples in this example. Setup, prepare, verify and teardown are never inside a sample.",
+   "timer": "Latency: each span. Rate: t0 to t1.",
+   "cite": [
+    "facts:phases[2].span",
+    "facts:metrics[2]",
+    "computed:8 ranks x 1000 files_per_rank = 8,000 ops"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "text": "ops_per_s = deletes by all ranks (8,000 here) / the longest rank window (t0 to t1). The dashboard calls it deletes/s, the report phase table MD ops/s.",
+   "cite": [
+    "facts:metrics[0]"
+   ]
+  },
+  {
+   "text": "latency.p50_ns / p99_ns: nearest-rank percentiles of every rank's unlink spans, pooled; exact up to 1,000,000 samples.",
+   "cite": [
+    "facts:metrics[1]"
+   ]
+  },
+  {
+   "text": "straggler_ratio: the slowest rank's window over the lower-median window; near 1.0 means the ranks finished evenly.",
+   "cite": [
+    "facts:metrics[3]"
+   ]
+  }
+ ]
+}

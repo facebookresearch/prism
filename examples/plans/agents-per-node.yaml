@@ -1,0 +1,46 @@
+# site: launch.ranks_per_node=1, every CPU to the rank
+# scenarios: agent.session
+# node-hours per system: at most 8.75 at limits.max_job_minutes=10, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: agents-per-node
+intent: agents per node until closed-loop synthetic steps slow down, shared storage and node-local control
+# Agents per node equals agents_per_rank. `prism report` pairs each fs level with
+# the local level of the same agents per node in its agent_cost table and leads
+# with the difference from node-local in step p50 and p99 at the same density.
+# It then judges each sweep in its agent_scaling table, so the plan has no
+# criteria. Keep the two jobs' params equal; only iterations may differ.
+targets:
+  fs: /mnt/shared/prism
+  local: /tmp/prism-local
+defaults:
+  repeat: 3
+jobs:
+  - name: node
+    scenario: agent.session
+    target: fs
+    params: &held
+      num_files: 1000
+      total_bytes: 16777216
+      start_method: copy
+      search: pick
+      search_files: 20
+      edit_files: 2
+      note_size: 256
+      peer_reads: 0
+      think_ms: 0
+      keep: false
+      # Set to ceil(1.5 x the 1-agent node-local steps/s x 60) from a calibration
+      # run, so that no agent runs out of steps before duration_s ends.
+      iterations: 30000
+      duration_s: 60
+      share: private
+    matrix:
+      ranks: [1]
+      agents_per_rank: [1, 2, 4, 8, 16, 32, 64, 128]
+  - name: node-local
+    scenario: agent.session
+    target: local
+    params: *held
+    matrix:
+      ranks: [1]
+      agents_per_rank: [1, 2, 4, 8, 16, 32, 64, 128]

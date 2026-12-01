@@ -1,0 +1,1134 @@
+{
+ "name": "checkpoint.torch_save",
+ "period": 30,
+ "title": {
+  "t": "checkpoint.torch_save: what one run does, panel by panel",
+  "c": [
+   "facts:title"
+  ]
+ },
+ "subtitle": {
+  "t": "One rank saves a seeded 1 GiB state dict with torch.save, one new file per event. Panels play in order; the blue bar says what is happening now. All values are defaults.",
+  "c": [
+   "facts:one_liner"
+  ]
+ },
+ "mount": "storage at --target; only rank 0 writes",
+ "staticCaption": "All panels at once (motion reduced). Read them in order: 1 setup, 2 prepare, 3 timed saves, 4 verify, 5 teardown, 6 the numbers.",
+ "md": {
+  "t": "The figure is a storyboard of one checkpoint.torch_save run at its defaults, drawn for 8 ranks on 2 nodes, 4 ranks per node. Each numbered panel is one phase. On the left is the one caller the figure follows, rank 0 on node 0, a GPU process on cuda:0 and the only rank that saves (writer=rank0); ranks 1 to 7 set up and save nothing. On the right is the storage under test with the real names: <target>/prism-checkpoint/<run_id>/ckpt-0/ to ckpt-4/, each with one rank0.pt. The arrows are the calls; a call or a write points at the storage, a read points back at the rank. Panel 1 is setup (untimed): thread counts and the GPU on every rank, then rank 0 makes the five directories and builds 57 bfloat16 tensors on cuda:0. Panel 2 is prepare (untimed): under cache=as-is rank 0 and rank 4, each node's lead rank, list and stat the workdir and touch no checkpoint file, then a barrier and t0. Panel 3 is the timed phase save: 5 ops, each made of calls a to d: open with O_CREAT and O_TRUNC, torch.save, which copies each tensor to the host and writes zip records with a CRC-32 each, then fsync, close and stat. Each green box on the timeline is one timed span. Panel 4 is verify (untimed): torch.load of each file to the CPU, possibly from the page cache, and a blake2b check. Panel 5 is teardown (untimed): rank 0 removes its files and directories, and every rank, drawn as rank 4 for ranks 1 to 7, tries rmdir of <run_id>/ and prism-checkpoint/. The last panel says what each number means.",
+  "c": [
+   "facts:phases[0].span",
+   "facts:phases[1].span",
+   "facts:phases[2].span",
+   "facts:phases[3].span",
+   "facts:phases[4].span",
+   "computed:synthetic_model.sizes(1073741824, torch.bfloat16, \"lognormal\", 0, 0.05) gives 57 element counts summing to 536870912 (1 GiB of bfloat16), the largest 26843545 elements = 53687090 bytes"
+  ]
+ },
+ "footer": "Drawn at defaults: writer=rank0, device=cuda, target_bytes=1 GiB, dtype=bfloat16, tensor_size_distribution=lognormal, max_tensor_share=0.05, seed=0, events=5, durability=fsync, cache=as-is, keep=false. Not drawn: writer=all_ranks, device=cpu, durability=close or none.",
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0, the only rank that saves at writer=rank0 (default). Ranks 1 to 7 finish setup, then make no file call in the save phase, so their windows hold no ops. Rank 4 is drawn where it calls: in prepare and teardown.",
+  "notes": [
+   {
+    "text": "device=cuda (default): every rank makes cuda:<local rank % GPUs torch sees> current in setup, so rank 0 uses cuda:0 and holds the state dict there. torch.save copies each tensor to host memory inside the timed op. A rank that sees no GPU fails the run (exit 3), saver or not.",
+    "src": [
+     "computed:device_for(0, n) gives \"cuda:0\" for any n >= 1, and rank 0 is local rank 0 of node 0"
+    ]
+   },
+   {
+    "text": "In the save phase, rank 0 makes every file call itself, from its one calling thread: no child process, no forked process, and no torch.distributed group.",
+    "src": [
+     "facts:phases[2].span"
+    ]
+   },
+   {
+    "text": "Prepare: rank 4, node 1's lead rank, also lists and stats the files of the shared workdir <target>/prism-<run_id>/, as rank 0 does for node 0. Teardown: ranks 1 to 7 save no file, but each still tries rmdir of <run_id>/ and prism-checkpoint/."
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "gpu",
+    "rank": 0,
+    "device": "cuda:0",
+    "follow": true,
+    "src": [
+     "computed:device_for(0, n) gives \"cuda:0\" for any n >= 1, and rank 0 is local rank 0 of node 0"
+    ]
+   },
+   {
+    "id": "r4",
+    "kind": "gpu",
+    "rank": 4,
+    "device": "cuda:0",
+    "src": [
+     "computed:device_for(0, n) gives \"cuda:0\" for any n >= 1, and rank 4 is local rank 0 of node 1"
+    ]
+   }
+  ]
+ },
+ "rows": {
+  "root": "<target>/prism-checkpoint/<run_id>/",
+  "rows": [
+   {
+    "id": "c0",
+    "text": "ckpt-0/"
+   },
+   {
+    "id": "f0",
+    "indent": 1,
+    "text": {
+     "t": "rank0.pt  made in op 1, 1 GiB",
+     "c": [
+      "facts:measures.details[3]"
+     ]
+    }
+   },
+   {
+    "id": "c1",
+    "text": "ckpt-1/"
+   },
+   {
+    "id": "f1",
+    "indent": 1,
+    "text": "rank0.pt  made in op 2, same bytes"
+   },
+   {
+    "id": "c2",
+    "text": "ckpt-2/"
+   },
+   {
+    "id": "f2",
+    "indent": 1,
+    "text": "rank0.pt  made in op 3, same bytes"
+   },
+   {
+    "id": "c3",
+    "text": "ckpt-3/"
+   },
+   {
+    "id": "f3",
+    "indent": 1,
+    "text": "rank0.pt  made in op 4, same bytes"
+   },
+   {
+    "id": "c4",
+    "text": "ckpt-4/"
+   },
+   {
+    "id": "f4",
+    "indent": 1,
+    "text": "rank0.pt  made in op 5, same bytes"
+   }
+  ]
+ },
+ "beats": [
+  {
+   "id": "s1",
+   "t0": 0,
+   "t1": 3,
+   "caption": {
+    "t": "1 Setup, untimed. Every rank sets its torch thread counts to its CPU share and makes cuda:<local rank % GPUs> current. Only rank 0 goes on.",
+    "c": [
+     "facts:phases[0].span"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "t0": 3,
+   "t1": 6,
+   "caption": {
+    "t": "1 Setup, untimed. Rank 0 makes ckpt-0/ to ckpt-4/, builds 57 bfloat16 tensors (1 GiB) on the CPU, hashes each with blake2b, copies them to cuda:0.",
+    "c": [
+     "facts:phases[0].span",
+     "computed:synthetic_model.sizes(1073741824, torch.bfloat16, \"lognormal\", 0, 0.05) gives 57 element counts summing to 536870912 (1 GiB of bfloat16), the largest 26843545 elements = 53687090 bytes"
+    ]
+   }
+  },
+  {
+   "id": "p1",
+   "t0": 6,
+   "t1": 8,
+   "caption": {
+    "t": "2 Prepare, untimed. Rank 0 and rank 4, each node's lead rank, list and stat the workdir; no checkpoint file. Barrier and agreement, then t0.",
+    "c": [
+     "facts:phases[1].span",
+     "facts:phases[1].outside"
+    ]
+   }
+  },
+  {
+   "id": "o1",
+   "t0": 8,
+   "t1": 12,
+   "caption": {
+    "t": "3 save, op 1 of 5, timed: open ckpt-0/rank0.pt, torch.save copies each tensor to the host and writes the zip, then fsync, close and stat.",
+    "c": [
+     "facts:measures.details[0]"
+    ]
+   }
+  },
+  {
+   "id": "o2",
+   "t0": 12,
+   "t1": 14,
+   "caption": {
+    "t": "3 save, op 2 of 5, timed: the same calls on ckpt-1/rank0.pt, right after op 1. No barrier between ops.",
+    "c": [
+     "facts:measures.details[4]"
+    ]
+   }
+  },
+  {
+   "id": "o3",
+   "t0": 14,
+   "t1": 16,
+   "caption": "3 save, op 3 of 5, timed: ckpt-2/rank0.pt. Every save writes the same bytes."
+  },
+  {
+   "id": "o4",
+   "t0": 16,
+   "t1": 18,
+   "caption": "3 save, op 4 of 5, timed: ckpt-3/rank0.pt. fsync sends the file's remaining dirty pages to the server inside the span."
+  },
+  {
+   "id": "o5",
+   "t0": 18,
+   "t1": 20,
+   "caption": "3 save, op 5 of 5, timed: ckpt-4/rank0.pt. stat gives st_size, the bytes this op counts."
+  },
+  {
+   "id": "o6",
+   "t0": 20,
+   "t1": 21.5,
+   "caption": "3 save: 5 ops done, then t1. Ranks 1 to 7 ran no op; their near-empty windows still count in wall_ns."
+  },
+  {
+   "id": "v1",
+   "t0": 21.5,
+   "t1": 24.5,
+   "caption": {
+    "t": "4 Verify, untimed. Rank 0 loads each file to the CPU and compares blake2b digests; the bytes may come from node 0's page cache.",
+    "c": [
+     "facts:phases[3].span",
+     "facts:phases[3].outside",
+     "facts:phases[4].span"
+    ]
+   }
+  },
+  {
+   "id": "td",
+   "t0": 24.5,
+   "t1": 27,
+   "caption": {
+    "t": "5 Teardown, untimed. Rank 0 unlinks its 5 files and removes ckpt-0/ to ckpt-4/; every rank tries rmdir of <run_id>/ and prism-checkpoint/.",
+    "c": [
+     "facts:phases[4].span"
+    ]
+   }
+  },
+  {
+   "id": "m",
+   "t0": 27,
+   "t1": 30,
+   "caption": {
+    "t": "6 What the numbers mean: latency = one whole save, open to stat; throughput = file bytes / the longest rank window.",
+    "c": [
+     "facts:metrics[0].formula",
+     "facts:metrics[1].formula"
+    ]
+   }
+  }
+ ],
+ "panels": [
+  {
+   "num": 1,
+   "phase": 0,
+   "timed": false,
+   "beats": [
+    "s1",
+    "s2"
+   ],
+   "title": {
+    "t": "Setup",
+    "c": [
+     "facts:phases[0].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-checkpoint/<run_id>/",
+    "rows": [
+     {
+      "id": "c0",
+      "text": "ckpt-0/"
+     },
+     {
+      "id": "f0",
+      "indent": 1,
+      "text": "rank0.pt  not made yet",
+      "dim": true
+     },
+     {
+      "id": "c1",
+      "text": "ckpt-1/"
+     },
+     {
+      "id": "f1",
+      "indent": 1,
+      "text": "rank0.pt  not made yet",
+      "dim": true
+     },
+     {
+      "id": "c2",
+      "text": "ckpt-2/"
+     },
+     {
+      "id": "f2",
+      "indent": 1,
+      "text": "rank0.pt  not made yet",
+      "dim": true
+     },
+     {
+      "id": "c3",
+      "text": "ckpt-3/"
+     },
+     {
+      "id": "f3",
+      "indent": 1,
+      "text": "rank0.pt  not made yet",
+      "dim": true
+     },
+     {
+      "id": "c4",
+      "text": "ckpt-4/"
+     },
+     {
+      "id": "f4",
+      "indent": 1,
+      "text": "rank0.pt  not made yet",
+      "dim": true
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lines": [
+      {
+       "t": "57 tensors on cuda:0",
+       "c": [
+        "computed:synthetic_model.sizes(1073741824, torch.bfloat16, \"lognormal\", 0, 0.05) gives 57 element counts summing to 536870912 (1 GiB of bfloat16), the largest 26843545 elements = 53687090 bytes"
+       ]
+      }
+     ],
+     "lanes": [
+      {
+       "op": "mkdir prism-checkpoint/<run_id>/",
+       "sub": "os.makedirs makes the parents first",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s2",
+         "from": 0,
+         "to": 0.4,
+         "rows": []
+        }
+       ]
+      },
+      {
+       "op": "mkdir ckpt-0/ ... ckpt-4/",
+       "sub": "os.makedirs(exist_ok=True), events=5",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s2",
+         "from": 0.3,
+         "to": 1,
+         "rows": [
+          "c0",
+          "c1",
+          "c2",
+          "c3",
+          "c4"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "First every rank, rank 0 too, sets its torch thread counts to its share of the node's CPUs and makes cuda:<local rank % GPUs> current. Ranks 1 to 7 then stop: at writer=rank0 they build and save nothing. Rank 0 builds the tensors on the CPU, hashes each with blake2b, and copies them to cuda:0."
+  },
+  {
+   "num": 2,
+   "phase": 1,
+   "timed": false,
+   "beats": [
+    "p1"
+   ],
+   "title": {
+    "t": "Prepare, then t0",
+    "c": [
+     "facts:phases[1].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[1].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[1].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-checkpoint/<run_id>/",
+    "rows": [
+     {
+      "id": "c0",
+      "text": "ckpt-0/"
+     },
+     {
+      "id": "f0",
+      "indent": 1,
+      "text": "rank0.pt  not made yet",
+      "dim": true
+     },
+     {
+      "id": "c1",
+      "text": "ckpt-1/"
+     },
+     {
+      "id": "f1",
+      "indent": 1,
+      "text": "rank0.pt  not made yet",
+      "dim": true
+     },
+     {
+      "id": "c2",
+      "text": "ckpt-2/"
+     },
+     {
+      "id": "f2",
+      "indent": 1,
+      "text": "rank0.pt  not made yet",
+      "dim": true
+     },
+     {
+      "id": "c3",
+      "text": "ckpt-3/"
+     },
+     {
+      "id": "f3",
+      "indent": 1,
+      "text": "rank0.pt  not made yet",
+      "dim": true
+     },
+     {
+      "id": "c4",
+      "text": "ckpt-4/"
+     },
+     {
+      "id": "f4",
+      "indent": 1,
+      "text": "rank0.pt  not made yet",
+      "dim": true
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lines": [
+      "node 0's lead rank"
+     ],
+     "lanes": [
+      {
+       "op": "scandir(workdir), recursive",
+       "sub": "workdir: <target>/prism-<run_id>/",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "from": 0,
+         "to": 0.5,
+         "rows": []
+        }
+       ]
+      },
+      {
+       "op": "stat(each file found)",
+       "sub": {
+        "t": "cache=as-is: no checkpoint file",
+        "c": [
+         "facts:phases[1].outside"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "from": 0.5,
+         "to": 1,
+         "rows": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lines": [
+      "node 1's lead rank"
+     ],
+     "lanes": [
+      {
+       "op": "scandir(workdir), recursive",
+       "sub": "the same workdir, on the shared mount",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "from": 0,
+         "to": 0.5,
+         "rows": []
+        }
+       ]
+      },
+      {
+       "op": "stat(each file found)",
+       "sub": {
+        "t": "cache=as-is: no checkpoint file",
+        "c": [
+         "facts:phases[1].outside"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "from": 0.5,
+         "to": 1,
+         "rows": []
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "Each node's lead rank, rank 0 and rank 4, lists the workdir and stats what it finds. The checkpoint files live under <target>/prism-checkpoint/<run_id>/, outside the workdir, and do not exist yet. Then a barrier and an agreement across all 8 ranks, and each rank reads its clock: t0.",
+    "c": [
+     "facts:phases[1].outside"
+    ]
+   }
+  },
+  {
+   "num": 3,
+   "phase": 2,
+   "timed": true,
+   "beats": [
+    "o1",
+    "o2",
+    "o3",
+    "o4",
+    "o5",
+    "o6"
+   ],
+   "title": {
+    "t": "Timed saves: phase save",
+    "c": [
+     "facts:phases[2].name"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: one span per save",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "inside one op's span",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lines": [
+      {
+       "t": "5 saves, back to back",
+       "c": [
+        "facts:measures.details[4]"
+       ]
+      }
+     ],
+     "lanes": [
+      {
+       "op": "open(O_WRONLY|O_CREAT|O_TRUNC)",
+       "sub": "ckpt-<i>/rank0.pt, new; + O_CLOEXEC",
+       "dir": "write",
+       "badge": "a",
+       "acts": [
+        {
+         "beat": "o1",
+         "from": 0,
+         "to": 0.15,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "o2",
+         "from": 0,
+         "to": 0.15,
+         "rows": [
+          "f1"
+         ]
+        },
+        {
+         "beat": "o3",
+         "from": 0,
+         "to": 0.15,
+         "rows": [
+          "f2"
+         ]
+        },
+        {
+         "beat": "o4",
+         "from": 0,
+         "to": 0.15,
+         "rows": [
+          "f3"
+         ]
+        },
+        {
+         "beat": "o5",
+         "from": 0,
+         "to": 0.15,
+         "rows": [
+          "f4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "torch.save(state, f): write x many",
+       "sub": {
+        "t": "cuda:0 to host, zip, CRC-32 each",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       },
+       "dir": "write",
+       "badge": "b",
+       "acts": [
+        {
+         "beat": "o1",
+         "from": 0.15,
+         "to": 0.7,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "o2",
+         "from": 0.15,
+         "to": 0.7,
+         "rows": [
+          "f1"
+         ]
+        },
+        {
+         "beat": "o3",
+         "from": 0.15,
+         "to": 0.7,
+         "rows": [
+          "f2"
+         ]
+        },
+        {
+         "beat": "o4",
+         "from": 0.15,
+         "to": 0.7,
+         "rows": [
+          "f3"
+         ]
+        },
+        {
+         "beat": "o5",
+         "from": 0.15,
+         "to": 0.7,
+         "rows": [
+          "f4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "fsync(fd), close(fd)",
+       "sub": "fsync: remaining dirty pages to the server",
+       "dir": "write",
+       "badge": "c",
+       "acts": [
+        {
+         "beat": "o1",
+         "from": 0.7,
+         "to": 0.9,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "o2",
+         "from": 0.7,
+         "to": 0.9,
+         "rows": [
+          "f1"
+         ]
+        },
+        {
+         "beat": "o3",
+         "from": 0.7,
+         "to": 0.9,
+         "rows": [
+          "f2"
+         ]
+        },
+        {
+         "beat": "o4",
+         "from": 0.7,
+         "to": 0.9,
+         "rows": [
+          "f3"
+         ]
+        },
+        {
+         "beat": "o5",
+         "from": 0.7,
+         "to": 0.9,
+         "rows": [
+          "f4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "stat(path)",
+       "sub": {
+        "t": "st_size: the bytes this op counts",
+        "c": [
+         "facts:metrics[1].formula"
+        ]
+       },
+       "dir": "write",
+       "badge": "d",
+       "acts": [
+        {
+         "beat": "o1",
+         "from": 0.9,
+         "to": 1,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "o2",
+         "from": 0.9,
+         "to": 1,
+         "rows": [
+          "f1"
+         ]
+        },
+        {
+         "beat": "o3",
+         "from": 0.9,
+         "to": 1,
+         "rows": [
+          "f2"
+         ]
+        },
+        {
+         "beat": "o4",
+         "from": 0.9,
+         "to": 1,
+         "rows": [
+          "f3"
+         ]
+        },
+        {
+         "beat": "o5",
+         "from": 0.9,
+         "to": 1,
+         "rows": [
+          "f4"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "strip": {
+    "leadW": 70,
+    "rows": [
+     {
+      "color": 0,
+      "lead": {
+       "t": "rank 0:",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      },
+      "segs": [
+       {
+        "t": "t0",
+        "c": [
+         "facts:phases[2].span"
+        ],
+        "kind": "edge"
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-0",
+        "mono": true,
+        "w": 118,
+        "beats": [
+         "o1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-1",
+        "mono": true,
+        "w": 92,
+        "beats": [
+         "o2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-2",
+        "mono": true,
+        "w": 104,
+        "beats": [
+         "o3"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-3",
+        "mono": true,
+        "w": 86,
+        "beats": [
+         "o4"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-4",
+        "mono": true,
+        "w": 98,
+        "beats": [
+         "o5"
+        ]
+       },
+       {
+        "t": "t1: after op 5",
+        "kind": "edge"
+       }
+      ]
+     }
+    ]
+   },
+   "note": {
+    "t": "Each green box is one timed span: open, torch.save, fsync, close, stat. Widths only show that spans differ. The gaps are loop work: in the window t0 to t1, so in throughput, but in no latency. The device-to-host copy and the CRC-32 run inside every span.",
+    "c": [
+     "facts:phases[2].span",
+     "facts:phases[2].outside"
+    ]
+   }
+  },
+  {
+   "num": 4,
+   "phase": 3,
+   "timed": false,
+   "beats": [
+    "v1"
+   ],
+   "title": {
+    "t": "Verify",
+    "c": [
+     "facts:phases[3].name",
+     "facts:phases[4].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: checks, not in rate",
+    "c": [
+     "facts:phases[3].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[3].timed"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lines": [
+      "loads to the CPU"
+     ],
+     "lanes": [
+      {
+       "op": "torch.load(map_location='cpu')",
+       "sub": {
+        "t": "x5, weights_only; may hit page cache",
+        "c": [
+         "facts:phases[3].outside"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "from": 0,
+         "to": 0.75,
+         "rows": [
+          "f0",
+          "f1",
+          "f2",
+          "f3",
+          "f4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "stat(ckpt-0/rank0.pt)",
+       "sub": "bounds distinct bytes in data_pattern",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "v1",
+         "from": 0.75,
+         "to": 1,
+         "rows": [
+          "f0"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "Each tensor's blake2b digest must match setup's, or the run fails with verify_mismatch (exit 4). The load follows the save on node 0, so it mostly checks what the client wrote, which may still sit in node 0's page cache. Rank 0 then stats its first file to bound the distinct bytes in data_pattern.",
+    "c": [
+     "facts:phases[3].span",
+     "facts:phases[3].outside"
+    ]
+   }
+  },
+  {
+   "num": 5,
+   "phase": 4,
+   "timed": false,
+   "beats": [
+    "td"
+   ],
+   "title": {
+    "t": "Teardown",
+    "c": [
+     "facts:phases[4].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[4].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[4].timed"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lines": [
+      "removes its 5 files"
+     ],
+     "lanes": [
+      {
+       "op": "unlink x5, then rmdir ckpt-<i>/",
+       "sub": "keep=false (default); its own 5 files",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "td",
+         "from": 0,
+         "to": 0.6,
+         "rows": [
+          "f0",
+          "f1",
+          "f2",
+          "f3",
+          "f4",
+          "c0",
+          "c1",
+          "c2",
+          "c3",
+          "c4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "rmdir <run_id>/, prism-checkpoint/",
+       "sub": "ENOENT, ENOTEMPTY ignored",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "td",
+         "from": 0.6,
+         "to": 1,
+         "rows": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lines": [
+      "ranks 1-3, 5-7 alike"
+     ],
+     "lanes": [
+      {
+       "op": "rmdir <run_id>/",
+       "sub": "no file of its own to unlink",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "td",
+         "from": 0.2,
+         "to": 0.6,
+         "rows": []
+        }
+       ]
+      },
+      {
+       "op": "rmdir prism-checkpoint/",
+       "sub": "ENOENT, ENOTEMPTY ignored",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "td",
+         "from": 0.6,
+         "to": 1,
+         "rows": []
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "Every rank calls teardown. Rank 0 unlinks its files and removes the empty ckpt-<i>/ directories. Each rank then tries rmdir on <run_id>/ and prism-checkpoint/; a try that finds the directory gone or not empty is ignored, so the last rank there removes them.",
+    "c": [
+     "facts:phases[4].span"
+    ]
+   }
+  },
+  {
+   "num": 6,
+   "kind": "meaning",
+   "beats": [
+    "m"
+   ],
+   "title": "What the reported numbers mean",
+   "rows": [
+    {
+     "lead": {
+      "t": "latency p50 / max",
+      "c": [
+       "facts:metrics[0].name"
+      ]
+     },
+     "text": {
+      "t": "nearest-rank percentiles of the spans (green boxes): one whole save, open to stat, commit included. 5 saves give only p50 and max.",
+      "c": [
+       "facts:metrics[0].formula",
+       "facts:metrics[0].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "throughput_bps",
+      "c": [
+       "facts:metrics[1].name"
+      ]
+     },
+     "text": {
+      "t": "file bytes (st_size) of all saves / the longest rank window (t1 - t0). At writer=rank0 it is one rank's rate, whatever the rank count.",
+      "c": [
+       "facts:metrics[1].formula",
+       "facts:metrics[1].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "logical_bytes",
+      "c": [
+       "facts:metrics[4].name"
+      ]
+     },
+     "text": {
+      "t": "tensor bytes saved, 5 x 1 GiB here; bytes minus logical_bytes is the zip and pickle overhead.",
+      "c": [
+       "facts:metrics[4].formula",
+       "facts:metrics[4].read"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

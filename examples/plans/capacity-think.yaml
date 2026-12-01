@@ -1,0 +1,114 @@
+# site: launch.ranks_per_node=1, every CPU to the rank
+# scenarios: agent.session
+# node-hours per system: at most 62.02 at limits.max_job_minutes=30, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: capacity-think
+intent: agents per node with think time between steps, at 0, 0.1, and 1 times a public think time profile, shared storage and node-local control
+# Agents per node equals agents_per_rank. Think time here is closed loop: each
+# agent pauses between two of its own steps, so the plan sets no arrival rate.
+# In the think-0.1x and think-1x arms each pause is a gap drawn from
+# public-openhands@1, the time from an observation to the agent's next tool call
+# in a public dataset of agent sessions. The gap-* jobs pause a fixed time.
+#
+# `prism report` judges each sweep in its agent_scaling table. A sweep with
+# pauses is judged on busy time, the phase less each agent's pauses. The
+# agent_cost table pairs each level on fs with the same level on local. The
+# graphs page's think grid lines up every pause of a target, and the gap-* jobs
+# meet the sweeps there at 16 agents. So the plan has no criteria.
+#
+#   think-0     the closed-loop step of agents-per-node at 5 of its levels,
+#               under the same job ids, so the records of either plan count
+#               for both.
+#   think-0.1x  pauses of the profile times 0.1, at every doubling to 128.
+#   think-1x    pauses of the profile, at 1, 4, 16, 64, and 128 agents.
+#
+# Each duration_s of a think arm gives one agent the steps that busy-time
+# judging needs in nearly every repeat, the duration rule that `prism plan
+# validate` checks (docs/qualification.md#warnings).
+targets:
+  fs: /mnt/shared/prism
+  local: /tmp/prism-local
+defaults:
+  repeat: 3
+jobs:
+  - name: think-0
+    scenario: agent.session
+    target: fs
+    params: &held
+      num_files: 1000
+      total_bytes: 16777216
+      start_method: copy
+      search: pick
+      search_files: 20
+      edit_files: 2
+      note_size: 256
+      peer_reads: 0
+      think_ms: 0
+      keep: false
+      iterations: 30000
+      duration_s: 60
+      share: private
+    matrix: &five
+      ranks: [1]
+      agents_per_rank: [1, 4, 16, 64, 128]
+  - name: think-0-local
+    scenario: agent.session
+    target: local
+    params: *held
+    matrix: *five
+  - name: think-0.1x
+    scenario: agent.session
+    target: fs
+    params: &tenth
+      <<: *held
+      think_dist: profile
+      think_profile: public-openhands@1
+      think_scale: 0.1
+      iterations: 400
+    matrix: &doublings
+      ranks: [1]
+      agents_per_rank: [1, 2, 4, 8, 16, 32, 64, 128]
+  - name: think-0.1x-local
+    scenario: agent.session
+    target: local
+    params: *tenth
+    matrix: *doublings
+  - name: think-1x
+    scenario: agent.session
+    target: fs
+    params: &whole
+      <<: *tenth
+      think_scale: 1.0
+      duration_s: 435
+    matrix: *five
+  - name: think-1x-local
+    scenario: agent.session
+    target: local
+    params: *whole
+    matrix: *five
+  # Fixed pauses below and above the NFS attribute cache times, acregmin 3 s and
+  # acdirmin 30 s by default (nfs(5)), at 16 agents on fs. Each duration_s holds
+  # at least 34 steps of an agent whose step takes 50 ms. The pause 0 is think-0
+  # at 16 agents.
+  - name: gap-1
+    scenario: agent.session
+    target: fs
+    params: {<<: *held, think_dist: fixed, think_ms: 1000, iterations: 400}
+    matrix: &sixteen
+      ranks: [1]
+      agents_per_rank: [16]
+  - name: gap-3
+    scenario: agent.session
+    target: fs
+    params: {<<: *held, think_dist: fixed, think_ms: 3000, iterations: 400, duration_s: 120}
+    matrix: *sixteen
+  - name: gap-6
+    scenario: agent.session
+    target: fs
+    params: {<<: *held, think_dist: fixed, think_ms: 6000, iterations: 400, duration_s: 240}
+    matrix: *sixteen
+  - name: gap-30
+    scenario: agent.session
+    target: fs
+    params: {<<: *held, think_dist: fixed, think_ms: 30000, iterations: 400, duration_s: 1080}
+    matrix: *sixteen

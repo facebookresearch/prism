@@ -1,0 +1,76 @@
+# site: launch.ranks_per_node=4
+# scenarios: coord.replace
+# node-hours per system: at most 2.48 at limits.max_job_minutes=1, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: rename-race
+intent: measure whether readers find a file missing, torn, or older while another client renames a new version over it, by lookup and holder
+# No criteria: a promised atomic_replace violation fails the verdict. Pass the
+# records to tools/xcheck/rename_verdict.py with --records, beside the documents
+# of the independent rename race tool. The 8-rank jobs are 2 nodes with 1 writer
+# and 4 judging readers on the other node, and same-node is 1 node, where all
+# ranks share one client. On nfs, writer-holder drops the atomic_replace
+# promise, so its misses are counted and do not fail its runs. A stat or open
+# lookup needs duration_s, and timeout_s exceeds it so readers reach the
+# stonewall. replaces is a cap that a writer reaches before the stonewall only
+# if it renames more than replaces / duration_s times a second, and replaces
+# times replace_interval_ms stays within timeout_s.
+targets:
+  fs: /mnt/shared/prism
+defaults:
+  repeat: 3
+jobs:
+  - name: lookups-interval-0
+    scenario: coord.replace
+    target: fs
+    ranks: 8
+    params: &race
+      file_size: 4096
+      duration_s: 15
+      timeout_s: 20
+      replaces: 1000000
+      replace_interval_ms: 0
+      placement: cross_node
+    matrix:
+      lookup: [read, stat, open]
+  - name: lookups-interval-1
+    scenario: coord.replace
+    target: fs
+    ranks: 8
+    params: {<<: *race, replace_interval_ms: 1, replaces: 20000}
+    matrix:
+      lookup: [read, stat, open]
+  - name: lookups-interval-10
+    scenario: coord.replace
+    target: fs
+    ranks: 8
+    params: {<<: *race, replace_interval_ms: 10, replaces: 2000}
+    matrix:
+      lookup: [read, stat, open]
+  - name: writer-holder
+    scenario: coord.replace
+    target: fs
+    ranks: 8
+    params: {<<: *race, holder: writer_node}
+    matrix:
+      lookup: [read, stat]
+  - name: reader-holder
+    scenario: coord.replace
+    target: fs
+    ranks: 8
+    params: {<<: *race, holder: reader_node}
+    matrix:
+      lookup: [read, open]
+  - name: role-swap
+    scenario: coord.replace
+    target: fs
+    ranks: 8
+    params: {<<: *race, writers_at: last}
+    matrix:
+      lookup: [read, stat]
+  - name: same-node
+    scenario: coord.replace
+    target: fs
+    ranks: 4
+    params: {<<: *race, placement: same_node}
+    matrix:
+      lookup: [read, stat]

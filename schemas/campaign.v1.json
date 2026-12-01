@@ -1,0 +1,446 @@
+{
+  "$defs": {
+    "CampaignDeploy": {
+      "additionalProperties": false,
+      "description": "The PRISM `version` the campaign runs, and the bundle `digest`, null in\npreinstalled mode.",
+      "properties": {
+        "digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Digest"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "digest"
+      ],
+      "title": "CampaignDeploy",
+      "type": "object"
+    },
+    "CampaignJob": {
+      "additionalProperties": false,
+      "description": "One job of a campaign. `role` `canary` marks the jobs that run before any plan\njob. `attempt` is 0 until the first submit, `handle` is the scheduler's job id\nalone, and `absent_since` is the cluster epoch second of the first poll that\nmissed the handle. `log_tail` is the local path fetch writes when it brings the\nattempt's markers, log tail, and record back, so it is null until then.\n`judged` holds the verdicts from the last check of records named by the\nnewest attempt's log tail. Status and fetch reuse a verdict while the\nrecord file's stat fields and any JobSpec digest in the verdict match.\n`incomplete` says why the fetched evidence of the attempts of a job that is not\nsubmitted or running is known to be incomplete, as status finds it, so\n`next_action` names a fetch before any retry or report, and is null otherwise.\n`submitted` lists the attempts the scheduler took, from submit's `submitted`\nlines, and from each attempt in which status finds a `handle`, a `started`\nmarker other than `unset`, or an `exit_code`, or whose run it adopts from the\nqueue while `submitting` and `unresolved` are empty, so the report can tell\nan attempt whose markers are gone from one that never went out. A new job\nstarts with it empty, and it is null in a\ncampaign.json that a PRISM before it wrote, which says nothing of the\nattempts before. `claimed` lists each attempt that submit sent a step to\nclaim, written to campaign.json before the step can claim it, unless the\nstep's `unclaimed` line says that it did not (`_Release`). Submit adds none\nonce the step's timeout has passed or its kill on a stop has begun, but a\nwrite that was already running can still complete, so an attempt can be\nlisted that the step never got. The copy that a step uploads lists each\nattempt that the step may claim. It is empty in a\ncampaign.json that a PRISM before it wrote. `refused` lists the\nattempts whose scheduler call failed, from submit's `rejected` lines and the\n`refused` markers status finds, and `fenced` the attempts in which status\nfinds the `fenced` marker that a later attempt's claim writes when it\ncreates the attempt's dir, which it also does for a claimed attempt whose\ndir a purge removed. So the report reads an attempt without a marker as not\nstarted only when `refused` lists it, or when `fenced` lists it and\n`claimed` does not. A failed call may still have queued a run, so a refusal\nsettles an older attempt only while status finds its `refused` marker.\nEach poll also adds to `submitted`, `refused`, and `fenced` the attempts\nthat the same lists of the job in the uploaded copy name, and to `claimed`\nthose of the copy's `claimed` unless the copy's newest `uploads` id is one\nthat this campaign.json lists (`_merged`). `other_runs` lists the handles\nof the job's live queued runs other than its newest attempt's, as status\nfinds them, such as a run of an older attempt that a hung submit step\nstarted after a retry, so `next_action` reads the job as in flight, submit\nsends it no new attempt, and cancel stops each of those runs that the queue\nlists with the job's tag. `submitting` lists the older attempts whose\nsubmit step status.sh found running before it read the queue, with no\nanswer then and no `exit_code` or refusal since, so `next_action` reads the\njob as in flight, because that step may still queue a run, and the report\nreads each as in flight. `unresolved` lists the other older attempts that\nhave a dir, or that `claimed` or `refused` lists, with no `handle`,\n`started` other than `unset`, `exit_code`, or `refused` marker, that\n`submitted` does not list, and that `fenced` lists only when `claimed` or\n`refused` does too, so `next_action` asks the user and the report reads each\nas incomplete.",
+      "properties": {
+        "absent_since": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Absent Since"
+        },
+        "attempt": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "claimed": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "title": "Claimed",
+          "type": "array"
+        },
+        "exit_code": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exit Code"
+        },
+        "fenced": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "title": "Fenced",
+          "type": "array"
+        },
+        "handle": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Handle"
+        },
+        "incomplete": {
+          "anyOf": [
+            {
+              "enum": [
+                "stale_tail",
+                "missing_record",
+                "older_attempt"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Incomplete"
+        },
+        "job": {
+          "title": "Job",
+          "type": "string"
+        },
+        "job_id": {
+          "title": "Job Id",
+          "type": "string"
+        },
+        "judged": {
+          "items": {
+            "$ref": "#/$defs/JudgedRecord"
+          },
+          "title": "Judged",
+          "type": "array"
+        },
+        "log_tail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Log Tail"
+        },
+        "nodes": {
+          "exclusiveMinimum": 0,
+          "title": "Nodes",
+          "type": "integer"
+        },
+        "other_runs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Other Runs",
+          "type": "array"
+        },
+        "refused": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "title": "Refused",
+          "type": "array"
+        },
+        "role": {
+          "enum": [
+            "canary",
+            "plan"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "state": {
+          "default": "planned",
+          "enum": [
+            "planned",
+            "submitted",
+            "running",
+            "succeeded",
+            "failed",
+            "lost",
+            "cancelled",
+            "ambiguous"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "submitted": {
+          "anyOf": [
+            {
+              "items": {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Submitted"
+        },
+        "submitting": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "title": "Submitting",
+          "type": "array"
+        },
+        "unresolved": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "title": "Unresolved",
+          "type": "array"
+        }
+      },
+      "required": [
+        "job_id",
+        "job",
+        "role",
+        "nodes"
+      ],
+      "title": "CampaignJob",
+      "type": "object"
+    },
+    "JudgedRecord": {
+      "additionalProperties": false,
+      "description": "One `run_id` that the log tail of the job's newest attempt names.\n`dev`, `ino`, `size`, `mtime_ns`, and `ctime_ns` are the device, inode,\nbyte size, modification time in ns, and change time in ns from a stat\nbefore the read.\n`spec` is the SHA-256 hex digest of the job's JobSpec as JSON if the record\nhas status `ok`, that run id, and the job's id, and null otherwise. `ok`\nsays whether it is an ok record of the job's work on its targets\n(row 2 of docs/remote.md#states).",
+      "properties": {
+        "ctime_ns": {
+          "title": "Ctime Ns",
+          "type": "integer"
+        },
+        "dev": {
+          "title": "Dev",
+          "type": "integer"
+        },
+        "ino": {
+          "title": "Ino",
+          "type": "integer"
+        },
+        "mtime_ns": {
+          "title": "Mtime Ns",
+          "type": "integer"
+        },
+        "ok": {
+          "title": "Ok",
+          "type": "boolean"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "size": {
+          "minimum": 0,
+          "title": "Size",
+          "type": "integer"
+        },
+        "spec": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Spec"
+        }
+      },
+      "required": [
+        "run_id",
+        "dev",
+        "ino",
+        "size",
+        "mtime_ns",
+        "ctime_ns",
+        "spec",
+        "ok"
+      ],
+      "title": "JudgedRecord",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One campaign, cached in `<campaign dir>/campaign.json`. `site` and `plan` are\nthe absolute paths of their copies in the campaign dir, `remote_dir` is\n`<workdir>/campaigns/<name>`, and `nonce` is a random id that tells this\ncampaign from another one staged under the same name. `max_job_minutes` and\n`kill_grace_s` are the site limits the node-hour bound counts per run.\n`mounts` holds the site mount path of each plan target that has one, and\n`cache_drop` the site's cache drop, as the canary ran them. `cluster` is the\nqualifier of the first `id;cluster` handle line. `spend_unknown` is true when\nstatus rebuilt the campaign from a copy that an earlier PRISM uploaded without\njob attempts, so submit refuses it. `max_node_hours` is the\n`--max-node-hours` of the newest submit that selected a job to send, null\nbefore one. `deferred_side_files` counts the records and side files, and\n`deferred_markers` the attempt markers, that the cluster offered to the newest\nfetch and that its caps left for a later one, so `next_action` names a fetch\nbefore the report while any is left, because the report reads them.\n`deferred_markers` is 0 in a campaign.json that a PRISM before it wrote.\n`uploads` lists the random id of each submit that selected a job and\nended with a write of this campaign.json, the newest last, after the list\nof the uploaded copy in a campaign that a rebuild wrote (`_rebuild`). The\ncopy of campaign.json that a submit's first step uploads ends with that\nsubmit's id, and the submit adds the id here only in the write that ends\nit, which records each job that its steps took (`_submit_jobs`). So a poll\ntrusts each job's `attempt` and `claimed` here over the copy's only when\nthis list holds the copy's newest id (`_merged`). It is empty in a\ncampaign.json that a PRISM before it wrote. Unknown fields fail validation.\n\nA campaign.json that a PRISM before these four fields wrote loads with\n`nonce` and `mounts` null, `cache_drop` null for unknown, and `kill_grace_s`\n30, so a campaign in flight across an upgrade keeps running. Submit then skips\nthe checks that need the missing values, with a warning\n(docs/remote.md#cancel-and-resume). A new campaign records all four.",
+  "properties": {
+    "cache_drop": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cache Drop"
+    },
+    "cluster": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cluster"
+    },
+    "deferred_markers": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Deferred Markers",
+      "type": "integer"
+    },
+    "deferred_side_files": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Deferred Side Files",
+      "type": "integer"
+    },
+    "deploy": {
+      "$ref": "#/$defs/CampaignDeploy"
+    },
+    "jobs": {
+      "items": {
+        "$ref": "#/$defs/CampaignJob"
+      },
+      "title": "Jobs",
+      "type": "array"
+    },
+    "kill_grace_s": {
+      "default": 30,
+      "minimum": 0,
+      "title": "Kill Grace S",
+      "type": "integer"
+    },
+    "max_job_minutes": {
+      "exclusiveMinimum": 0,
+      "title": "Max Job Minutes",
+      "type": "integer"
+    },
+    "max_node_hours": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Node Hours"
+    },
+    "mounts": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mounts"
+    },
+    "name": {
+      "pattern": "^[a-z0-9-]{1,40}$",
+      "title": "Name",
+      "type": "string"
+    },
+    "nonce": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{16}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Nonce"
+    },
+    "plan": {
+      "title": "Plan",
+      "type": "string"
+    },
+    "plan_sha256": {
+      "title": "Plan Sha256",
+      "type": "string"
+    },
+    "records": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Records",
+      "type": "array"
+    },
+    "remote_dir": {
+      "title": "Remote Dir",
+      "type": "string"
+    },
+    "schema": {
+      "const": "prism.campaign/v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "site": {
+      "title": "Site",
+      "type": "string"
+    },
+    "spend_unknown": {
+      "default": false,
+      "title": "Spend Unknown",
+      "type": "boolean"
+    },
+    "uploads": {
+      "default": [],
+      "items": {
+        "pattern": "^[0-9a-f]{16}$",
+        "type": "string"
+      },
+      "title": "Uploads",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema",
+    "name",
+    "site",
+    "plan",
+    "plan_sha256",
+    "remote_dir",
+    "deploy",
+    "max_job_minutes",
+    "jobs"
+  ],
+  "title": "Campaign",
+  "type": "object"
+}

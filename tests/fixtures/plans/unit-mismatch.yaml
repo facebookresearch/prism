@@ -1,0 +1,20 @@
+schema: prism.plan/v1
+name: unit-mismatch
+intent: A criterion bounds a rate in a time unit.
+targets:
+  scratch: /tmp/prism-fixture
+jobs:
+  - name: create
+    scenario: metadata.create
+    target: scratch
+    ranks: 1
+    params:
+      files_per_rank: 100
+criteria:
+  - job: create
+    phase: create
+    metric: throughput_bps
+    op: ">="
+    value: 1000
+    unit: ms
+    aggregate: median

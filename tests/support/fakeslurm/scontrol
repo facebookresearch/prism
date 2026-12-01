@@ -1,0 +1,20 @@
+#!/bin/sh
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+# SPDX-License-Identifier: MIT
+# Fake scontrol: the ClusterName and MinJobAge lines of
+# tests/data/probe/slurm-glibc.txt, and one cpu node on x86_64 and one gpu node on
+# aarch64.
+case "$*" in
+  "show config")
+    echo 'ClusterName             = fake'
+    echo 'MinJobAge               = 300 sec'
+    ;;
+  "-o show node")
+    echo 'NodeName=c1 Arch=x86_64 State=IDLE Partitions=cpu'
+    echo 'NodeName=g1 Arch=aarch64 State=IDLE Partitions=gpu'
+    ;;
+  *)
+    echo "scontrol: fakeslurm answers only show config and -o show node" >&2
+    exit 1
+    ;;
+esac

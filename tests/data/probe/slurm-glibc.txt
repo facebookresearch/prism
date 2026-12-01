@@ -1,0 +1,43 @@
+# Written by hand from the formats probe.sh asks sinfo, scontrol, sacctmgr, and findmnt for, which are inferred, since no Slurm runs on the lane host.
+host	login1
+user	alice
+home	/users/alice
+uname	Linux	x86_64
+ldd	ldd (GNU libc) 2.28
+ldd	Copyright (C) 2018 Free Software Foundation, Inc.
+python	path	/usr/bin/python3	3.9.18	cp39-x86_64-glibc	/usr/bin/python3.9	False
+python	path	/usr/bin/python3.11	3.11.7	cp311-x86_64-glibc	/usr/bin/python3.11	False
+python	conda	/users/alice/.conda/envs/train/bin/python	3.12.4	cp312-x86_64-glibc	/users/alice/.conda/envs/train/bin/python3.12	True
+python	conda	/users/alice/.conda/envs/train-link/bin/python	3.12.4	cp312-x86_64-glibc	/users/alice/.conda/envs/train/bin/python3.12	False
+module	/apps/modulefiles:
+module	python/3.11.7
+sinfo_rc	0
+partition	cpu*	up	1-00:00:00	4	(null)
+partition	gpu	up	4:00:00	2	gpu:a100:8
+partition	gpu	up	4:00:00	1	gpu:a100:4
+config	ClusterName	fake
+config	MinJobAge	300 sec
+config	SLURM_VERSION	23.02.7
+assoc_rc	0
+assoc	a1|cpu|normal,high|normal
+assoc	a2|cpu|normal|normal
+user_rc	0
+default_account	a1
+node_rc	0
+node_arch	cpu	x86_64
+node_arch	gpu	aarch64
+tool	base64
+tool	tar
+tool	git
+findmnt_rc	0
+mount	/ xfs /dev/sda2
+mount	/home nfs4 nas1:/export/home
+mount	/lustre lustre 10.0.0.1@o2ib:/scratch
+mount	/tmp xfs /dev/sda3
+space	/lustre	1	1125899906842624 562949953421312
+space	/	0	
+space	/home	1	1099511627776 549755813888
+space	/tmp	1	107374182400 53687091200
+env	SCRATCH	/lustre/alice
+roundtrip_sha256	4dbdc2b2b62cb00749785bc84202236dbc3777d74660611b8e58812f0cfde6c3
+roundtrip	AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v

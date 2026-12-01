@@ -1,0 +1,191 @@
+{
+  "schema_version": 2,
+  "name": "coord.visibility",
+  "title": "One client polls until it sees a change another client just made to a file",
+  "one_liner": "Ranks pair up, or share one directory under `fan_out` and `fan_in`. Each round the initiator changes a file between two job-wide collectives, by default by creating a new empty file, and the partner, which has just looked the file up, times how long it polls (open, listing, stat, or directory mtime) until it sees the change.",
+  "measures": {
+    "summary": "How long a client polls before it sees a change that another client made to a file: a create (the default), a create one directory down, a removal, or a new mtime. The number to read is poll latency (p50, p99, max). The only check, `visible_within_timeout`, is promised by no mount class and never fails the run. A per-partner raw doc brackets the delay from the change to the first read from both sides, and rank 0 pools those docs into `hazards.stale_read`.",
+    "op": "one poll until another rank's change to a file is visible or the poll times out",
+    "details": [
+      "Under `pairing=cross_node` (the default) and `same_node` ranks form pairs. The lower rank of a pair is the initiator and changes files. The other is the partner and records all ops. `cross_node` pairs r with r + world_size/2, and `same_node` pairs 2i with 2i+1. Each pair works in its own `pair<i>/` directory under the run's workdir `<target>/prism-<run_id>/`, which the initiator makes in setup. Under `cross_node` the index i is the initiator's rank, and under `same_node` it is the initiator's rank divided by 2. Under `fan_out` rank 0 is the one initiator and the ranks on other nodes, or every other rank on one node, are partners, all in one directory `hub/`. `fan_in` swaps the roles, and each initiator ends its file names with `-r<rank>`. The other ranks of rank 0's node only join the rounds.",
+      "Round k under the defaults (`event=create`): the partner runs `os.stat` on `pair<i>/n<k>`, which is missing; an error other than ENOENT goes into its raw doc's `faults`. All ranks gather and broadcast whether any rank still wants rounds. The initiator creates `n<k>` with `O_WRONLY|O_CREAT|O_EXCL`, mode 0644, and closes it, with no write call (0 bytes). All ranks gather and broadcast again in the agreement of the `ctx.step` of the create. Then the partner polls.",
+      "`event` sets the change. `nested_create` creates `n<k>` in `sub/`, made in setup, so the entries of the pair's directory do not change. `touch` sets the mtime of `m`, made in setup, to k + 1 seconds after 10^18 ns in round k. `delete` has the initiator create `d<k>` after the first collective, the partner list the directory until it shows `d<k>`, for up to `timeout_s`, and stat it, then one more barrier, and the initiator removes it. A round whose listing never showed `d<k>` adds no op and counts in the raw doc's `unprimed`.",
+      "Under `poll=open` (the default) one try is `os.open(O_RDONLY)` and `close`, and ENOENT means not visible yet. A close that fails after an `open` that found the file counts in the raw doc's `faults` and fails the op, and the try still saw the file. Under `poll=scandir` one try lists the whole directory with `os.scandir` into a Python list and searches it for the name. Under `poll=stat` one try stats the path. Under `event=touch` a try sees the change only when the mtime equals the round's value, read by `fstat` of a fresh fd, or by `stat` after the listing or by path. Under `event=delete` an ENOENT or ESTALE of `open` or `stat` sees the file gone. Under `poll=dir_mtime` a try stats the directory and lists it only when its mtime changed since the partner last saw it.",
+      "With the default `poll_interval_ms=0` tries run back to back with no sleep until one sees the change. Above 0 the poll first sleeps a random time below the interval, from a generator seeded by the poller's number, and starts each later try a whole number of intervals after the first. A poll is a violation when the try that ended it started at or after `b + timeout_s`, whether that try missed or saw the change. A try that started before the deadline and returns True late counts as seen.",
+      "Under `event=create` and `nested_create` files are never removed during the phase, so the directory grows by one entry per round until teardown.",
+      "With `pollers_per_rank` (default 1) above 1 each partner forks that many poller processes at the end of setup and polls no more itself. Each round it sends every poller the step to prime and then to poll, and waits for each answer, so each poller polls every round for the same change and the partner records `rounds` times `pollers_per_rank` ops."
+    ]
+  },
+  "runs_on": {
+    "kind": "cpu",
+    "summary": "Plain POSIX metadata calls from Python on the CPU. `requires` is empty and there is no GPU code path. No data bytes move: every op records 0 bytes.",
+    "requirements": [
+      "`requires` is an empty set: no torch, GPU, fio, root, or direct I/O.",
+      "Under the paired layouts an even world size: `pairing=cross_node` (the default) needs 2 or more nodes, and `same_node` needs an even number of ranks per node. `fan_out` and `fan_in` need 2 or more ranks. Otherwise setup raises `ContextConflict` (`context_conflict`, exit 2), so the default fails on a one-node laptop run.",
+      "A multi-node job needs a shared target. A `local` mount class (ext4, xfs, btrfs, tmpfs, zfs) on more than one node exits 2.",
+      "Cache policy is as-is: no cache drop before the phase."
+    ]
+  },
+  "phases": [
+    {
+      "name": "setup",
+      "timed": false,
+      "span": "Before the run id, every rank reads /proc/self/mountinfo, and rank 0, the group lead, calls `statvfs` on `<target>/` to describe it. Before setup, the runner has rank 0 run `target_info` on `<target>/`, the same statvfs and O_DIRECT probe, and `mkdir` the workdir `<target>/prism-<run_id>/`. Rank 4, the first rank on the other node in a 2 x 4 job, tries the same `mkdir` and gets EEXIST. Setup then checks the pairing rules, before its own file calls. Each rank's `target_info` calls statvfs, then creates, writes, reads back with O_DIRECT, and unlinks its own 4 KiB probe file `.prism-direct-probe-<host>-<pid>-<hex>` in `<target>/`. A job across nodes on a `local` mount stops there (exit 2). Each rank then computes its seat, and the initiator makes `pair<i>/` with `os.makedirs`, plus `sub/` under `event=nested_create` or the empty file `m` under `touch`. Each partner sets up its mtime gate and, with `pollers_per_rank` above 1, forks its poller processes."
+    },
+    {
+      "name": "visibility (measured)",
+      "timed": true,
+      "op": "one partner poll",
+      "span": "Partner only, inside `with rec.op(0)` in `_poll`. It starts at the Recorder's clock read on entry, after `b` (read after the second collective): the probe, the `met` list, the deadline, and under `poll_interval_ms` above 0 the poll's random offset are built in between, and with pollers the partner's write of the step that carries `b` and the poller's read of it come first. It ends at the Recorder's clock read on exit, which follows `_timed_poll`'s return and the `if met: op.fail(...)` check. Inside: every try (`open` and `close` returning ENOENT or success under the defaults) back to back, or spaced by sleeps under `poll_interval_ms` above 0, `_timed_poll`'s clock read before each try and after the try that saw the change, and its loop bookkeeping. Under `poll=dir_mtime` with `event` `create` or `delete`, a poll that timed out without finding the mtime changed also reads the directory mtime once more inside the span, and lists the directory when that mtime still equals the one read before the change. The deadline counts from `b`, so a timed-out poll's span is timeout_s, minus that gap, plus the rest of a try that ran at the deadline, under `poll_interval_ms` above 0 the wait for the next start of the poll's cadence, the last try, and those extra calls. A poll in which any try met a storage error, a failed close after an `open` that found the file included, is marked failed with the errno of its first error: it counts in `errno_counts` and can be one of `slow_ops`, but adds no op, latency or bytes.",
+      "outside": "In the phase window but outside the span: the partner's priming `stat` of `n<k>` (before `a`), the job-wide gather and broadcast that decide whether the round runs, the initiator's create, the second job-wide gather and broadcast, the agreement of the create's `ctx.step`, and recording the poll for the raw doc. With pollers, the partner's writes of each step to every poller and its wait for their answers. The initiator records no ops at all. The time from the create to `b` is also outside the span, so a first try that succeeds measures only the cost of one try. The raw doc is built in a deferred call after the window closes."
+    },
+    {
+      "name": "verify",
+      "timed": false,
+      "span": "Each partner's `verify` returns the raw docs of its polls, and rank 0's static `judge` records the phase's `hazards.stale_read` pooled over every poller's doc. The `visible_within_timeout` check, which the partners and their pollers recorded as they judged each poll in the phase, has checked = decided polls over all pollers and violations = decided polls whose fresh try never came or started at or past the deadline. Its `timed_out` field is always 0, because timed-out polls go into `violations`. Polls left undecided by a fault on a try at or past the deadline count in neither `checked` nor `violations`. The example names the file, what the poll missed, the timeout and mount options. Each initiator's `verify` lists the directory it changed, and under `event=touch` stats `m`, and judges its own changes. A file that setup or a round created that is missing, a removed file that is still there, a wrong mtime of `m`, or a name no round made fails the run with `verify_mismatch` (exit 4), and a storage error of that listing or stat with `scenario_error`. The check itself is never promised, so it never fails the run."
+    },
+    {
+      "name": "teardown",
+      "timed": false,
+      "span": "Each partner stops its poller processes, if any. Under the paired layouts each initiator runs `rmtree` on its `pair<i>/`, with every file the phase created. Under `fan_out` and `fan_in` every rank meets at a barrier and rank 0 removes `hub/`. With many rounds this can take seconds. After every rank's teardown, rank 0, which made the workdir, removes it."
+    }
+  ],
+  "metrics": [
+    {
+      "name": "latency.p50_ns / p99_ns / max_ns",
+      "formula": "Nearest-rank percentiles of all partners' poll spans pooled. They are exact up to HISTOGRAM_THRESHOLD = 1,000,000 pooled samples. Above that, the spans fold into a log histogram with 128 buckets per power of two (`_LOG_BITS = 7`), and each percentile is the top of the bucket that holds the nearest rank: at least the exact value and at most 1/128 above it (`relative_error` 1/128, `method` `log_histogram`). The record's stored histogram is re-bucketed to `log2-linear-32`, but the percentiles do not come from it.",
+      "unit": "ns",
+      "read": "Lower is better. This is the result to read, and the run page and report lead with p50, as does the graphs page's card, which draws the raw doc's delay as its first support chart. When the first try sees the file, the value is just the cost of one open and close (or one listing). A value near timeout_s is a measured poll time. The poll time bounds the create-to-first-read delay from neither side; only the raw doc's bracket bounds it. Timed-out polls stay in (about timeout_s each), and polls that met a storage error are left out. Read `latency.method` together with the value."
+    },
+    {
+      "name": "ops_per_s",
+      "formula": "sum of partner ops / wall_ns, where wall_ns = max over all ranks of (t1 - t0), initiators included",
+      "unit": "polls/s (round rate summed over pairs)",
+      "read": "Not a poll rate. The window also holds the priming stat, two job-wide collectives and the create of every round, and every pair waits for the slowest pair each round. Treat it as the job's round rate times the number of pairs. The catalog leaves polls/s out of its reading."
+    },
+    {
+      "name": "bytes / throughput_bps",
+      "formula": "always 0: each op is `rec.op(0)` and never sets bytes",
+      "unit": "B, B/s",
+      "read": "Meaningless for this benchmark. The runner's summary line still prints 0.00 GB/s."
+    },
+    {
+      "name": "semantics[visible_within_timeout]",
+      "formula": "checked = decided polls over all pollers; violations = decided polls ended by a try that started at or past the deadline (fresh is None, or its start is at or past the deadline); timed_out = 0 always",
+      "unit": "count",
+      "read": "No mount class promises it, so `promised` is false and it never fails the run. Any violation means a client showed the change to no try that started within timeout_s (default 90 s, above the 60 s NFS acdirmax default). Polls left undecided by a fault at or past the deadline show only in `faults` and the raw doc's `tries`."
+    },
+    {
+      "name": "raw doc r<rank>-visibility.json: delay_lower / delay_upper / width / try",
+      "formula": "per poll whose seeing try started before the deadline: lower = max(0, s - b), upper = r - a, width = upper - lower, try = r - s, where a is read before the first collective (under `event=delete`, before the last barrier), b after the second, and (s, r) around the try that saw the change; `log2-linear-32` histograms. Also `cadence_wait` = first try's start - b per decided poll and `missed_by` = start of the seeing try - first try's start per poll in which a try saw the change",
+      "unit": "ns",
+      "read": "Brackets the delay from the change to the first read from both sides. The summary's `delay_p50/p90/p99/max_ns` come from `delay_upper` only, pooled and per repeat as `delay_repeat_*`. They rank over all `polls`, with the polls counted in `timeouts` ranked last, and a rank that falls among the timeouts is None and listed in `delay_censored`. `delay_lower`, `width` and `try` give p50, p99 and max over the polls seen in time only, `missed_by` over every poll in which a try saw the change, and `cadence_wait` over every decided poll. Each value is the top edge of a `log2-linear-32` bucket, high by at most 1/32. A poll counted in raw `timeouts` adds no histogram sample but counts in the rank denominator. Raw `timeouts` counts the polls that the check counts as late, so a poll whose fresh try started before the deadline and returned after it gives a sample. With pollers, once every poller reported, the partner's doc sums its pollers' docs and holds their number as `pollers`. When any partner's raw doc is missing for a repeat, the summary gives no poll fields except `delegreturns` and `witnesses`."
+    },
+    {
+      "name": "raw doc: polls / first_try_stale / stale_tries / timeouts / tries / estale / faults / publish_window / gate_opens / lost_wakeups / mtime_equal_timeouts / gone_by_estale / unprimed",
+      "formula": "decided polls; polls whose first try missed; tries that missed; polls with no fresh try or whose fresh try started at or past the deadline; every poll try, faulted ones included; ESTALE count; faults by syscall and errno; histogram of b - a per round; under `poll=dir_mtime` tries that found the mtime changed, those whose look still missed, and timed-out polls after which the mtime still equalled the primed one; under `event=delete` tries that saw the file gone by ESTALE and rounds whose listing never showed the file",
+      "unit": "count / ns",
+      "read": "A first_try_stale of 0 means every poll saw the change on its first try, so latency is pure try cost. publish_window is the round's untimed collective and change window. A priming-stat fault goes only into `faults`, not into `tries`."
+    },
+    {
+      "name": "hazards.stale_read",
+      "formula": "rank 0 pools every poller's raw doc: polls, first_try_stale and its share, timeouts, delay p50/p99/max from `delay_upper` with timed-out polls ranked last, pollers (readers that made a try), poller_spread, missed_by_p99_ns, lost_wakeups, and witness, the first poll whose first try missed; `method` is `open`, `listing`, `name stat`, or `dir mtime` by `poll`",
+      "unit": "count / ns",
+      "read": "The same delay reading as the raw docs, for one run. These fields never fail a run."
+    },
+    {
+      "name": "stonewall_ns / exhausted_ranks / straggler_ratio",
+      "formula": "stonewall = duration_s (default 300 s). exhausted_ranks counts every rank that had work (ops > 0, or the phase is indexed) and whose (ops_end_ns or t1) - t0 is below stonewall_ns. Every rank calls `op_range`, so the initiators (0 ops) are indexed and count too. With `duration_s=null` the field is absent (None).",
+      "unit": "ns / count",
+      "read": "When `rounds` ends the phase well before duration_s, all world_size ranks count, so compare only with runs of the same rounds. Near the boundary the initiators can count while the partners do not, because a partner runs one more poll after the last collective. straggler_ratio counts the initiators (0 ops) as 1.0."
+    }
+  ],
+  "workloads": [
+    {
+      "name": "Agents or job steps polling for a result or marker file (inferred from the benchmark page)",
+      "why": "The benchmark page names agents and job steps that poll for a result file another process creates. That is the miss, create, poll loop each round runs."
+    },
+    {
+      "name": "Workers listing a results or spool directory for new entries (inferred)",
+      "why": "`poll=scandir` lists the directory until the name shows, and the benchmark page calls this an agent listing a results directory. A Python agent pays the same per-listing list building and search."
+    },
+    {
+      "name": "Lease renewals, heartbeats, and cleared messages (inferred from the benchmark page)",
+      "why": "`event=touch` renews the mtime of one file, as a lease holder or heartbeat does, and `event=delete` removes a file the partner saw, as a consumer that clears a message does. The benchmark page names both."
+    },
+    {
+      "name": "Workers watching one drain marker, and an agent watching its inbox (inferred from the benchmark page)",
+      "why": "`pairing=fan_out` has many ranks poll one initiator's files, and `fan_in` has one rank poll for files that many ranks create, as the benchmark page says."
+    },
+    {
+      "name": "Pipeline handoffs and done markers between nodes (inferred)",
+      "why": "A cross-node pair with one creator and one waiter has the shape of a 'step done' marker file between stages. The code does not name this."
+    }
+  ],
+  "at_32_nodes": {
+    "inferred": true,
+    "assumptions": [
+      "8 ranks per node, the site interview's default when a partition does not list exactly one GPU count, so 256 ranks (inferred).",
+      "All defaults: rounds=10,000,000 (a cap), duration_s=300, event=create, poll=open, poll_interval_ms=0, timeout_s=90, pairing=cross_node, pollers_per_rank=1.",
+      "Ranks sit on nodes in blocks of 8 (rank r on node r // 8)."
+    ],
+    "rows": [
+      {
+        "quantity": "Pairs",
+        "expression": "256 / 2",
+        "value": "128"
+      },
+      {
+        "quantity": "Initiator and partner placement",
+        "expression": "initiator i in 0..127 on node i // 8; partner i + 128 on node (i + 128) // 8",
+        "value": "initiators on nodes 0-15, all pollers (and all ops) on nodes 16-31"
+      },
+      {
+        "quantity": "Pair directories",
+        "expression": "one `pair<i>/` per pair",
+        "value": "128 directories under the workdir"
+      },
+      {
+        "quantity": "Per round, job-wide",
+        "expression": "128 priming stats; 2 gathers + 2 broadcasts over 256 ranks; 128 exclusive creates (open + close); 128 concurrent polls",
+        "value": "128 new empty files per round"
+      },
+      {
+        "quantity": "Syscalls per partner poll that sees the file on try 1",
+        "expression": "open(O_RDONLY) + close",
+        "value": "2 (each missed try adds 1 failed open)"
+      },
+      {
+        "quantity": "Rounds",
+        "expression": "min(10,000,000, rounds that fit in 300 s); set by the slowest pair's round time, not by any param",
+        "value": "not fixed by the defaults"
+      },
+      {
+        "quantity": "Ops per round",
+        "expression": "one per partner",
+        "value": "128 (fewer if a poll met a storage error)"
+      },
+      {
+        "quantity": "Rounds per pair before latency leaves exact percentiles",
+        "expression": "exact while 128 x rounds <= 1,000,000: 128 x 7,812 = 999,936 stays exact, 128 x 7,813 = 1,000,064 does not; over 300 s that is 7,813 / 300",
+        "value": "7,813 or more rounds per pair (more than 7,812), about 26 rounds/s, switch to the 1/128 log histogram"
+      },
+      {
+        "quantity": "Bytes",
+        "expression": "every op records 0",
+        "value": "0 B"
+      },
+      {
+        "quantity": "Longest phase",
+        "expression": "300 s stonewall + last poll up to timeout_s (90 s) + one try",
+        "value": "about 390 s"
+      },
+      {
+        "quantity": "Files left for teardown",
+        "expression": "128 x rounds run (cap 128 x 10,000,000); each initiator lists its directory once in verify",
+        "value": "set by the round count; each directory holds one entry per round"
+      }
+    ],
+    "reading": "What scales with nodes is the number of pollers that start together after each collective: 128 clients on 16 nodes each open a name that another client on another node just created in a different directory. Because every round needs every rank, the slowest of the 128 polls (plus the collectives through rank 0) sets the round rate, so ops_per_s is about 128 times the job's round rate and falls as the tail grows. It says nothing about one client's poll speed (inferred). Read latency p50, p99 and max as the per-client wait for a just-created name, with `latency.method`; a p50 equal to the cost of one open and close with first_try_stale 0 means names showed up at once. These are arithmetic from defaults, not measurements."
+  }
+}

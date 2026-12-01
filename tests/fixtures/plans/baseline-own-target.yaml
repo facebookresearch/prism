@@ -1,0 +1,20 @@
+schema: prism.plan/v1
+name: baseline-own-target
+intent: An A/B criterion compares the job target with itself.
+targets:
+  v42: /tmp/prism-fixture/v42
+  v3: /tmp/prism-fixture/v3
+jobs:
+  - name: create
+    scenario: metadata.create
+    target: v42
+    ranks: 1
+criteria:
+  - job: create
+    phase: create
+    metric: ops_per_s
+    op: ">="
+    value: 1.0
+    unit: ratio
+    aggregate: median
+    baseline_target: v42

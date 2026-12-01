@@ -1,0 +1,542 @@
+{
+ "name": "fio.job",
+ "alt": "System map of fio.job at its defaults (job=fast) with an example of 8 ranks on 2 nodes. Left: node 0 with rank 0, the fio child process it starts, and fio job 0, one of the 32 job processes that fio (not the rank) forks, which carries the stopwatch. Node 1 holds ranks 4 to 7. Middle: the mount under test at <target>. Right: <target>/prism-fio-<run_id>/ with one directory per rank, r0/ to r7/, each holding 32 files testfile.0.0 to testfile.31.0 of 8 GiB. Setup probes O_DIRECT and lets fio lay out the files (untimed). Before each section the cache policy is as-is: nothing is evicted, and rank 0 stats and opens node 0's files while mincore asks node 0's page cache how much is resident. In read-throughput job 0 reads testfile.0.0 with O_DIRECT in 512 KiB requests, 64 in flight, first through a 30 s ramp fio does not count, then for 300 s that fio times. write-throughput overwrites the same file the same way. verify does nothing, teardown removes r0/.",
+ "title": {
+  "text": "fio.job: each rank runs fio, and fio's jobs do the IO",
+  "cite": [
+   "facts:one_liner"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0, the fio process it starts, and job 0 of that fio's 32 jobs. Ranks 1 to 7 do the same at the same time, each with its own fio, 32 jobs, and files. Ranks 4 to 7 run on node 1.",
+  "notes": [
+   {
+    "text": "Each rank is a CPU process that makes no read or write of the fio files itself. fio's job processes do the data IO. For fio --version, for each section's layout, and for each phase the rank starts a new fio child process and waits for it to exit. fio.job has no GPU or torch code.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "fio forks one process per job, 32 per rank (numjobs=32, the job file sets no thread option). The rank starts only fio, and fio forks the jobs: in a label such as \"job 0, forked by fio (child of rank 0)\", the rank's child is fio, and on a job the CHILD badge means forked by fio. Job j opens only testfile.j.0 and makes the timed reads and writes."
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "f0",
+    "kind": "child",
+    "parent": "r0",
+    "name": "fio",
+    "follow": true
+   },
+   {
+    "id": "j0",
+    "kind": "child",
+    "parent": "f0",
+    "name": "job 0, forked by fio",
+    "runs_as": "forked process",
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4
+   },
+   {
+    "id": "f4",
+    "kind": "child",
+    "parent": "r4",
+    "name": "fio"
+   },
+   {
+    "id": "j4",
+    "kind": "child",
+    "parent": "f4",
+    "name": "job 0, forked by fio",
+    "runs_as": "forked process"
+   }
+  ]
+ },
+ "nodes": [
+  {
+   "node": 0,
+   "note": {
+    "text": "ranks 0 to 3"
+   },
+   "callers": [
+    {
+     "caller": "r0"
+    },
+    {
+     "caller": "f0"
+    },
+    {
+     "caller": "j0",
+     "stopwatch": true,
+     "note": {
+      "text": "1 of fio's 32 jobs"
+     }
+    }
+   ]
+  },
+  {
+   "node": 1,
+   "note": {
+    "text": "ranks 4 to 7"
+   },
+   "callers": []
+  }
+ ],
+ "windowText": {
+  "text": "after t0, phase open"
+ },
+ "mount": {
+  "lines": [
+   "mount under test",
+   "at <target>",
+   "one dir per rank,",
+   "no file shared"
+  ]
+ },
+ "storage": {
+  "title": "storage under test",
+  "root": [
+   "<target>/",
+   "  prism-fio-<run_id>/"
+  ],
+  "rows": [
+   {
+    "id": "r0",
+    "depth": 0,
+    "kind": "dir",
+    "text": "r0/",
+    "note": "rank 0's dir, removed in step 10"
+   },
+   {
+    "id": "probe",
+    "depth": 1,
+    "kind": "temp",
+    "text": ".prism-direct-probe-*",
+    "note": "step 1 only"
+   },
+   {
+    "id": "t00",
+    "depth": 1,
+    "text": "testfile.0.0",
+    "note": "job 0, 8 GiB"
+   },
+   {
+    "id": "t10",
+    "depth": 1,
+    "text": "testfile.1.0",
+    "note": "job 1, 8 GiB"
+   },
+   {
+    "id": "tdots",
+    "depth": 1,
+    "text": "testfile.2.0 … 30.0",
+    "note": "jobs 2-30"
+   },
+   {
+    "id": "t310",
+    "depth": 1,
+    "text": "testfile.31.0",
+    "note": "job 31, 8 GiB"
+   },
+   {
+    "id": "r1",
+    "depth": 0,
+    "kind": "dir",
+    "text": "r1/  r2/  r3/",
+    "note": "ranks 1 to 3, node 0"
+   },
+   {
+    "id": "r4",
+    "depth": 0,
+    "kind": "dir",
+    "text": "r4/",
+    "note": "rank 4, node 1"
+   },
+   {
+    "id": "r4t",
+    "depth": 1,
+    "text": "testfile.0.0 … 31.0",
+    "note": "rank 4's jobs"
+   },
+   {
+    "id": "r5",
+    "depth": 0,
+    "kind": "dir",
+    "text": "r5/  r6/  r7/",
+    "note": "ranks 5 to 7, node 1"
+   }
+  ]
+ },
+ "phases": [
+  {
+   "id": "setup",
+   "label": "setup",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[0]"
+   ]
+  },
+  {
+   "id": "prepare",
+   "label": "prepare",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[1]"
+   ]
+  },
+  {
+   "id": "read",
+   "label": "read-throughput",
+   "note": "timed (300 s)",
+   "timed": true,
+   "short": "read",
+   "cite": [
+    "facts:phases[2]"
+   ]
+  },
+  {
+   "id": "write",
+   "label": "write-throughput",
+   "note": "timed (300 s)",
+   "timed": true,
+   "short": "write",
+   "cite": [
+    "facts:phases[2]"
+   ]
+  },
+  {
+   "id": "end",
+   "label": "verify, teardown",
+   "note": "untimed",
+   "short": "end",
+   "cite": [
+    "facts:phases[3]",
+    "facts:phases[4]"
+   ]
+  },
+  {
+   "id": "record",
+   "label": "record",
+   "note": "the numbers",
+   "cite": [
+    "facts:metrics"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "phase": "setup",
+   "dur": 4,
+   "timed": false,
+   "list": "probe O_DIRECT, lay out 32 files",
+   "caption": "Untimed. Rank 0 reads the job file (job=fast, default), runs fio --version, makes r0/, and checks O_DIRECT there with a 4 KiB probe file that it unlinks. Then it starts fio --section=read-throughput --create_only=1, and fio writes the 32 files of 8 GiB (numjobs=32, size=8G): 256 GiB per rank.",
+   "timer": "Setup is never timed.",
+   "cite": [
+    "facts:phases[0].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "r0",
+      "probe"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.3
+     ],
+     "label": [
+      "mkdir r0/,",
+      "O_DIRECT probe:",
+      "4 KiB, then unlink"
+     ]
+    },
+    {
+     "from": "f0",
+     "to": [
+      "t00",
+      "t10",
+      "tdots",
+      "t310"
+     ],
+     "dir": "out",
+     "at": [
+      0.3,
+      1
+     ],
+     "reps": 2,
+     "label": [
+      "fio --create_only",
+      "writes 32 × 8 GiB",
+      "testfile.<j>.0"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "setup",
+   "dur": 2,
+   "timed": false,
+   "list": "same files for write-throughput",
+   "caption": "Untimed. Rank 0 starts a second fio, fio --section=write-throughput --create_only=1, and waits for it. filename_format=testfile.$jobnum.$filenum has no $jobname, so both sections name the same 32 files, and this fio finds them already there. fio.job records them as each phase's files.",
+   "timer": "Setup is never timed.",
+   "cite": [
+    "facts:measures.details[4]",
+    "facts:phases[0].outside"
+   ],
+   "packets": [
+    {
+     "from": "f0",
+     "to": [
+      "t00",
+      "t10",
+      "tdots",
+      "t310"
+     ],
+     "dir": "out",
+     "label": [
+      "a 2nd fio process:",
+      "write-throughput,",
+      "same 32 files"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 2.5,
+   "timed": false,
+   "list": "as-is: measure, then t0",
+   "caption": "Untimed. Cache as-is: nothing is evicted. Node 0's ranks stat their share of its 128 files. Rank 0, the node's lowest rank, stats and opens each of the 128 files, and mincore asks node 0's page cache, not the storage, how much is resident. Then a barrier and t0.",
+   "timer": "Prepare is never timed.",
+   "cite": [
+    "facts:phases[1].span",
+    "computed:4 ranks per node x numjobs=32 files per rank = 128 files on node 0"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "r0",
+      "r1"
+     ],
+     "dir": "out",
+     "label": [
+      "stat, open: calls",
+      "mincore: page cache,",
+      "no server request"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "read",
+   "dur": 3,
+   "timed": false,
+   "window": true,
+   "list": "fio starts, 30 s ramp",
+   "caption": "After t0 and before the IO window, rank 0 starts fio --section=read-throughput (json+ output, 1 s bandwidth log), and fio forks its 32 jobs. Job 0 opens testfile.0.0 with O_DIRECT and reads through ramp_time=30s, which fio does not count. This time goes into start_lag_ns.",
+   "timer": "Ramp: IO runs, not counted.",
+   "cite": [
+    "facts:phases[2].outside"
+   ],
+   "packets": [
+    {
+     "from": "j0",
+     "to": [
+      "t00"
+     ],
+     "dir": "in",
+     "label": [
+      "ramp 30 s: reads",
+      "not counted"
+     ],
+     "reps": 2
+    }
+   ]
+  },
+  {
+   "phase": "read",
+   "dur": 6,
+   "timed": true,
+   "list": "300 s of counted reads",
+   "caption": "Timed by fio's own clock. Each of rank 0's 32 jobs reads its own file in order, 512 KiB per request with up to 64 in flight through io_uring. O_DIRECT skips node 0's page cache, so the server, or a server cache, serves each read. A job wraps to the file's start until runtime=300.",
+   "timer": "IO window: first job's start to last job's end",
+   "cite": [
+    "facts:phases[2].span"
+   ],
+   "packets": [
+    {
+     "from": "j0",
+     "to": [
+      "t00"
+     ],
+     "dir": "in",
+     "reps": 4,
+     "label": [
+      "512 KiB reads,",
+      "64 in flight,",
+      "O_DIRECT, 300 s"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "read",
+   "dur": 3,
+   "timed": false,
+   "list": "fio exits, window built",
+   "caption": "fio exits. It wrote out.json (json+) and bw_bw.1.log to bw_bw.32.log to a temp directory of rank 0's process ($TMPDIR, by default /tmp), not the target. Rank 0 reads io_bytes, clat_ns, job_start, and job_runtime, and records the IO window as the duration. The ramp stays outside it.",
+   "timer": "Parsing is not timed.",
+   "cite": [
+    "facts:measures.details[7]"
+   ],
+   "window": true
+  },
+  {
+   "phase": "prepare",
+   "dur": 2,
+   "timed": false,
+   "list": "as-is again, then t0",
+   "caption": "Untimed. Before write-throughput the same preparation runs again: stat, open, and mincore on node 0's page cache, nothing evicted, a barrier, an agreement, then t0.",
+   "timer": "Prepare is never timed.",
+   "cite": [
+    "facts:phases[1].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "r0",
+      "r1"
+     ],
+     "dir": "out",
+     "label": [
+      "stat, open; mincore",
+      "no eviction"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "write",
+   "dur": 5,
+   "timed": true,
+   "list": "300 s of counted writes",
+   "caption": "Timed, after fio's start-up and its own 30 s ramp. Job 0 overwrites testfile.0.0 in order, 512 KiB per request, 64 in flight, O_DIRECT, with fresh data in each buffer (refill_buffers=1), for 300 s. The job sets no fsync, so a server write-back cache can absorb writes.",
+   "timer": "IO window: first job's start to last job's end",
+   "cite": [
+    "facts:phases[2].span"
+   ],
+   "packets": [
+    {
+     "from": "j0",
+     "to": [
+      "t00"
+     ],
+     "dir": "out",
+     "reps": 4,
+     "label": [
+      "512 KiB writes,",
+      "64 in flight,",
+      "O_DIRECT, 300 s"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "end",
+   "dur": 1.5,
+   "timed": false,
+   "list": "verify does nothing",
+   "caption": "Untimed. verify does nothing for fio.job: PRISM does not check the bytes fio reads or writes. A job file can add fio's own verify= options, and a mismatch then fails the run.",
+   "timer": "Verify is never timed.",
+   "cite": [
+    "facts:phases[3].span"
+   ]
+  },
+  {
+   "phase": "end",
+   "dur": 2.5,
+   "timed": false,
+   "list": "remove r0/",
+   "caption": "Untimed. keep=false (default): rank 0 removes r0/ and its files, and whichever rank finds prism-fio-<run_id>/ empty removes it.",
+   "timer": "Teardown is never timed.",
+   "cite": [
+    "facts:phases[4].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "r0",
+      "t00",
+      "t10",
+      "tdots",
+      "t310"
+     ],
+     "dir": "out",
+     "label": [
+      "rmtree r0/,",
+      "rmdir prism-fio-*",
+      "if it is empty"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "record",
+   "dur": 4,
+   "timed": false,
+   "list": "what is reported",
+   "caption": "Each section is one phase. Its bytes, ops, and latency come from fio's own output for the 300 s after the ramp, and its duration is each rank's IO window, not the time from t0 to fio's exit. After step 10 no file of the run is left on the target.",
+   "timer": "Duration: the IO window.",
+   "cite": [
+    "facts:phases[2].span",
+    "facts:measures.details[1]",
+    "facts:phases[4].span"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "text": "throughput_bps = bytes fio moved on all ranks / the longest rank's IO window, from its first job's counted start to its last job's end. fio's start-up and the 30 s ramp are outside it. ops_per_s, shown as IOPS, counts IO requests over the same window.",
+   "cite": [
+    "facts:metrics[0]",
+    "facts:metrics[1]"
+   ]
+  },
+  {
+   "text": "latency.p50_ns / p99_ns: fio's completion-latency (clat_ns) bins merged over all jobs and ranks. One sample is one IO request. It leaves out fio's submission latency.",
+   "cite": [
+    "facts:metrics[2]"
+   ]
+  },
+  {
+   "text": "throughput_steady_bps / throughput_peak_1s_bps: from fio's 1 s bandwidth logs, each rank's seconds placed on one timeline at that rank's measured start.",
+   "cite": [
+    "facts:metrics[4]"
+   ]
+  },
+  {
+   "text": "straggler_ratio: the typical rank's rate over the slowest rank's. A slow rank shows as fewer bytes, a longer drain after its 300 s, or both. per_rank[].start_lag_ns: t0 to the rank's first counted IO, the 30 s ramp included.",
+   "cite": [
+    "facts:metrics[7]",
+    "facts:metrics[5]"
+   ]
+  }
+ ]
+}

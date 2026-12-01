@@ -1,0 +1,20 @@
+schema: prism.plan/v1
+name: baseline-unit
+intent: An A/B criterion bounds the ratio in a rate unit.
+targets:
+  v42: /tmp/prism-fixture/v42
+  v3: /tmp/prism-fixture/v3
+jobs:
+  - name: create
+    scenario: metadata.create
+    target: v42
+    ranks: 1
+criteria:
+  - job: create
+    phase: create
+    metric: throughput_bps
+    op: ">="
+    value: 1.0
+    unit: GB/s
+    aggregate: median
+    baseline_target: v3

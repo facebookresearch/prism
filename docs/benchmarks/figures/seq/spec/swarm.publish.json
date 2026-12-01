@@ -1,0 +1,576 @@
+{
+ "name": "swarm.publish",
+ "title": "swarm.publish: publish a tree with a receipt, read it from another node",
+ "titleSrc": [
+  "facts:title"
+ ],
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0, a publisher on node 0, and rank 7, the evaluator on node 1 that judges ranks 0, 1, 2. Ranks 1, 2, 4, 5, 6 publish the same way, and rank 3 on node 0 judges ranks 4, 5, 6.",
+  "follows_src": [
+   "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3",
+   "facts:measures.details[6]"
+  ],
+  "notes": [
+   {
+    "text": "Roles at the defaults: evaluators=null gives 2 evaluators on nodes of 2 or more ranks, the highest rank of each of the last 2 nodes (ranks 3 and 7 in this example). The other 6 ranks publish.",
+    "src": [
+     "facts:measures.details[3]"
+    ]
+   },
+   {
+    "text": "Each rank plays one agent of a research swarm, a publisher or an evaluator, in its own process. It is a plain CPU process: no agent model, thread, fork, or child process, and swarm.publish requires nothing (no torch, no GPU).",
+    "src": [
+     "facts:measures.details[7]"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r3",
+    "kind": "cpu",
+    "rank": 3
+   },
+   {
+    "id": "r7",
+    "kind": "cpu",
+    "rank": 7,
+    "follow": true
+   }
+  ]
+ },
+ "desc": "Sequence diagram of swarm.publish at its defaults, 8 ranks on 2 nodes. Rank 0, a publisher on node 0, and rank 7, the evaluator on node 1 that judges ranks 0, 1, 2, call the shared filesystem. Setup builds rank 0's source tree in its node temp dir. Rank 7 builds the seeded tree's bytes and allocates an attempt buffer, two copies of total_bytes in memory. In the timed publish phase each op copies the 1000-file tree into attempts/p0/a<n>.staging, renames it to a<n>, writes MANIFEST.tmp with O_EXCL, and renames it to MANIFEST, the receipt, last. Meanwhile rank 7 looks for each receipt with open and read, which are not timed. After its window rank 7 rereads the attempts and checks blake2b digests. Before evaluate, each node drops its evaluator's assigned attempts from the client page cache. In the timed evaluate phase each of rank 7's 12 ops reads one attempt's MANIFEST and reads all its files into one attempt buffer. Between ops the evaluator compares each size with the receipt and each file's bytes with the seeded tree. wall_ns and rates include the compare. Latency leaves it out. Verify has rank 7 reread its 12 attempts with blake2b once more.",
+ "legend": [
+  [
+   "meta",
+   "metadata call"
+  ],
+  [
+   "write",
+   "write"
+  ],
+  [
+   "read",
+   "read: from the server"
+  ],
+  [
+   "cread",
+   "read: may be the node's page cache"
+  ]
+ ],
+ "legendSrc": [
+  "facts:phases[3].outside"
+ ],
+ "timing": {
+  "row": 1.9,
+  "head": 1.3,
+  "hold": 4
+ },
+ "lanes": [
+  {
+   "id": "r0",
+   "x": 190,
+   "caller": "r0",
+   "w": 126
+  },
+  {
+   "id": "r7",
+   "x": 331,
+   "caller": "r7",
+   "w": 126
+  }
+ ],
+ "nodes": [
+  {
+   "node": 0,
+   "x0": 124,
+   "x1": 258,
+   "note": {
+    "text": "publisher; ranks 1, 2 too. Rank 3 judges 4, 5, 6",
+    "src": [
+     "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    ]
+   }
+  },
+  {
+   "node": 1,
+   "x0": 264,
+   "x1": 398,
+   "note": {
+    "text": "evaluator of ranks 0, 1, 2; ranks 4, 5, 6 publish",
+    "src": [
+     "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    ]
+   }
+  }
+ ],
+ "server": {
+  "x": 742,
+  "x0": 410,
+  "title": "shared filesystem: the job's workdir",
+  "sub": "NFS or Lustre, seen by every node: the --target mount",
+  "src": [
+   "facts:runs_on.requirements[3]"
+  ],
+  "tree": [
+   {
+    "id": "root",
+    "path": "<target>/prism-<run_id>/"
+   },
+   {
+    "id": "stg",
+    "path": "├ attempts/p0/a0.staging/",
+    "note": "the copy, then renamed",
+    "noteX": 712
+   },
+   {
+    "id": "files",
+    "path": "│   a0/d0000/f00000000 … f00000999",
+    "note": "1000 files, 64 MiB",
+    "noteX": 712
+   },
+   {
+    "id": "man",
+    "path": "│   a0/MANIFEST.tmp, a0/MANIFEST",
+    "note": "the receipt, last",
+    "noteX": 712
+   },
+   {
+    "id": "a13",
+    "path": "│   a1/ a2/ a3/",
+    "note": "ops 2 to 4",
+    "noteX": 712
+   },
+   {
+    "id": "others",
+    "path": "├ attempts/p1/ p2/ p4/ p5/ p6/",
+    "note": "other publishers",
+    "noteX": 712,
+    "src": [
+     "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    ]
+   },
+   {
+    "id": "pub",
+    "path": "└ published/p0-p2, p4-p6",
+    "note": "counts, after publish",
+    "noteX": 712
+   }
+  ]
+ },
+ "phases": [
+  {
+   "name": "setup",
+   "timed": false,
+   "band": "SETUP · untimed · source trees, roles, attempt directories",
+   "intro": "before any clock runs, each publisher builds its tree and every rank learns its role.",
+   "src": [
+    "facts:phases[0].span"
+   ],
+   "rows": [
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "rank 0 writes the seeded tree, 1000 files of 64 MiB in total, into its node's temp dir, not the target. Every publisher builds the same tree.",
+     "caption": "rank 0 builds its source tree in the node's temp dir; the target holds nothing yet.",
+     "src": [
+      "facts:measures.details[4]",
+      "facts:measures.details[5]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "root"
+     ],
+     "label": "mkdir(attempts/p0)",
+     "note": "each publisher makes its own directory",
+     "caption": "rank 0 makes attempts/p0/ on the shared mount."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Rank 0 sends its receipt to every rank.",
+     "caption": "rank 0 sends the receipt to all ranks."
+    },
+    {
+     "type": "local",
+     "from": "r7",
+     "label": "Rank 7 works out in memory the 12 attempts it judges: 4 each of ranks 0, 1, 2. It builds the seeded tree's bytes and allocates an attempt buffer, two copies of total_bytes.",
+     "caption": "rank 7 computes the attempts it will judge, builds the tree's bytes from seed, and allocates an attempt buffer.",
+     "src": [
+      "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6",
+      "facts:phases[0].span"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "publish",
+   "timed": true,
+   "band": "PUBLISH · timed · 1 op = copy the tree, rename it, write the receipt",
+   "intro": "rank 0 publishes 4 attempts, one timed op each, while rank 7 looks for their receipts.",
+   "timer": [
+    "1 op =",
+    "1 attempt",
+    "(rank 0)"
+   ],
+   "src": [
+    "facts:phases[2].span",
+    "facts:measures.op"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "stg"
+     ],
+     "label": "mkdir(a0.staging), mkdir(a0.staging/d0000)",
+     "note": "op 1 of rank 0: its stopwatch starts here",
+     "caption": "op 1 starts: copy_tree makes the staging directory and d0000/ in it."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "timed": true,
+     "label": "per file, x1000: open(src, O_RDONLY) in node 0's temp dir, not on the mount",
+     "caption": "per file, rank 0 opens the source in its node's temp dir,"
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "files"
+     ],
+     "label": "open(copy, O_WRONLY|O_CREAT|O_TRUNC)",
+     "note": "creates the copy before any read",
+     "caption": "then creates the copy on the shared mount,"
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "timed": true,
+     "label": "readv(src) reads the whole file into the 1 MiB buffer; the next readv returns 0 (end of file)",
+     "caption": "reads the whole source with readv until it returns 0, since each file is smaller than the 1 MiB buffer,",
+     "src": [
+      "computed:tree_sizes(1000, 67108864, 'lognormal', 0) runs from 1993 to 637843 bytes, all below COPY_CHUNK = 1048576",
+      "facts:measures.details[5]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "files"
+     ],
+     "label": "write(copy): the whole file",
+     "note": "one write per file",
+     "caption": "writes it to the copy in one call,",
+     "src": [
+      "computed:tree_sizes(1000, 67108864, 'lognormal', 0) runs from 1993 to 637843 bytes, all below COPY_CHUNK = 1048576"
+     ]
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "timed": true,
+     "label": "readv(src) returns 0 again, so the loop ends; close(src)",
+     "caption": "reads 0 again and closes the source,"
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "files"
+     ],
+     "label": "close(copy)",
+     "note": "durability=close: no fsync; then the next file",
+     "caption": "and closes the copy (durability=close, no fsync); the 1000 files go one after another."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "stg"
+     ],
+     "label": "rename(a0.staging, a0)",
+     "note": "the tree moves to its final name",
+     "caption": "the copied tree is renamed to a0/."
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "man"
+     ],
+     "label": "open(a0/MANIFEST.tmp, O_WRONLY|O_CREAT|O_EXCL), write, close",
+     "note": "151,105-byte receipt: path, size, blake2b per file",
+     "caption": "the receipt goes to MANIFEST.tmp, created exclusive, written, and closed.",
+     "src": [
+      "computed:sum over tree_sizes(1000, 67108864, 'lognormal', 0) of len('d0000/f%08d' % k) + len(str(size)) + 128 + 3 gives 151105",
+      "facts:measures.details[1]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "man",
+      "a13"
+     ],
+     "label": "rename(a0/MANIFEST.tmp, a0/MANIFEST)",
+     "note": "op 1 ends; ops 2 to 4 make a1, a2, a3 the same way",
+     "caption": "the receipt is renamed into place last, and the op's stopwatch stops; ops 2 to 4 repeat it."
+    },
+    {
+     "from": "r7",
+     "kind": "meta",
+     "tree": [
+      "pub"
+     ],
+     "label": "open(published/p0): ENOENT",
+     "note": "meanwhile, untimed: no count yet; absent means wait",
+     "caption": "meanwhile rank 7, untimed, checks for each publisher's count file; ENOENT means wait."
+    },
+    {
+     "from": "r7",
+     "kind": "read",
+     "tree": [
+      "man"
+     ],
+     "label": "open, read, close a0/MANIFEST",
+     "note": "a look, no op span; ENOENT until the rename, then seen",
+     "caption": "rank 7 looks for p0/a0/MANIFEST with no sleep between passes (poll_interval_ms=0); a look that reads the receipt marks it seen."
+    },
+    {
+     "type": "local",
+     "from": "r7",
+     "label": "Rank 7 leaves its window once it has seen all 12 receipts of ranks 0, 1, 2, so publish wall_ns includes its wait.",
+     "caption": "rank 7's window ends when every receipt it awaits is seen.",
+     "src": [
+      "facts:metrics[2].read"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "tree": [
+      "pub"
+     ],
+     "label": "write published/p0.tmp; rename to p0",
+     "note": "after rank 0's window: its count, 4; then all ranks share the counts",
+     "caption": "after its window, untimed, rank 0 writes its count by a rename, and the ranks gather the counts."
+    },
+    {
+     "from": "r7",
+     "kind": "read",
+     "tree": [
+      "files",
+      "man",
+      "a13"
+     ],
+     "label": "reread 12 attempts; blake2b each file",
+     "note": "after rank 7's window; node 1 has read only the MANIFESTs, so files come from the server",
+     "caption": "after its window, untimed, rank 7 rereads every file of its 12 attempts and checks size and blake2b."
+    }
+   ]
+  },
+  {
+   "name": "prepare",
+   "timed": false,
+   "band": "PREPARE · untimed · cache=cold drops assigned attempts",
+   "intro": "before evaluate, each node prepares the attempts its evaluator will read.",
+   "src": [
+    "facts:phases[1].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "root"
+     ],
+     "label": "syncfs and posix_fadvise(DONTNEED) on assigned attempts",
+     "note": "node 0 prepares the attempts of ranks 4, 5, 6",
+     "caption": "rank 4 drops the attempts of ranks 0, 1, 2 for node 1. A server cache may still hold them."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "mincore: at most 1% of those files cached on each node, else cache_not_cold (exit 3). Barrier, then each rank reads its clock: t0.",
+     "caption": "residency must be at most 1 percent; a barrier, then t0.",
+     "src": [
+      "facts:runs_on.requirements[5]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "evaluate",
+   "timed": true,
+   "band": "EVALUATE · timed · 1 op = read one whole attempt",
+   "intro": "rank 7 reads its 12 attempts, one timed op each; publishers have no op.",
+   "timer": [
+    "1 op =",
+    "1 attempt",
+    "read",
+    "(rank 7)"
+   ],
+   "src": [
+    "facts:phases[3].span"
+   ],
+   "rows": [
+    {
+     "from": "r7",
+     "kind": "read",
+     "timed": true,
+     "tree": [
+      "man"
+     ],
+     "label": "open, read, close p0/a0/MANIFEST",
+     "note": "compare with the receipt; evicted, so from the server or a server cache",
+     "caption": "op 1 of rank 7: read the receipt and compare it with the published one.",
+     "src": [
+      "facts:phases[1].span"
+     ]
+    },
+    {
+     "from": "r7",
+     "kind": "read",
+     "timed": true,
+     "tree": [
+      "files"
+     ],
+     "label": "per file: open, readv to EOF, close; x1000",
+     "note": "one attempt buffer, compare sizes and bytes after the op",
+     "caption": "then open, read into one attempt buffer, and close every named file. Between ops, compare each size with the receipt and each file's bytes with the seeded tree."
+    },
+    {
+     "from": "r7",
+     "kind": "read",
+     "timed": true,
+     "tree": [
+      "a13"
+     ],
+     "label": "same for p0/a1 … p2/a3 (ops 2-12)",
+     "note": "rank 3 reads ranks 4-6's 12 attempts meanwhile",
+     "caption": "ops 2 to 12 read the other attempts the same way; rank 3 reads its 12 on its own clock.",
+     "src": [
+      "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "verify",
+   "timed": false,
+   "band": "VERIFY · untimed · reread",
+   "intro": "rank 7 rereads the attempts it saw.",
+   "src": [
+    "facts:phases[6].span"
+   ],
+   "rows": [
+    {
+     "from": "r7",
+     "kind": "cread",
+     "tree": [
+      "files",
+      "man",
+      "a13"
+     ],
+     "label": "reread the 12 attempts by path; blake2b",
+     "note": "verify, untimed; every attempt whose receipt it saw",
+     "caption": "rank 7 reads its 12 attempts once more and checks size and blake2b, so a change after the last phase is caught."
+    }
+   ]
+  },
+  {
+   "name": "teardown",
+   "timed": false,
+   "band": "TEARDOWN · untimed · remove the attempts",
+   "intro": "rank 0 removes the shared directories; each publisher removes its source tree.",
+   "src": [
+    "facts:phases[7].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "stg",
+      "others",
+      "pub"
+     ],
+     "label": "rmtree attempts/, published/",
+     "note": "rank 0 only, after a barrier. Publishers remove their source trees",
+     "caption": "after a barrier rank 0 removes attempts/ and published/."
+    }
+   ]
+  }
+ ],
+ "finalCaption": "All stages shown. One publish op = copy, rename, receipt of one attempt (rank 0). One evaluate op = read of one attempt (rank 7). Looks, rereads, and verify are untimed.",
+ "finalCaptionSrc": [
+  "facts:phases[2].span",
+  "facts:phases[3].span"
+ ],
+ "numbersTitle": "What the reported numbers mean",
+ "numbersSrc": [
+  "facts:metrics"
+ ],
+ "numbers": [
+  {
+   "name": "publish latency",
+   "text": "p50_ns, p99_ns: one sample per attempt, mkdir to the MANIFEST rename. The graphs page headline is p99, null below 100 ops; this example has 24. The run page leads with p50.",
+   "src": [
+    "facts:metrics[0]",
+    "computed:6 publishers x attempts=4 = 24 publish ops; 2 evaluators x 12 = 24 evaluate ops"
+   ]
+  },
+  {
+   "name": "evaluate latency",
+   "text": "one sample per attempt read: MANIFEST and every file, without comparing or hashing file bytes. 24 ops here.",
+   "src": [
+    "facts:metrics[1]",
+    "computed:6 publishers x attempts=4 = 24 publish ops; 2 evaluators x 12 = 24 evaluate ops"
+   ]
+  },
+  {
+   "name": "throughput_bps",
+   "text": "all ranks' bytes / the longest rank window. A publish op counts tree + receipt, 67,259,969 bytes; the window includes the evaluators' wait.",
+   "src": [
+    "facts:metrics[3]",
+    "facts:metrics[2]",
+    "computed:sum over tree_sizes(1000, 67108864, 'lognormal', 0) of len('d0000/f%08d' % k) + len(str(size)) + 128 + 3 gives 151105"
+   ]
+  },
+  {
+   "name": "semantics[]",
+   "text": "close_to_open: seen receipts with a short, missing, or changed file. visible_within_timeout: receipts not seen by the deadline, never promised.",
+   "src": [
+    "facts:metrics[6]",
+    "facts:metrics[7]"
+   ]
+  }
+ ],
+ "footer": "Not shown: browse (browses=0) and reap (reap=false), each off by default. With duration_s=300 the phases stop early only if they run past 300 s.",
+ "footerSrc": [
+  "facts:metrics[5]"
+ ],
+ "example": "Paths are under <target>/prism-<run_id>/. Defaults: attempts=4, num_files=1000, total_bytes=64 MiB, durability=close, cache=cold, placement=cross_node."
+}

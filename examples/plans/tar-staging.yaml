@@ -1,0 +1,29 @@
+schema: prism.plan/v1
+name: tar-staging
+intent: measure packing and extracting a 10,000-file, 1 GiB source tree on /mnt/scratch
+targets:
+  scratch: /mnt/scratch
+defaults:
+  repeat: 3
+  params:
+    num_files: 10000
+    total_bytes: 1GiB
+jobs:
+  - name: tar
+    scenario: workflow.tar
+    target: scratch
+    matrix:
+      ranks: [1, 8]
+  - name: untar
+    scenario: workflow.untar
+    target: scratch
+    matrix:
+      ranks: [1, 8]
+criteria:
+  - job: untar
+    phase: untar
+    metric: latency.max_ns
+    op: "<="
+    value: 60
+    unit: s
+    aggregate: max

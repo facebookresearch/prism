@@ -1,0 +1,77 @@
+# site: launch.ranks_per_node=1, every CPU to the rank
+# scenarios: agent.session
+# node-hours per system: at most 80.39 at limits.max_job_minutes=45, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: capacity-fleet
+intent: agents across nodes at 64 per node, and dense nodes at up to 1024 agents, shared storage and node-local control
+# Agents per node equals agents_per_rank, and nodes equals ranks. `prism report`
+# judges the fleet jobs as nodes sweeps and the dense jobs as agents sweeps in its
+# agent_scaling table, where the 1-node fleet cell is the 64-agent level of the
+# dense sweep at release=sequential. Its agent_cost table pairs each fs cell with
+# the local cell of the same density, so the plan has no criteria. The
+# setup rank builds the source tree on its own node, and on node-local disk the
+# other nodes do not see it, so fleet-local runs only its 1-node cell. The
+# 1-node fleet-local cell gives the node-local step at 64 agents per node
+# for each fleet cell.
+#
+# Before submitting: run tools/scale_probe.py on one node of the site, since a
+# level where it misses a target bounds what a dense sweep can show there; submit
+# the node-local jobs first; and submit the fleet job one node count at a time
+# with --only.
+# Before a dense run on shared storage, follow "Before a dense campaign on shared storage" in docs/scheduling.md.
+# Teardown removes each agent's workspace one after another, one unlink at a
+# time. The dense cell at 1,024 agents holds 1,024,000 files and 16 GiB, as
+# many as capacity-regime-map's ws-16k cell at 64 agents. Each job gets 45
+# minutes. Size limits.max_job_minutes from a calibration run of that cell on
+# your own system, whose record holds its teardown time in teardown_ns.
+targets:
+  fs: /mnt/shared/prism
+  local: /tmp/prism-local
+defaults:
+  repeat: 3
+jobs:
+  - name: fleet
+    scenario: agent.session
+    target: fs
+    params: &held
+      num_files: 1000
+      total_bytes: 16777216
+      start_method: copy
+      search: pick
+      search_files: 20
+      edit_files: 2
+      note_size: 256
+      peer_reads: 0
+      think_ms: 0
+      keep: false
+      # Set to ceil(1.5 x the 1-agent node-local steps/s x 60) from a calibration
+      # run, so that no agent runs out of steps before duration_s ends.
+      iterations: 60000
+      duration_s: 60
+      share: private
+      agents_per_rank: 64
+    matrix:
+      ranks: [1, 4, 16]
+  - name: fleet-local
+    scenario: agent.session
+    target: local
+    params: *held
+    matrix:
+      ranks: [1]
+  # gated: run only in its own pass, after the storage owner agrees to more than
+  # 128 agents per node
+  - name: dense
+    scenario: agent.session
+    target: fs
+    params: *held
+    matrix:
+      ranks: [1]
+      agents_per_rank: [1, 128, 512, 1024]
+  - name: dense-local
+    scenario: agent.session
+    target: local
+    params: *held
+    matrix:
+      ranks: [1]
+      agents_per_rank: [1, 128, 512, 1024]
+      release: [sequential, deadline]

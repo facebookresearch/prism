@@ -1,0 +1,28 @@
+schema: prism.plan/v1
+name: team-create-latency
+intent: >-
+  Our training jobs create one marker file per step. Check that file creates on
+  the scratch mount stay fast at the tail: p99 create latency at most 50 ms on
+  one rank.
+targets:
+  scratch: __BED__
+defaults:
+  repeat: 3
+jobs:
+  - name: create
+    scenario: metadata.create
+    target: scratch
+    ranks: 1
+    params:
+      files_per_rank: 50
+      file_size: 0
+      duration_s: null
+criteria:
+  - job: create
+    phase: create
+    metric: latency.p99_ns
+    op: "<="
+    value: 50
+    unit: ms
+    aggregate: median
+    timing: any

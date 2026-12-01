@@ -1,0 +1,165 @@
+{
+  "scenarios": [
+    "agent.session",
+    "coord.append",
+    "swarm.board",
+    "swarm.eventlog",
+    "swarm.publish",
+    "workflow.copy_tree",
+    "workflow.python_import"
+  ],
+  "targets": [
+    "/mnt/shared",
+    "/tmp"
+  ],
+  "ranks": {
+    "min": 1,
+    "max": 2
+  },
+  "criteria": [
+    {
+      "metric": "latency.p99_ns",
+      "op": "<="
+    },
+    {
+      "metric": "hazards.append.lost",
+      "op": "<="
+    },
+    {
+      "metric": "latency.max_ns",
+      "op": "<="
+    }
+  ],
+  "params": {
+    "agent.session": {
+      "agents_per_rank": {
+        "min": 64,
+        "max": 64
+      },
+      "num_files": {
+        "min": 1000,
+        "max": 1000
+      },
+      "total_bytes": {
+        "min": 16777216,
+        "max": 16777216
+      },
+      "share": {
+        "in": [
+          "private"
+        ]
+      },
+      "think_ms": {
+        "min": 0,
+        "max": 0
+      },
+      "peer_reads": {
+        "min": 0,
+        "max": 0
+      },
+      "duration_s": {
+        "min": 60,
+        "max": 60
+      }
+    },
+    "coord.append": {
+      "record_size": {
+        "min": 512,
+        "max": 512
+      },
+      "records_per_rank": {
+        "min": 20000,
+        "max": 20000
+      },
+      "procs_per_rank": {
+        "min": 4,
+        "max": 4
+      }
+    },
+    "swarm.board": {
+      "publish": {
+        "in": [
+          "append"
+        ]
+      },
+      "check": {
+        "in": [
+          "digest"
+        ]
+      },
+      "flushes": {
+        "min": 200,
+        "max": 200
+      },
+      "timeout_s": {
+        "min": 120,
+        "max": 120
+      }
+    },
+    "swarm.eventlog": {
+      "writers_per_rank": {
+        "min": 4,
+        "max": 4
+      },
+      "consumers": {
+        "min": 1,
+        "max": 1
+      },
+      "writer_fd": {
+        "in": [
+          "close"
+        ]
+      },
+      "duration_s": {
+        "min": 120,
+        "max": 120
+      }
+    },
+    "swarm.publish": {
+      "attempts": {
+        "min": 8,
+        "max": 8
+      },
+      "evaluators": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    "workflow.copy_tree": {
+      "num_files": {
+        "min": 10000,
+        "max": 10000
+      },
+      "total_bytes": {
+        "min": 163840000,
+        "max": 163840000
+      },
+      "size_distribution": {
+        "in": [
+          "fixed"
+        ]
+      }
+    },
+    "workflow.python_import": {
+      "env_profile": {
+        "in": [
+          "venv"
+        ]
+      },
+      "herd": {
+        "in": [
+          true
+        ]
+      },
+      "cache": {
+        "in": [
+          "cold"
+        ]
+      },
+      "events": {
+        "min": 50,
+        "max": 50
+      }
+    }
+  }
+}

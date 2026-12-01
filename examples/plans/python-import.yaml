@@ -1,0 +1,24 @@
+schema: prism.plan/v1
+name: python-import
+intent: measure importing torch from the venv /mnt/shared/venv at 1, 8, and 64 ranks
+targets:
+  shared: /mnt/shared/prism
+defaults:
+  repeat: 3
+jobs:
+  - name: import
+    scenario: workflow.python_import
+    target: shared
+    params:
+      python: /mnt/shared/venv/bin/python
+      module: torch
+    matrix:
+      ranks: [1, 8, 64]
+criteria:
+  - job: import
+    phase: import
+    metric: latency.p50_ns
+    op: "<="
+    value: 10
+    unit: s
+    aggregate: median

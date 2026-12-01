@@ -1,0 +1,32 @@
+device /dev/nvme0n1p2 mounted on / with fstype ext4
+device proc mounted on /proc with fstype proc
+device 127.0.0.1:/srv/export mounted on /mnt/with\040space with fstype nfs4 statvers=1.1
+	opts:	rw,vers=4.1,rsize=1048576,wsize=1048576,namlen=255,acregmin=3,acregmax=60,acdirmin=30,acdirmax=60,hard,proto=tcp,timeo=600,retrans=2,sec=sys,clientaddr=127.0.0.1,local_lock=none
+	age:	601
+	caps:	caps=0x3ffbffff,wtmult=512,dtsize=1048576,bsize=0,namlen=255
+	nfsv4:	bm0=0xfdffbfff,bm1=0xf9be3e,bm2=0x68800,acl=0x3,sessions,pnfs=LAYOUT_NFSV4_1_FILES,lease_time=90,lease_expired=0
+	sec:	flavor=1,pseudoflavor=1
+	events:	12 340 0 0 4 9 360 0 0 10 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+	bytes:	10485760 0 0 0 10485760 0 2560 0
+	RPC iostats version: 1.1  p/v: 100003/4 (nfs)
+	xprt:	tcp 0 0 1 0 0 40 40 0 40 0 2 0 0
+	per-op statistics
+	        NULL: 1 1 0 200 120 0 1 1 0
+	        READ: 10 10 0 1440 10487200 0 10 10 0
+	       WRITE: 0 0 0 0 0 0 0 0 0
+	      COMMIT: 0 0 0 0 0 0 0 0 0
+	        OPEN: 2 2 0 400 240 0 2 2 0
+	       CLOSE: 2 2 0 400 240 0 2 2 0
+	     GETATTR: 6 6 0 1200 720 0 6 6 0
+	      LOOKUP: 3 3 0 600 360 0 3 3 0
+	 EXCHANGE_ID: 1 1 0 200 120 0 1 1 0
+	CREATE_SESSION: 1 1 0 200 120 0 1 1 0
+	    SEQUENCE: 43 43 0 8600 5160 0 43 43 0
+	RECLAIM_COMPLETE: 1 1 0 200 120 0 1 1 0
+	   LAYOUTGET: 2 2 0 400 240 0 2 2 0
+	GETDEVICEINFO: 2 2 0 400 240 0 2 2 0
+	LAYOUTCOMMIT: 0 0 0 0 0 0 0 0 0
+	LAYOUTRETURN: 4 4 0 800 480 0 4 4 0
+	 LAYOUTSTATS: 1 1 0 200 120 0 1 1 0
+	 LAYOUTERROR: 1 1 0 200 120 0 1 1 0
+

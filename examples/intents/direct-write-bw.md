@@ -1,0 +1,1 @@
+check the vendor's claim that /mnt/scratch sustains 10 GB/s of sequential O_DIRECT writes at 64 ranks. Each rank writes 2 files of 4 GiB with direct IO and fsync, 3 times. Judge the steady write rate, not the start of the phase.

@@ -1,0 +1,28 @@
+schema: prism.plan/v1
+name: agent-swarm-1-64
+intent: measure workspace startup for 1 to 64 coding agents
+# Startup is one op per agent, so its percentiles are over at most 64 samples and
+# p99 is null below 100. latency.max_ns is the slowest agent's startup.
+targets:
+  shared: /mnt/shared/prism
+defaults:
+  repeat: 3
+jobs:
+  - name: session
+    scenario: agent.session
+    target: shared
+    # A startup-only sweep: skip the 300 s steady phase it never reads.
+    params:
+      iterations: 100
+      duration_s: null
+    matrix:
+      start_method: [copy, git_worktree]
+      ranks: [1, 8, 64]
+criteria:
+  - job: session
+    phase: startup
+    metric: latency.max_ns
+    op: "<="
+    value: 60
+    unit: s
+    aggregate: median

@@ -1,0 +1,77 @@
+# site: launch.ranks_per_node=4
+# scenarios: agent.session, coord.lock, metadata.stat, swarm.board
+# node-hours per system: at most 5.78 at limits.max_job_minutes=10, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: aa-noise
+intent: measure how far two identical campaigns disagree on one system, so later campaigns can be judged against that A/A band
+# Run this plan as two campaigns on two different days on the same site, then
+#   prism report --campaign <dir1> --campaign <dir2> --out <out>
+# writes <out>/noise.json, the band per metric of each target. Pass that file
+# with --noise to later reports of campaigns on the same system. The plan has no
+# criteria. The 8-rank jobs run on 2 nodes, so the board and lock jobs read
+# across clients. The agent-local job runs the agent cells on node-local disk,
+# whose band shows how far the nodes alone move.
+targets:
+  fs: /mnt/shared/prism
+  local: /tmp/prism-local
+defaults:
+  repeat: 3
+anchor:
+  # Runs once before every job and once after them. prism report --campaign
+  # reads the campaign drifted when the two runs differ by more than 1.25x.
+  scenario: metadata.stat
+  target: fs
+  ranks: 1
+  params:
+    files_per_rank: 5000
+jobs:
+  - name: agent
+    scenario: agent.session
+    target: fs
+    ranks: 1
+    params: &held
+      num_files: 1000
+      total_bytes: 16777216
+      start_method: copy
+      search: pick
+      search_files: 20
+      edit_files: 2
+      note_size: 256
+      peer_reads: 0
+      think_ms: 0
+      keep: false
+      share: private
+      iterations: 30000
+      duration_s: 60
+    matrix:
+      agents_per_rank: [1, 16]
+  - name: agent-local
+    scenario: agent.session
+    target: local
+    ranks: 1
+    params: *held
+    matrix:
+      agents_per_rank: [1, 16]
+  - name: board
+    scenario: swarm.board
+    target: fs
+    ranks: 8
+    params:
+      boards: 1
+      publish: append
+      check: size
+      duration_s: 60
+  - name: lock
+    scenario: coord.lock
+    target: fs
+    ranks: 8
+    params:
+      lock_kind: fcntl
+      lock_files: 1
+      duration_s: 30
+  - name: stat
+    scenario: metadata.stat
+    target: fs
+    ranks: 4
+    params:
+      files_per_rank: 1000

@@ -1,0 +1,35 @@
+{
+ "fio version": "fio-3.27",
+ "timestamp_ms": 1792983952410,
+ "jobs": [
+  {
+   "jobname": "w",
+   "job_runtime": 6000,
+   "read": {
+    "io_bytes": 0,
+    "total_ios": 0,
+    "clat_ns": {
+     "N": 0,
+     "min": 0,
+     "max": 0,
+     "mean": 0.0
+    }
+   },
+   "write": {
+    "io_bytes": 12288,
+    "total_ios": 3,
+    "clat_ns": {
+     "N": 3,
+     "min": 131919,
+     "max": 215645,
+     "mean": 164101.0,
+     "bins": {
+      "132096": 1,
+      "144384": 1,
+      "216064": 1
+     }
+    }
+   }
+  }
+ ]
+}

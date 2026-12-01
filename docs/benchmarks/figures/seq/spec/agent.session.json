@@ -1,0 +1,537 @@
+{
+ "name": "agent.session",
+ "title": "agent.session: what each coding agent does to the shared filesystem",
+ "titleSrc": [
+  "facts:title"
+ ],
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "agents_per_rank": 1,
+  "follows": "The figure follows agent 0 on node 0 and agent 4 on node 1. Agents 1 to 3 and 5 to 7 make the same calls on their own files at the same time.",
+  "notes": [
+   {
+    "text": "Each rank runs 1 agent (agents_per_rank=1, the default) in the rank's own process. With more, the rank forks one process per agent and only coordinates."
+   },
+   {
+    "text": "No GPU and no child process at these defaults: every call is a POSIX call from Python (requires is empty), and git runs as a child process only under start_method=git_worktree, git_status or commit."
+   }
+  ],
+  "callers": [
+   {
+    "id": "a0",
+    "kind": "agent",
+    "agent": 0,
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "a4",
+    "kind": "agent",
+    "agent": 4,
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "desc": "Sequence diagram. Agent 0 on node 0 and agent 4 on node 1, 8 ranks of one agent each on 2 nodes, call the shared filesystem server. Setup builds a source tree on rank 0 and empty notes files in one shared notes/ directory. Startup (timed, starting on every rank at one instant) copies the tree file by file into each agent's workspace and reads it back; every agent reads the same source tree at the same moment, and node 0, which wrote the tree, may serve agent 0 from its page cache, and node 1 reads each file from the server at least once, so agent 4's reads come from the server or from the page cache that agents 5 to 7 fill. Each steady step (timed) lstats 1000 files, reads 20, rewrites 2 through a temp file and rename, appends a 256-byte note, and reads the last note of 4 peers. Reads of files the node wrote are drawn as served by the node's page cache. Verify replays every step and checks digests.",
+ "legend": [
+  [
+   "meta",
+   "metadata call"
+  ],
+  [
+   "write",
+   "write"
+  ],
+  [
+   "read",
+   "read from the server"
+  ],
+  [
+   "cread",
+   "read from the node's page cache"
+  ]
+ ],
+ "legendSrc": [
+  "facts:measures.summary",
+  "facts:metrics[3].read"
+ ],
+ "timing": {
+  "row": 1.75,
+  "head": 1.3,
+  "hold": 4
+ },
+ "lanes": [
+  {
+   "id": "a0",
+   "x": 204,
+   "caller": "a0",
+   "w": 170
+  },
+  {
+   "id": "a4",
+   "x": 390,
+   "caller": "a4",
+   "w": 170
+  }
+ ],
+ "nodes": [
+  {
+   "node": 0,
+   "x0": 116,
+   "x1": 292,
+   "note": {
+    "text": "ranks 1-3 too"
+   }
+  },
+  {
+   "node": 1,
+   "x0": 302,
+   "x1": 478,
+   "note": {
+    "text": "ranks 5-7 too"
+   }
+  }
+ ],
+ "server": {
+  "x": 716,
+  "x0": 490,
+  "title": "shared filesystem server: one directory tree",
+  "sub": "NFS or Lustre, seen by every node: the --target mount",
+  "src": [
+   "facts:runs_on.requirements[3]"
+  ],
+  "tree": [
+   {
+    "id": "root",
+    "path": "<target>/prism-agent/<run_id>/"
+   },
+   {
+    "id": "src",
+    "path": "├ src/d0000/f00000000…f00000999",
+    "note": "1000 files, 64 MiB",
+    "noteX": 790,
+    "src": [
+     "facts:measures.details[0]"
+    ]
+   },
+   {
+    "id": "ws0",
+    "path": "├ rank0/ws/d0000/f00000000…",
+    "note": "agent 0's, from startup",
+    "noteX": 790
+   },
+   {
+    "id": "ws4",
+    "path": "├ rank4/ws/d0000/f00000000…",
+    "note": "agent 4's, from startup",
+    "noteX": 790
+   },
+   {
+    "id": "notes",
+    "path": "└ notes/r00000.log…r00007.log",
+    "note": "one dir, all agents",
+    "noteX": 790
+   }
+  ]
+ },
+ "phases": [
+  {
+   "name": "setup",
+   "timed": false,
+   "band": "SETUP · untimed · make the shared files, plan every step",
+   "intro": "before any clock runs, rank 0 builds the source tree and every rank makes its agent's files.",
+   "src": [
+    "facts:phases[0].span"
+   ],
+   "rows": [
+    {
+     "from": "a0",
+     "kind": "write",
+     "tree": [
+      "src"
+     ],
+     "label": "write src/d0000/f00000000 … f00000999",
+     "note": "rank 0 only: the seeded source tree, 1000 files, 64 MiB in total (default), closed with no fsync",
+     "caption": "rank 0 writes the seeded source tree that every agent will copy.",
+     "src": [
+      "facts:measures.details[0]"
+     ]
+    },
+    {
+     "from": "a0",
+     "kind": "meta",
+     "tree": [
+      "notes"
+     ],
+     "label": "mkdir rank0/; open(notes/r00000.log, O_CREAT|O_EXCL)",
+     "also": {
+      "from": "a4",
+      "label": "mkdir rank4/; create notes/r00004.log"
+     },
+     "note": "every rank: its agent dir and an empty notes file per agent",
+     "caption": "every rank makes its agent directory and an empty notes file, so a peer's first read finds it."
+    },
+    {
+     "type": "local",
+     "from": "a0",
+     "label": "Each rank makes the edit payloads, then plans its agent's steps from the seed (file picks, payload choices, notes). At 1 agent per rank (default) it forks no process: the agent runs in the rank.",
+     "caption": "every step is planned now, so no seeding or payload work falls inside a timed span.",
+     "src": [
+      "facts:measures.details[2]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "prepare",
+   "timed": false,
+   "band": "PREPARE · untimed · cache policy, barrier, aligned start, then t0",
+   "intro": "the runner applies the cache policy, then all ranks meet at a barrier and start together at one instant (t0).",
+   "src": [
+    "facts:phases[1].span"
+   ],
+   "rows": [
+    {
+     "type": "local",
+     "from": "a0",
+     "label": "cache=as-is (default): nothing is dropped; the ranks of each node split src/ and stat their share; one rank per node measures residency. Barrier, then every rank waits for one shared start instant (aligned start) and reads its clock: t0.",
+     "caption": "with the default cache=as-is nothing is dropped; a barrier, then the aligned start, line the ranks up so the herd starts at one instant on both nodes.",
+     "src": [
+      "facts:phases[1].span"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "startup",
+   "timed": true,
+   "band": "STARTUP · timed · 1 op = 1 agent makes its workspace, then reads all of it",
+   "intro": "all agents start at the same moment; each agent's whole start is one timed op.",
+   "timer": [
+    "1 op =",
+    "1 agent's",
+    "start"
+   ],
+   "src": [
+    "facts:phases[2].span"
+   ],
+   "rows": [
+    {
+     "from": "a0",
+     "kind": "cread",
+     "timed": true,
+     "tree": [
+      "src"
+     ],
+     "label": "for each f<i> (x1000): open + read src/d0000/f<i>",
+     "note": "copy (default start_method): per file, read it, then write its copy. Node 0 wrote src/ in setup, so agent 0's reads may come from its page cache. Agents 4 to 7 read the same files in the same order, so node 1 fetches each from the server at least once",
+     "caption": "every agent reads the one shared src/ tree at the same moment (the herd); node 0 may serve agent 0 from its page cache. Node 1 reads each file from the server at least once, so agent 4's read comes from the server or from node 1's page cache that agents 5 to 7 fill.",
+     "also": {
+      "from": "a4",
+      "kind": "read",
+      "label": "agent 4: server, or node 1's cache"
+     }
+    },
+    {
+     "from": "a0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "ws0",
+      "ws4"
+     ],
+     "label": "open(O_CREAT|O_TRUNC) + write + close rank0/ws/d0000/f<i>",
+     "also": {
+      "from": "a4",
+      "label": "agent 4: write rank4/ws/d0000/f<i>"
+     },
+     "note": "the copy of f<i> in rank0/ws/; mkdir + scandir per directory; durability=close (default): close, no fsync",
+     "caption": "in the same loop agent 0 writes the copy of f<i> into rank0/ws/ and closes it, then the next file; agent 4 copies into rank4/ws/ at the same moment."
+    },
+    {
+     "from": "a0",
+     "kind": "cread",
+     "timed": true,
+     "tree": [
+      "ws0"
+     ],
+     "label": "lstat, open, read to EOF, close rank0/ws/…/f<i> (x1000)",
+     "note": "read it all back: 64 MiB, the bytes the op reports; may come from the page cache the copy just filled",
+     "caption": "agent 0 lstats and reads back every workspace file, mostly from its node's page cache; the stopwatch stops after the last one.",
+     "src": [
+      "facts:metrics[3].formula",
+      "facts:metrics[3].read"
+     ],
+     "also": {
+      "from": "a4",
+      "kind": "cread",
+      "label": "agent 4: same for rank4/ws/…"
+     }
+    }
+   ]
+  },
+  {
+   "name": "steady",
+   "timed": true,
+   "band": "STEADY · timed · 1 op = 1 step; repeat to 300 s or 30,000 steps (default)",
+   "intro": "each agent repeats a step; each step is one timed op, and each step's file picks are seeded.",
+   "timer": [
+    "1 op =",
+    "1 step"
+   ],
+   "src": [
+    "facts:phases[3].span",
+    "facts:measures.details[0]"
+   ],
+   "rows": [
+    {
+     "type": "local",
+     "from": "a0",
+     "label": "Before steady the runner prepares again: steady always keeps the cache as startup left it, a barrier lines the ranks up, and each rank reads a new t0 (no aligned start).",
+     "caption": "prepare runs again before steady: the cache stays as startup left it, a barrier lines the ranks up, and each rank reads a new t0.",
+     "src": [
+      "facts:phases[1].span"
+     ]
+    },
+    {
+     "from": "a0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "ws0"
+     ],
+     "label": "lstat rank0/ws/d0000/f00000000 … f00000999  (x1000)",
+     "note": "every file of the workspace: 1000 lstat calls",
+     "caption": "lstat every one of the 1000 workspace files."
+    },
+    {
+     "from": "a0",
+     "kind": "cread",
+     "timed": true,
+     "tree": [
+      "ws0"
+     ],
+     "label": "open, read whole, close rank0/ws/d0000/f<k>  (x20)",
+     "note": "search_files=20 (default); may come from the page cache startup filled",
+     "caption": "read 20 seeded files whole (search_files=20), mostly from the node's page cache.",
+     "src": [
+      "facts:measures.details[1]",
+      "facts:metrics[3].read"
+     ]
+    },
+    {
+     "from": "a0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "ws0"
+     ],
+     "label": "edit 1 of 2: open + write + close rank0/ws/d0000/f<j>.tmp.0",
+     "note": "edit_files=2 (default); O_CREAT|O_TRUNC; the new version at the file's size (step 0: f00000768, 148,389 B)",
+     "caption": "edit 1 of 2: write the new version to a temp file named <file>.tmp.<agent> and close it.",
+     "src": [
+      "computed:tree_sizes(1000, 64 MiB, lognormal, 0)[768] = 148,389; random.Random('0:0:0').sample(range(1000), 22)[20] = 768"
+     ]
+    },
+    {
+     "from": "a0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "ws0"
+     ],
+     "label": "edit 1 of 2: rename(rank0/ws/d0000/f<j>.tmp.0, …/f<j>)",
+     "note": "os.replace puts the new version in place before the next edit starts",
+     "caption": "rename that temp file over the old file (os.replace); only then does the next edit start."
+    },
+    {
+     "from": "a0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "ws0"
+     ],
+     "label": "edit 2 of 2: open + write + close rank0/ws/d0000/f<j>.tmp.0",
+     "note": "the second pick, same calls (step 0: f00000812, 62,318 B)",
+     "caption": "edit 2 of 2: the same write to the second pick's temp file.",
+     "src": [
+      "computed:tree_sizes(1000, 64 MiB, lognormal, 0)[812] = 62,318; random.Random('0:0:0').sample(range(1000), 22)[21] = 812"
+     ]
+    },
+    {
+     "from": "a0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "ws0"
+     ],
+     "label": "edit 2 of 2: rename(rank0/ws/d0000/f<j>.tmp.0, …/f<j>)",
+     "note": "2 temp writes and 2 renames per step, alternating",
+     "caption": "rename the second temp file over its file."
+    },
+    {
+     "from": "a0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "notes"
+     ],
+     "label": "open(notes/r00000.log, O_APPEND), write 256 B",
+     "also": {
+      "from": "a4",
+      "label": "agent 4: append to notes/r00004.log"
+     },
+     "note": "note_size=256 (default); closed after the write (durability=close, default)",
+     "caption": "append one 256-byte note to the agent's own notes file; agent 4 appends to its own.",
+     "src": [
+      "facts:measures.details[0]"
+     ]
+    },
+    {
+     "from": "a0",
+     "kind": "cread",
+     "timed": true,
+     "tree": [
+      "notes"
+     ],
+     "label": "open, fstat, pread last 256 B: notes/r00001…r00003.log",
+     "also": {
+      "from": "a4",
+      "kind": "cread",
+      "label": "agent 4: r00005…r00007.log"
+     },
+     "note": "peer_reads=4 (default): agents 1-3 run on node 0, which wrote their notes, so the data may come from its page cache; no pread while a peer's log is still empty",
+     "caption": "read the last note of the next 3 agents, which run on the same node; the step counts the bytes and does not check what the note holds."
+    },
+    {
+     "from": "a0",
+     "kind": "read",
+     "timed": true,
+     "tree": [
+      "notes"
+     ],
+     "label": "open, fstat, pread last 256 B: notes/r00004.log",
+     "also": {
+      "from": "a4",
+      "kind": "read",
+      "label": "agent 4: r00000.log, usually server"
+     },
+     "note": "written on node 1, so node 0 reads it from the server after each append; agents 1-3 on node 0 read it too, so a read may hit node 0's page cache",
+     "caption": "read the last note of agent 4, written on node 1: usually from the server, but agents 1 to 3 on node 0 read it too, so a read may hit node 0's page cache; the step's stopwatch stops."
+    },
+    {
+     "type": "local",
+     "from": "a0",
+     "label": "Between steps: think gap (think_ms=0, default), outside the stopwatch but inside the phase window. Then the next step.",
+     "caption": "the think gap between steps is outside the step's span but inside the phase window; then the next step starts.",
+     "src": [
+      "facts:phases[3].span"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "verify",
+   "timed": false,
+   "band": "VERIFY · untimed · replay every step, check the bytes",
+   "intro": "after the clocks stop, rank 0 checks the source tree, then each rank replays the steps that ran and checks the files it reads back.",
+   "src": [
+    "facts:phases[6].span"
+   ],
+   "rows": [
+    {
+     "from": "a0",
+     "kind": "cread",
+     "tree": [
+      "src"
+     ],
+     "label": "read + blake2b every file of src/",
+     "note": "rank 0 only (setup_rank): digest must match the tree manifest",
+     "caption": "rank 0 first checks the source tree that every startup copied.",
+     "src": [
+      "facts:phases[6].span"
+     ]
+    },
+    {
+     "from": "a0",
+     "kind": "cread",
+     "tree": [
+      "ws0"
+     ],
+     "label": "read + blake2b every file of rank0/ws/",
+     "note": "digest must match the source or the last planned edit",
+     "caption": "every workspace file must hold the source bytes or the last planned edit.",
+     "src": [
+      "facts:phases[6].span",
+      "facts:metrics[3].read"
+     ]
+    },
+    {
+     "from": "a0",
+     "kind": "cread",
+     "tree": [
+      "notes"
+     ],
+     "label": "read notes/r00000.log",
+     "note": "must hold exactly the planned notes, in order",
+     "caption": "every notes file must hold exactly the planned notes, in order.",
+     "src": [
+      "facts:phases[6].span",
+      "facts:metrics[3].read"
+     ]
+    }
+   ]
+  }
+ ],
+ "finalCaption": "All stages shown. Startup: one timed op per agent (copy + read back). Steady: one timed op per step. Verify, untimed, replays every step.",
+ "finalCaptionSrc": [
+  "facts:measures.op",
+  "facts:phases[6].span"
+ ],
+ "numbersTitle": "What the reported numbers mean",
+ "numbersSrc": [
+  "facts:metrics"
+ ],
+ "numbers": [
+  {
+   "name": "startup latency.max_ns",
+   "text": "the slowest agent's startup op (copy + read back). p50/p99 are null below 2/100 agents.",
+   "src": [
+    "facts:metrics[0]",
+    "facts:metrics[0].formula"
+   ]
+  },
+  {
+   "name": "steady p50_ns, p99_ns",
+   "text": "one sample = one whole steady step; the think gap is not in it.",
+   "src": [
+    "facts:metrics[1]"
+   ]
+  },
+  {
+   "name": "steady ops_per_s",
+   "text": "steps per second, all agents: total steps / longest rank window, think gaps included.",
+   "src": [
+    "facts:metrics[2]"
+   ]
+  },
+  {
+   "name": "throughput_bps",
+   "text": "not storage bandwidth: startup counts only the 64 MiB read back per agent.",
+   "src": [
+    "facts:metrics[3]"
+   ]
+  }
+ ],
+ "footer": "Not shown: probe phases, cleanup, and share=tree/file (all off by default), and teardown.",
+ "footerSrc": [
+  "facts:measures.details[0]",
+  "facts:phases[7].span"
+ ],
+ "example": "Paths are under <target>/prism-agent/<run_id>/. Counts are defaults.",
+ "exampleSrc": [
+  "facts:measures.details[0]"
+ ]
+}

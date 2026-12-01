@@ -1,0 +1,1028 @@
+{
+ "name": "swarm.eventlog",
+ "style": "map",
+ "inputs_sha256": "bf72bd1ace49df68dd4f728acae66628913a50c60b8ebd0b3904c383ae877d7d",
+ "loop_s": 35,
+ "checkpoints": [
+  1.8,
+  5.5,
+  9.8,
+  14,
+  18,
+  21.5,
+  24.5,
+  27.5,
+  30.3,
+  33.3
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 3.5,
+   "phase": "setup",
+   "step": "1/10"
+  },
+  {
+   "t0": 3.5,
+   "t1": 7.5,
+   "phase": "append",
+   "step": "2/10"
+  },
+  {
+   "t0": 7.5,
+   "t1": 12,
+   "phase": "seal",
+   "step": "3/10"
+  },
+  {
+   "t0": 12,
+   "t1": 16,
+   "phase": "poll",
+   "step": "4/10"
+  },
+  {
+   "t0": 16,
+   "t1": 20,
+   "phase": "query",
+   "step": "5/10"
+  },
+  {
+   "t0": 20,
+   "t1": 23,
+   "phase": "query",
+   "step": "6/10"
+  },
+  {
+   "t0": 23,
+   "t1": 26,
+   "phase": "query",
+   "step": "7/10"
+  },
+  {
+   "t0": 26,
+   "t1": 29,
+   "phase": "verify",
+   "step": "8/10"
+  },
+  {
+   "t0": 29,
+   "t1": 31.5,
+   "phase": "teardown",
+   "step": "9/10"
+  },
+  {
+   "t0": 31.5,
+   "t1": 35,
+   "phase": "record",
+   "step": "10/10"
+  }
+ ],
+ "labels": [
+  {
+   "text": "swarm.eventlog: a writer seals a log, node 1 reads it",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    },
+    {
+     "src": "explain.json:one_liner"
+    }
+   ]
+  },
+  {
+   "text": "animation 35 s · defaults",
+   "where": "title"
+  },
+  {
+   "text": "Who calls: 2 ranks = 2 nodes × 1 rank per node, the job this figure draws.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[2]"
+    }
+   ]
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0, the one writer, which writes stream w000000, and rank 1 on node 1, the one consumer (consumers=1), which reads that stream.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(2, 1, 1, 'cross_node') gives [1]: rank 1 on node 1 consumes and rank 0 on node 0 writes stream 0"
+    }
+   ]
+  },
+  {
+   "text": "Every caller is a CPU process: the rank makes its own writev, fsync, rename, stat, open, and read calls from Python. swarm.eventlog needs no GPU or torch (requires is empty). At writers_per_rank=1, the default, the writer rank is the writer itself and forks no process.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "Roles: consumers, by default 1 on nodes of 1 rank and 2 on larger nodes, take the last rank of each node in turn from the last node, here rank 1, and every other rank writes one stream. Under placement=cross_node the consumer reads only streams of writers on other nodes. The barrier of teardown is a TCP message through rank 0, not a file call.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(2, 1, 1, 'cross_node') gives [1]: rank 1 on node 1 consumes and rank 0 on node 0 writes stream 0"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "Step 1 of 10, setup: probe, then rank 0 makes the stream",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Every rank writes, reads back, and unlinks a 4 KiB O_DIRECT probe file in <target>/. Rank 0 makes streams/w000000/, creates an empty manifest with O_EXCL, and creates 000000.open, whose fd it holds (writer_fd=held). It plans every record's length and header in memory; rank 1 plans the lengths too.",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 2 of 10, append: append: one writev per record",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    },
+    {
+     "src": "computed:stream 0's first 300,000 planned records hold 508,751,705 B, a mean of 1,696 B"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    },
+    {
+     "src": "computed:stream 0's first 300,000 planned records hold 508,751,705 B, a mean of 1,696 B"
+    }
+   ]
+  },
+  {
+   "text": "Timed: one op per record. Rank 0 sleeps until the record is due, one every 1 ms (records_per_s=1000), outside the span, then writes the record, header, payload, and newline, with one writev through its held fd. No flush (flush=none). The op's bytes are the record's length, about 1.7 KB on average.",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    },
+    {
+     "src": "computed:stream 0's first 300,000 planned records hold 508,751,705 B, a mean of 1,696 B"
+    }
+   ]
+  },
+  {
+   "text": "Step 3 of 10, seal: seal at 4 MiB: rename, manifest line",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "Timed: one op per seal. After the append that brings the open segment to 4 MiB, rank 0 fsyncs and closes it, renames <k>.open to <k>.seg, opens the manifest with O_APPEND, writes one 53-byte seal line, closes it, and creates <k+1>.open. About every 2.5 s here: 121 seals in the window.",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "Step 4 of 10, poll: consumer looks at the manifest",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Timed: one op per look. Every 100 ms (poll_interval_ms) rank 1 stats the manifest (poll=stat). When the size grew it opens it, reads the new bytes with pread, and closes it, all in the span. On NFS the stat may come from node 1's cached attributes, so a new line can show late. It takes only whole 53-byte seal lines.",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 5 of 10, query: consumer reads the new segment whole",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Timed: one op per new seal line. Rank 1 opens <k>.seg, reads it to end of file with readv into a buffer of 4 MiB plus 1 MiB, and closes it. Node 1 never wrote it, so on NFS the bytes come from the server. An open that raises ENOENT fails the op and the line waits for the next pass.",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 6 of 10, query: judge, sleep (window, no span)",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].outside"
+    },
+    {
+     "src": "computed:1000 records/s * 300 s = 300,000 appends; 300 s / 100 ms = 3,000 passes of one look each"
+    },
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "untimed (between op spans, phase window open)",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].outside"
+    },
+    {
+     "src": "computed:1000 records/s * 300 s = 300,000 appends; 300 s / 100 ms = 3,000 passes of one look each"
+    },
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "Untimed, in the window. Rank 1 compares the read with the records its line names, outside every span, and sleeps until 100 ms after the pass began. The window lasts 300 s (duration_s): in this example about 300,000 appends, 121 seals, about 3,000 looks, and 121 segment reads.",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].outside"
+    },
+    {
+     "src": "computed:1000 records/s * 300 s = 300,000 appends; 300 s / 100 ms = 3,000 passes of one look each"
+    },
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "Step 7 of 10, query: after the window: last seal, done",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    },
+    {
+     "src": "explain.json:phases[4].outside"
+    },
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    },
+    {
+     "src": "explain.json:phases[4].outside"
+    },
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "Untimed, after the window. Rank 0 seals the last 973,243 bytes as 000121.seg and writes the seal count, 122, to done.tmp and renames it to done. Rank 1 keeps polling and reading, untimed, until it has read every seal done counts, or 120 s (timeout_s) have passed.",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    },
+    {
+     "src": "explain.json:phases[4].outside"
+    },
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "Step 8 of 10, verify: rank 0 reads its stream back, then checks",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Rank 0 reads its manifest and done, lists the directory, and reads all 122 segments back whole on node 0, maybe from its page cache; a defect fails the run (verify_mismatch). Then it gathers rank 1's reads over TCP and records close_to_open and visible_within_timeout.",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 9 of 10, teardown: rank 0 removes streams/",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Both ranks meet at a barrier, then rank 0 removes streams/ with everything in it.",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 10 of 10, record: what is reported",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "explain.json:metrics[2]"
+    },
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "explain.json:metrics[2]"
+    },
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  },
+  {
+   "text": "The record holds four timed phases that share one window: append (one sample per record), seal, poll, and query. The seal-to-consume delay is in hazards.segments of phase append. Teardown has removed the files by now; the tree shows where they were.",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "explain.json:metrics[2]"
+    },
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  },
+  {
+   "text": "node 0",
+   "where": "node",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[2]"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "caller"
+  },
+  {
+   "text": "appends, seals: timed",
+   "where": "caller note"
+  },
+  {
+   "text": "node 1",
+   "where": "node",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[2]"
+    }
+   ]
+  },
+  {
+   "text": "rank 1 · CPU process · node 1",
+   "where": "caller"
+  },
+  {
+   "text": "looks, reads: timed",
+   "where": "caller note"
+  },
+  {
+   "text": "The writer and the consumer share one window, that of phase append.",
+   "where": "node column note",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "stopwatch",
+   "where": "stopwatch"
+  },
+  {
+   "text": "Setup is never timed.",
+   "where": "stopwatch step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Span: one append.",
+   "where": "stopwatch step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    },
+    {
+     "src": "computed:stream 0's first 300,000 planned records hold 508,751,705 B, a mean of 1,696 B"
+    }
+   ]
+  },
+  {
+   "text": "Span: one seal.",
+   "where": "stopwatch step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "Span: one look.",
+   "where": "stopwatch step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Span: one read.",
+   "where": "stopwatch step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Window open, no span.",
+   "where": "stopwatch step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].outside"
+    },
+    {
+     "src": "computed:1000 records/s * 300 s = 300,000 appends; 300 s / 100 ms = 3,000 passes of one look each"
+    },
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "No window, no span.",
+   "where": "stopwatch step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    },
+    {
+     "src": "explain.json:phases[4].outside"
+    },
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "Verify is never timed.",
+   "where": "stopwatch step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "Teardown is never timed.",
+   "where": "stopwatch step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "Latency: each op of its phase.",
+   "where": "stopwatch step 10",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "explain.json:metrics[2]"
+    },
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  },
+  {
+   "text": "phase window open",
+   "where": "stopwatch"
+  },
+  {
+   "text": "phase window closed",
+   "where": "stopwatch"
+  },
+  {
+   "text": "shared mount / seen by every node / (such as NFS or Lustre) / at <target>",
+   "where": "mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "syscall",
+   "where": "mount legend"
+  },
+  {
+   "text": "data to caller",
+   "where": "mount legend"
+  },
+  {
+   "text": "shared FS, such as NFS or Lustre",
+   "where": "storage"
+  },
+  {
+   "text": "<target>/",
+   "where": "storage root"
+  },
+  {
+   "text": ".prism-direct-probe-*  setup only",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "prism-<run_id>/  run directory",
+   "where": "storage tree"
+  },
+  {
+   "text": "streams/w000000/  rank 0 makes it",
+   "where": "storage tree"
+  },
+  {
+   "text": "manifest  53 B per seal",
+   "where": "storage tree"
+  },
+  {
+   "text": "<k>.seg  sealed, 4 MiB",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "<k>.open  the open segment",
+   "where": "storage tree"
+  },
+  {
+   "text": "done  after the window",
+   "where": "storage tree"
+  },
+  {
+   "text": "every rank probes: | O_DIRECT write 4 KiB, | read back, unlink",
+   "where": "packet in step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "mkdir the stream | create manifest, 0 B | create 000000.open",
+   "where": "packet in step 1"
+  },
+  {
+   "text": "writev: 1 record | header, payload, \\n | held fd, no flush",
+   "where": "packet in step 2"
+  },
+  {
+   "text": "fsync, close | rename .open | to .seg",
+   "where": "packet in step 3"
+  },
+  {
+   "text": "append 53-B line | O_APPEND, close",
+   "where": "packet in step 3"
+  },
+  {
+   "text": "create next .open",
+   "where": "packet in step 3"
+  },
+  {
+   "text": "stat(manifest) | may be node 1's cache",
+   "where": "packet in step 4"
+  },
+  {
+   "text": "grew: open, pread | the new bytes, close",
+   "where": "packet in step 4"
+  },
+  {
+   "text": "open, readv to EOF, | close: about 4 MiB | span ends",
+   "where": "packet in step 5"
+  },
+  {
+   "text": "last seal: 000121 | rename, 53-B line",
+   "where": "packet in step 7"
+  },
+  {
+   "text": "done.tmp: \"122\\n\" | rename to done",
+   "where": "packet in step 7"
+  },
+  {
+   "text": "read manifest, done | list the directory | read 122 segments",
+   "where": "packet in step 8"
+  },
+  {
+   "text": "remove streams/ | and every file",
+   "where": "packet in step 9"
+  },
+  {
+   "text": "1. probe, then rank 0 makes the stream",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "2. append: one writev per record",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    },
+    {
+     "src": "computed:stream 0's first 300,000 planned records hold 508,751,705 B, a mean of 1,696 B"
+    }
+   ]
+  },
+  {
+   "text": "3. seal at 4 MiB: rename, manifest line",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "4. consumer looks at the manifest",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "5. consumer reads the new segment whole",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "6. judge, sleep (window, no span)",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].outside"
+    },
+    {
+     "src": "computed:1000 records/s * 300 s = 300,000 appends; 300 s / 100 ms = 3,000 passes of one look each"
+    },
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "7. after the window: last seal, done",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    },
+    {
+     "src": "explain.json:phases[4].outside"
+    },
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "8. rank 0 reads its stream back, then checks",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "9. rank 0 removes streams/",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "10. what is reported",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "explain.json:metrics[2]"
+    },
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  },
+  {
+   "text": "setup: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[0]"
+    }
+   ]
+  },
+  {
+   "text": "append: timed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[1]"
+    }
+   ]
+  },
+  {
+   "text": "seal: timed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[2]"
+    }
+   ]
+  },
+  {
+   "text": "poll: timed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[3]"
+    }
+   ]
+  },
+  {
+   "text": "query: timed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[4]"
+    }
+   ]
+  },
+  {
+   "text": "verify: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[5]"
+    }
+   ]
+  },
+  {
+   "text": "teardown: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[6]"
+    }
+   ]
+  },
+  {
+   "text": "record: the numbers",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "append latency p50 / p99: one sample is one record's writev; the seal is not in it.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "seal latency: fsync, close, rename, the manifest line, and the next create. Poll and query latency: one look, one whole segment read.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "explain.json:metrics[2]"
+    }
+   ]
+  },
+  {
+   "text": "hazards.segments delay: an upper bound from the start of a seal's manifest line to the end of the look that first read it.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  },
+  {
+   "text": "semantics: close_to_open (a segment read was short, zero-filled, or mismatched) and visible_within_timeout (a seal not read by the consumer's deadline).",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[6]"
+    }
+   ]
+  }
+ ]
+}

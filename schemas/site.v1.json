@@ -1,0 +1,572 @@
+{
+  "$defs": {
+    "CommandAccess": {
+      "additionalProperties": false,
+      "description": "Reach the login node through `exec`, an argv such as `kubectl exec -i` or\n`tsh ssh` that runs its trailing arguments there with stdin attached.",
+      "properties": {
+        "exec": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Exec",
+          "type": "array"
+        },
+        "setup": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Setup",
+          "type": "array"
+        },
+        "timeout_s": {
+          "default": 60,
+          "exclusiveMinimum": 0,
+          "title": "Timeout S",
+          "type": "integer"
+        },
+        "via": {
+          "const": "command",
+          "title": "Via",
+          "type": "string"
+        },
+        "workdir": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Workdir"
+        }
+      },
+      "required": [
+        "via",
+        "exec"
+      ],
+      "title": "CommandAccess",
+      "type": "object"
+    },
+    "CpuPolicy": {
+      "additionalProperties": false,
+      "description": "How `prism remote status` reads the CPU policy above the cgroup namespace\nroot of a job's nodes, which a rank cannot see. `collector` is an argv that\nruns on the host that runs `prism remote`, with `{node}` in its entries\nreplaced by one node name of the job, and prints one `prism.cpu_policy/v1`\ndocument on stdout. It inherits that host's environment, and no entry may hold\n`sshpass` or `password`. `timeout_s`, at most `MAX_COLLECTOR_S`, bounds one\nrun, and a status poll starts no run once it has passed. `fast_poll_s`,\nfrom 1 to 30 s, is the wait before the next status poll while a job waits\nin the queue or a running job's node has no first reading. `lead_s`, from 0\nto `MAX_LEAD_S`, is how long each job waits before its command, null for\nthe lead that `policy_lead_s` derives. Unknown fields fail validation.",
+      "properties": {
+        "collector": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Collector",
+          "type": "array"
+        },
+        "fast_poll_s": {
+          "default": 2,
+          "maximum": 30,
+          "minimum": 1,
+          "title": "Fast Poll S",
+          "type": "number"
+        },
+        "lead_s": {
+          "anyOf": [
+            {
+              "maximum": 600,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lead S"
+        },
+        "timeout_s": {
+          "default": 30,
+          "exclusiveMinimum": 0,
+          "maximum": 60,
+          "title": "Timeout S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "collector"
+      ],
+      "title": "CpuPolicy",
+      "type": "object"
+    },
+    "InstallSpec": {
+      "additionalProperties": false,
+      "description": "How a job finds PRISM. `setup` holds shell lines that run in bash in every\njob's `launch.sh`, before the rendered command, so under slurm they run on the\nbatch host before `srun`. They are not a one-time install step, so they never\nrun `pip install`. `bin` is the command that starts PRISM. `python` is the\nabsolute path of the cluster interpreter, or None for `python3`. `platforms`\nlists the tags a remote deploy bundles dependencies for, and an empty list means\nPRISM is preinstalled at `bin`. Unknown fields fail validation.",
+      "properties": {
+        "bin": {
+          "default": "prism",
+          "title": "Bin",
+          "type": "string"
+        },
+        "platforms": {
+          "default": [],
+          "items": {
+            "pattern": "^cp3\\d{1,2}-(x86_64|aarch64)-(glibc|musl)$",
+            "type": "string"
+          },
+          "title": "Platforms",
+          "type": "array"
+        },
+        "python": {
+          "anyOf": [
+            {
+              "pattern": "^/",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Python"
+        },
+        "setup": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Setup",
+          "type": "array"
+        }
+      },
+      "title": "InstallSpec",
+      "type": "object"
+    },
+    "LaunchSpec": {
+      "additionalProperties": false,
+      "description": "How a job's ranks start. `command` is a template over `TEMPLATE_KEYS`.\n`ranks_per_node` None puts every rank on one node. `cpus_per_rank` gives each\nSlurm task that many CPUs, so the processes one rank forks do not share the\nCPUs of one task; the local scheduler ignores it. `sbatch` entries, also\ntemplates, and `partition` and `account` are Slurm directives, valid only for\nscheduler `slurm`. Unknown fields fail validation.",
+      "properties": {
+        "account": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Account"
+        },
+        "command": {
+          "title": "Command",
+          "type": "string"
+        },
+        "cpus_per_rank": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cpus Per Rank"
+        },
+        "partition": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Partition"
+        },
+        "ranks_per_node": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ranks Per Node"
+        },
+        "sbatch": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Sbatch",
+          "type": "array"
+        }
+      },
+      "required": [
+        "command"
+      ],
+      "title": "LaunchSpec",
+      "type": "object"
+    },
+    "Limits": {
+      "additionalProperties": false,
+      "description": "What the site lets one job or campaign use. `plan expand --site` refuses a\njob of more than `max_nodes` nodes, `max_job_minutes` is each job's time\nlimit, `kill_grace_s` is how long the scheduler lets a run go on past it\nbefore SIGKILL, and `max_node_hours`, a finite number, is the largest\n`--max-node-hours` that submit accepts, which caps the node-hour bound of a\ncampaign. Unknown fields fail validation.",
+      "properties": {
+        "kill_grace_s": {
+          "default": 30,
+          "minimum": 0,
+          "title": "Kill Grace S",
+          "type": "integer"
+        },
+        "max_job_minutes": {
+          "exclusiveMinimum": 0,
+          "title": "Max Job Minutes",
+          "type": "integer"
+        },
+        "max_node_hours": {
+          "exclusiveMinimum": 0,
+          "title": "Max Node Hours",
+          "type": "number"
+        },
+        "max_nodes": {
+          "exclusiveMinimum": 0,
+          "title": "Max Nodes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_nodes",
+        "max_job_minutes",
+        "max_node_hours"
+      ],
+      "title": "Limits",
+      "type": "object"
+    },
+    "LocalAccess": {
+      "additionalProperties": false,
+      "description": "Run remote steps on this host, which already reaches the scheduler, such as a\nlogin node or a submit host. `workdir` may start with `~/`, which names this\nuser's home on this host, and which `workdir_path` expands.",
+      "properties": {
+        "setup": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Setup",
+          "type": "array"
+        },
+        "timeout_s": {
+          "default": 60,
+          "exclusiveMinimum": 0,
+          "title": "Timeout S",
+          "type": "integer"
+        },
+        "via": {
+          "const": "local",
+          "title": "Via",
+          "type": "string"
+        },
+        "workdir": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Workdir"
+        }
+      },
+      "required": [
+        "via"
+      ],
+      "title": "LocalAccess",
+      "type": "object"
+    },
+    "MountSpec": {
+      "additionalProperties": false,
+      "description": "A mount at `path`, with the facts the site declares about it.\n`server_cache_bytes` is the server cache size from the vendor's spec, which\nPRISM never measures because a tenant cannot read the filer's counters, and\n`qos_cap_bps` is the throughput cap the storage enforces, in bytes per second,\nfinite and above 0. Unknown fields fail validation.",
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "qos_cap_bps": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Qos Cap Bps"
+        },
+        "server_cache_bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Server Cache Bytes"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "MountSpec",
+      "type": "object"
+    },
+    "SshAccess": {
+      "additionalProperties": false,
+      "description": "Reach the login node over OpenSSH as `user` at `host`, a host name or an ssh\nconfig alias. `port`, `user`, `jump`, and `config` override the ssh config only\nwhen set, and each `options` entry is one `Key=Value` passed as `-o`.",
+      "properties": {
+        "config": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Config"
+        },
+        "host": {
+          "title": "Host",
+          "type": "string"
+        },
+        "jump": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Jump"
+        },
+        "options": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Options",
+          "type": "array"
+        },
+        "port": {
+          "anyOf": [
+            {
+              "maximum": 65535,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Port"
+        },
+        "setup": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Setup",
+          "type": "array"
+        },
+        "timeout_s": {
+          "default": 60,
+          "exclusiveMinimum": 0,
+          "title": "Timeout S",
+          "type": "integer"
+        },
+        "user": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "User"
+        },
+        "via": {
+          "const": "ssh",
+          "title": "Via",
+          "type": "string"
+        },
+        "workdir": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Workdir"
+        }
+      },
+      "required": [
+        "via",
+        "host"
+      ],
+      "title": "SshAccess",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One site: its `scheduler`, the path of each plan target name in `mounts`,\nhow ranks start in `launch`, the `env` every job exports, whose values are\nliteral, the `cache_drop` argv that drops the page cache on a node, and how a\njob finds PRISM in `install`. `access`, one model per `via` tag, says how PRISM\nreaches the login node, `limits` bounds each job, and `cpu_policy` reads the\nCPU policy above the jobs' cgroup namespace root. A mount's path replaces the\nplan's path for its target name in every job. Unknown fields fail\nvalidation.",
+  "properties": {
+    "access": {
+      "anyOf": [
+        {
+          "discriminator": {
+            "mapping": {
+              "command": "#/$defs/CommandAccess",
+              "local": "#/$defs/LocalAccess",
+              "ssh": "#/$defs/SshAccess"
+            },
+            "propertyName": "via"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/SshAccess"
+            },
+            {
+              "$ref": "#/$defs/LocalAccess"
+            },
+            {
+              "$ref": "#/$defs/CommandAccess"
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Access"
+    },
+    "cache_drop": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cache Drop"
+    },
+    "cpu_policy": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CpuPolicy"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "env": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {},
+      "title": "Env",
+      "type": "object"
+    },
+    "install": {
+      "$ref": "#/$defs/InstallSpec",
+      "default": {
+        "bin": "prism",
+        "platforms": [],
+        "python": null,
+        "setup": []
+      }
+    },
+    "launch": {
+      "$ref": "#/$defs/LaunchSpec"
+    },
+    "limits": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Limits"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "mounts": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "$ref": "#/$defs/MountSpec"
+          }
+        ]
+      },
+      "title": "Mounts",
+      "type": "object"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "scheduler": {
+      "enum": [
+        "local",
+        "slurm"
+      ],
+      "title": "Scheduler",
+      "type": "string"
+    },
+    "schema": {
+      "const": "prism.site/v1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "name",
+    "scheduler",
+    "mounts",
+    "launch"
+  ],
+  "title": "SiteProfile",
+  "type": "object"
+}

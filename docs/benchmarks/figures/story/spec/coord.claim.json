@@ -1,0 +1,1277 @@
+{
+ "name": "coord.claim",
+ "period": 32,
+ "title": {
+  "t": "coord.claim: what one run does, panel by panel",
+  "c": [
+   "facts:title"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 try the same 800 tasks, each in its own shuffled order, at the same time.",
+  "notes": [
+   {
+    "text": "Every caller is a CPU process: the rank calls os.rename itself. coord.claim requires nothing and starts no threads, child processes, or GPU work.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "In this example all 8 ranks share one queue of 800 empty task files (8 x tasks_per_rank=100) in todo/s0 (shards=1). Rank 0 alone creates the queue in setup and checks it in verify."
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "subtitle": {
+  "t": "Every rank tries to rename every task of one shared queue into claimed/. The first rename of a task wins, and the others find it gone. Panels play in order, and the blue bar says what is happening now. All values are defaults.",
+  "c": [
+   "facts:one_liner",
+   "facts:measures.details[4]"
+  ]
+ },
+ "mount": {
+  "t": "shared, every node: NFS, Lustre, other",
+  "c": [
+   "facts:runs_on.requirements[2]"
+  ]
+ },
+ "staticCaption": "All four panels at once (motion reduced). Read them in order: 1 setup, 2 prepare, 3 timed claims, 4 verify.",
+ "md": {
+  "t": "The figure is a storyboard of one coord.claim run at its defaults, drawn for 8 ranks on 2 nodes, 4 ranks per node. Each numbered panel is one phase. On the left are the callers it follows, rank 0 on node 0 (blue) and rank 4 on node 1 (purple), each one PRISM process making system calls. On the right is the shared mount under test, which every node sees (NFS, Lustre, or another non-local type), with the run's directory: todo/s0 holds the queue of 800 empty task files t0000000 to t0000799, and claimed/s0 receives each won task as t<i>.r<rank>. Panel 1 is setup (untimed): every rank first runs statvfs on the target, then creates, writes, reads back, and unlinks its own 4 KiB O_DIRECT probe file next to the run's directory. Then rank 0 alone creates both directories and the 800 files, and every rank shuffles the 800 names into its own order in memory. Panel 2 is prepare (untimed): with the as-is cache policy nothing is dropped, and each node's lowest rank stats every file and measures residency. Panel 3 is the timed phase claim: each rank tries to rename every task once. A rename that returns is a win and one op, timed alone. In this example rank 4 renames t0000375 first, so rank 0's later rename of it fails with ENOENT: a lost race, counted in errno_counts but not in ops or latency. Each rank's window ends at its last win, and its later tries, which all lose, count in no number. Panel 4 is verify (untimed): rank 0 lists both directories, todo/s0 now empty because the queue drained, and checks in memory, with no storage call, that each task has exactly one owner. The last panel says what the numbers mean.",
+  "c": [
+   "facts:phases[0].span",
+   "facts:phases[1].span",
+   "facts:phases[2].span",
+   "facts:phases[3].span",
+   "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9",
+   "computed:lockstep replay of the 8 shuffled passes (each rank one try per round, ranks in order) gives rank 4 t0000375 at try 9 before rank 0 reaches it at try 11; real ranks run on their own clocks, so the winner of any one task is chance",
+   "facts:runs_on.requirements[2]"
+  ]
+ },
+ "footer": {
+  "t": "Drawn at defaults: tasks_per_rank=100, shards=1, duration_s=null (the queue sets the work). Each rank's order is what random.Random(rank).shuffle gives for 800 tasks. Which rank wins a task is chance, and the race drawn is one possible order.",
+  "c": [
+   "facts:measures.details[4]",
+   "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9",
+   "computed:lockstep replay of the 8 shuffled passes (each rank one try per round, ranks in order) gives rank 4 t0000375 at try 9 before rank 0 reaches it at try 11; real ranks run on their own clocks, so the winner of any one task is chance"
+  ]
+ },
+ "beats": [
+  {
+   "id": "s0",
+   "t0": 0,
+   "t1": 3,
+   "caption": {
+    "t": "1 Setup, untimed. Every rank, ranks 1 to 7 too, runs statvfs, then writes, reads back, and unlinks its own 4 KiB O_DIRECT probe file.",
+    "c": [
+     "facts:phases[0].span"
+    ]
+   }
+  },
+  {
+   "id": "s1",
+   "t0": 3,
+   "t1": 6,
+   "caption": {
+    "t": "1 Setup, untimed. Then rank 0 alone makes todo/s0 and claimed/s0 and creates 800 empty task files, 8 ranks x tasks_per_rank=100.",
+    "c": [
+     "facts:phases[0].span"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "t0": 6,
+   "t1": 8,
+   "caption": {
+    "t": "1 Setup, untimed. Every rank sorts the 800 task names and shuffles them with random.Random(rank), in memory: its pass.",
+    "c": [
+     "facts:measures.details[2]"
+    ]
+   }
+  },
+  {
+   "id": "p1",
+   "t0": 8,
+   "t1": 11,
+   "caption": {
+    "t": "2 Prepare, untimed. as-is: nothing is dropped. Each node's lowest rank stats the 800 files, 0 bytes each, so residency is 0.0. Barrier, t0.",
+    "c": [
+     "facts:phases[1].span"
+    ]
+   }
+  },
+  {
+   "id": "c1",
+   "t0": 11,
+   "t1": 14,
+   "caption": {
+    "t": "3 claim, timed. Try 1: rank 0 renames t0000054 to t0000054.r0, rank 4 renames t0000005 to t0000005.r4. Both return: 2 ops.",
+    "c": [
+     "facts:measures.details[0]",
+     "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    ]
+   }
+  },
+  {
+   "id": "c2",
+   "t0": 14,
+   "t1": 17,
+   "caption": {
+    "t": "3 claim, timed. In this example rank 4 reaches t0000375 first, at its try 9, and wins it.",
+    "c": [
+     "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9",
+     "computed:lockstep replay of the 8 shuffled passes (each rank one try per round, ranks in order) gives rank 4 t0000375 at try 9 before rank 0 reaches it at try 11; real ranks run on their own clocks, so the winner of any one task is chance"
+    ]
+   }
+  },
+  {
+   "id": "c3",
+   "t0": 17,
+   "t1": 20,
+   "caption": {
+    "t": "3 claim, timed. Rank 0 tries t0000375 at its try 11: ENOENT, the name is gone. A lost race, not an op.",
+    "c": [
+     "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9",
+     "facts:metrics[3]"
+    ]
+   }
+  },
+  {
+   "id": "c4",
+   "t0": 20,
+   "t1": 23,
+   "caption": {
+    "t": "3 claim, timed. Each rank tries all 800 tasks once. Its window ends where its last win ended: t1.",
+    "c": [
+     "facts:measures.details[3]"
+    ]
+   }
+  },
+  {
+   "id": "c5",
+   "t0": 23,
+   "t1": 25,
+   "caption": {
+    "t": "3 claim. Tries after the last win all fail with ENOENT. They still run, to try 800, but count in no number.",
+    "c": [
+     "facts:measures.details[3]"
+    ]
+   }
+  },
+  {
+   "id": "v1",
+   "t0": 25,
+   "t1": 28.5,
+   "caption": {
+    "t": "4 Verify, untimed. Rank 0 lists both s0/ directories, then checks in memory that each of the 800 tasks has one owner who knows it won.",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   }
+  },
+  {
+   "id": "m",
+   "t0": 28.5,
+   "t1": 32,
+   "caption": {
+    "t": "5 What the numbers mean: claims per second to the last win, and the latency of one winning rename.",
+    "c": [
+     "facts:metrics[1].formula",
+     "facts:metrics[2].read"
+    ]
+   }
+  }
+ ],
+ "panels": [
+  {
+   "num": 1,
+   "phase": 0,
+   "timed": false,
+   "beats": [
+    "s0",
+    "s1",
+    "s2"
+   ],
+   "title": {
+    "t": "Setup",
+    "c": [
+     "facts:phases[0].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "todo",
+      "text": "todo/  the queue"
+     },
+     {
+      "id": "s0",
+      "indent": 1,
+      "text": "s0/  shards=1"
+     },
+     {
+      "id": "t54",
+      "indent": 2,
+      "text": {
+       "t": "t0000054",
+       "c": [
+        "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+       ]
+      }
+     },
+     {
+      "id": "t5",
+      "indent": 2,
+      "text": {
+       "t": "t0000005",
+       "c": [
+        "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+       ]
+      }
+     },
+     {
+      "id": "t375",
+      "indent": 2,
+      "text": {
+       "t": "t0000375",
+       "c": [
+        "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+       ]
+      }
+     },
+     {
+      "id": "tall",
+      "indent": 2,
+      "text": {
+       "t": "… 800 files",
+       "c": [
+        "facts:measures.details[4]"
+       ]
+      }
+     },
+     {
+      "id": "claimed",
+      "text": "claimed/  the wins",
+      "col": 1
+     },
+     {
+      "id": "cs0",
+      "indent": 1,
+      "col": 1,
+      "text": "s0/  empty"
+     },
+     {
+      "id": "probe",
+      "indent": 0,
+      "col": 1,
+      "text": "../.prism-direct-*"
+     },
+     {
+      "id": "probe2",
+      "indent": 1,
+      "col": 1,
+      "dim": true,
+      "text": "1 per rank, gone"
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lines": [
+      "probes, then creates the queue alone"
+     ],
+     "lanes": [
+      {
+       "op": "create probe, write 4 KiB",
+       "sub": "after a statvfs, with O_DIRECT",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s0",
+         "rows": [
+          "probe",
+          "probe2"
+         ],
+         "from": 0,
+         "to": 0.6
+        }
+       ]
+      },
+      {
+       "op": "read 4 KiB back, unlink",
+       "sub": "O_DIRECT read, then unlink",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "s0",
+         "rows": [
+          "probe",
+          "probe2"
+         ],
+         "from": 0.6,
+         "to": 1
+        }
+       ]
+      },
+      {
+       "op": "mkdir todo/s0, claimed/s0",
+       "sub": "os.makedirs, two per shard (shards=1)",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "rows": [
+          "todo",
+          "s0",
+          "claimed",
+          "cs0"
+         ],
+         "from": 0,
+         "to": 0.25
+        }
+       ]
+      },
+      {
+       "op": "open(O_WRONLY|O_CREAT|O_EXCL), close",
+       "sub": "x 800, one at a time, 0 bytes each",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "rows": [
+          "tall",
+          "t54",
+          "t5",
+          "t375"
+         ],
+         "from": 0.25,
+         "to": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lines": [
+      "its own probe, no queue file"
+     ],
+     "lanes": [
+      {
+       "op": "create probe, write 4 KiB",
+       "sub": "after a statvfs, with O_DIRECT",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s0",
+         "rows": [
+          "probe",
+          "probe2"
+         ],
+         "from": 0,
+         "to": 0.6
+        }
+       ]
+      },
+      {
+       "op": "read 4 KiB back, unlink",
+       "sub": "O_DIRECT read, then unlink",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "s0",
+         "rows": [
+          "probe",
+          "probe2"
+         ],
+         "from": 0.6,
+         "to": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "After its probe, a local mount on 2 nodes fails with context_conflict (exit 2). Every rank, rank 0 too, then builds its pass of 800 tasks in its own order, in memory."
+  },
+  {
+   "num": 2,
+   "phase": 1,
+   "timed": false,
+   "beats": [
+    "p1"
+   ],
+   "title": {
+    "t": "Prepare, cache as-is",
+    "c": [
+     "facts:phases[1].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[1].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[1].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "todo",
+      "text": "todo/  the queue"
+     },
+     {
+      "id": "s0",
+      "indent": 1,
+      "text": "s0/  shards=1"
+     },
+     {
+      "id": "t54",
+      "indent": 2,
+      "text": {
+       "t": "t0000054",
+       "c": [
+        "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+       ]
+      }
+     },
+     {
+      "id": "t5",
+      "indent": 2,
+      "text": {
+       "t": "t0000005",
+       "c": [
+        "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+       ]
+      }
+     },
+     {
+      "id": "t375",
+      "indent": 2,
+      "text": {
+       "t": "t0000375",
+       "c": [
+        "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+       ]
+      }
+     },
+     {
+      "id": "tall",
+      "indent": 2,
+      "text": {
+       "t": "… 800 files",
+       "c": [
+        "facts:measures.details[4]"
+       ]
+      }
+     },
+     {
+      "id": "claimed",
+      "text": "claimed/  the wins",
+      "col": 1
+     },
+     {
+      "id": "cs0",
+      "indent": 1,
+      "col": 1,
+      "text": "s0/  empty"
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lines": [
+      "lowest rank of node 0"
+     ],
+     "lanes": [
+      {
+       "op": "walk, stat x 800",
+       "sub": "every file under the run's directory",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "rows": [
+          "s0",
+          "cs0",
+          "tall"
+         ],
+         "from": 0,
+         "to": 0.6
+        }
+       ]
+      },
+      {
+       "op": {
+        "t": "residency: stat x 800 twice",
+        "c": [
+         "facts:phases[1].span"
+        ]
+       },
+       "sub": {
+        "t": "0-byte files map no page: 0.0",
+        "c": [
+         "facts:phases[1].span"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "rows": [
+          "tall"
+         ],
+         "from": 0.6,
+         "to": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lines": [
+      "lowest rank of node 1"
+     ],
+     "lanes": [
+      {
+       "op": "walk, stat x 800",
+       "sub": "the same files, from node 1",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "rows": [
+          "s0",
+          "cs0",
+          "tall"
+         ],
+         "from": 0,
+         "to": 0.6
+        }
+       ]
+      },
+      {
+       "op": {
+        "t": "residency: stat x 800 twice",
+        "c": [
+         "facts:phases[1].span"
+        ]
+       },
+       "sub": {
+        "t": "node 1's own reading, 0.0",
+        "c": [
+         "facts:phases[1].span"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "rows": [
+          "tall"
+         ],
+         "from": 0.6,
+         "to": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "Then a barrier, the counter reads, and an agreement that no rank failed, the last collective before each rank reads its own clock as t0. The stats leave every task name looked up on each node just before the timed renames.",
+    "c": [
+     "facts:phases[1].outside"
+    ]
+   }
+  },
+  {
+   "num": 3,
+   "phase": 2,
+   "timed": true,
+   "beats": [
+    "c1",
+    "c2",
+    "c3",
+    "c4",
+    "c5"
+   ],
+   "title": {
+    "t": "Timed claims: phase claim",
+    "c": [
+     "facts:phases[2].name"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: every try is a span, only wins are ops",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "each lane: one rename's span",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "todo",
+      "text": "todo/  dim: renamed"
+     },
+     {
+      "id": "s0",
+      "indent": 1,
+      "text": "s0/  drained"
+     },
+     {
+      "id": "t54",
+      "indent": 2,
+      "text": {
+       "t": "t0000054  gone",
+       "c": [
+        "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+       ]
+      },
+      "dim": true
+     },
+     {
+      "id": "t5",
+      "indent": 2,
+      "text": {
+       "t": "t0000005  gone",
+       "c": [
+        "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+       ]
+      },
+      "dim": true
+     },
+     {
+      "id": "t375",
+      "indent": 2,
+      "text": {
+       "t": "t0000375  gone",
+       "c": [
+        "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+       ]
+      },
+      "dim": true
+     },
+     {
+      "id": "tall",
+      "indent": 2,
+      "text": {
+       "t": "… 800, all gone",
+       "c": [
+        "facts:measures.details[4]"
+       ]
+      },
+      "dim": true
+     },
+     {
+      "id": "claimed",
+      "text": "claimed/  the wins",
+      "col": 1
+     },
+     {
+      "id": "cs0",
+      "indent": 1,
+      "text": "s0/",
+      "col": 1
+     },
+     {
+      "id": "c54",
+      "indent": 2,
+      "text": "t0000054.r0",
+      "col": 1
+     },
+     {
+      "id": "c5",
+      "indent": 2,
+      "text": "t0000005.r4",
+      "col": 1
+     },
+     {
+      "id": "c375",
+      "indent": 2,
+      "text": {
+       "t": "t0000375.r4",
+       "c": [
+        "computed:lockstep replay of the 8 shuffled passes (each rank one try per round, ranks in order) gives rank 4 t0000375 at try 9 before rank 0 reaches it at try 11; real ranks run on their own clocks, so the winner of any one task is chance"
+       ]
+      },
+      "col": 1
+     },
+     {
+      "id": "call",
+      "indent": 2,
+      "text": {
+       "t": "… one per win",
+       "c": [
+        "facts:metrics[0]"
+       ]
+      },
+      "col": 1
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lines": [
+      {
+       "t": "tries 1 to 800 in its own order",
+       "c": [
+        "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+       ]
+      }
+     ],
+     "lanes": [
+      {
+       "op": {
+        "t": "rename(todo/s0/t0000054,",
+        "c": [
+         "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+        ]
+       },
+       "sub": "claimed/s0/t0000054.r0): returns, 1 op",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "c1",
+         "rows": [
+          "t54",
+          "c54"
+         ]
+        },
+        {
+         "beat": "c4",
+         "rows": [
+          "tall",
+          "call"
+         ]
+        }
+       ],
+       "badge": "1"
+      },
+      {
+       "op": {
+        "t": "rename(todo/s0/t0000375, ...)",
+        "c": [
+         "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+        ]
+       },
+       "sub": {
+        "t": "try 11: ENOENT, a lost race",
+        "c": [
+         "computed:lockstep replay of the 8 shuffled passes (each rank one try per round, ranks in order) gives rank 4 t0000375 at try 9 before rank 0 reaches it at try 11; real ranks run on their own clocks, so the winner of any one task is chance"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "c3",
+         "rows": [
+          "t375"
+         ]
+        }
+       ],
+       "badge": "11"
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lines": [
+      {
+       "t": "tries 1 to 800 in its own order",
+       "c": [
+        "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+       ]
+      }
+     ],
+     "lanes": [
+      {
+       "op": {
+        "t": "rename t0000005 -> t0000005.r4",
+        "c": [
+         "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+        ]
+       },
+       "sub": "try 1: returns, 1 op",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "c1",
+         "rows": [
+          "t5",
+          "c5"
+         ]
+        },
+        {
+         "beat": "c4",
+         "rows": [
+          "tall",
+          "call"
+         ]
+        }
+       ],
+       "badge": "1"
+      },
+      {
+       "op": {
+        "t": "rename t0000375 -> t0000375.r4",
+        "c": [
+         "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+        ]
+       },
+       "sub": {
+        "t": "try 9: returns first, wins",
+        "c": [
+         "computed:lockstep replay of the 8 shuffled passes (each rank one try per round, ranks in order) gives rank 4 t0000375 at try 9 before rank 0 reaches it at try 11; real ranks run on their own clocks, so the winner of any one task is chance"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "c2",
+         "rows": [
+          "t375",
+          "c375"
+         ]
+        }
+       ],
+       "badge": "9"
+      }
+     ]
+    }
+   ],
+   "strip": {
+    "leadW": 70,
+    "rows": [
+     {
+      "color": 0,
+      "lead": {
+       "t": "rank 0:",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "054",
+        "mono": true,
+        "w": 44,
+        "c": [
+         "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+        ],
+        "beats": [
+         "c1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "608",
+        "mono": true,
+        "w": 58,
+        "c": [
+         "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "… 375 lost …",
+        "c": [
+         "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9",
+         "computed:lockstep replay of the 8 shuffled passes (each rank one try per round, ranks in order) gives rank 4 t0000375 at try 9 before rank 0 reaches it at try 11; real ranks run on their own clocks, so the winner of any one task is chance"
+        ],
+        "beats": [
+         "c3"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "win",
+        "mono": true,
+        "w": 50,
+        "beats": [
+         "c4"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t1: last win",
+        "c": [
+         "facts:measures.details[3]"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "losses, no number",
+        "c": [
+         "facts:measures.details[3]"
+        ],
+        "beats": [
+         "c5"
+        ]
+       }
+      ]
+     },
+     {
+      "color": 1,
+      "lead": {
+       "t": "rank 4:",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "005",
+        "mono": true,
+        "w": 62,
+        "c": [
+         "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+        ],
+        "beats": [
+         "c1"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "…",
+        "c": [
+         "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9",
+         "computed:the same lockstep replay gives rank 4 wins at tries 1 to 6, 8, and 9 (t0000005, t0000479, t0000230, t0000289, t0000567, t0000379, t0000614, t0000375) and a loss at try 7 (t0000180)"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "375",
+        "mono": true,
+        "w": 40,
+        "c": [
+         "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9",
+         "computed:lockstep replay of the 8 shuffled passes (each rank one try per round, ranks in order) gives rank 4 t0000375 at try 9 before rank 0 reaches it at try 11; real ranks run on their own clocks, so the winner of any one task is chance"
+        ],
+        "beats": [
+         "c2"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "…"
+       },
+       {
+        "kind": "span",
+        "t": "win",
+        "mono": true,
+        "w": 72,
+        "beats": [
+         "c4"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "win",
+        "mono": true,
+        "w": 46
+       },
+       {
+        "kind": "edge",
+        "t": "t1: its own",
+        "c": [
+         "facts:metrics[6]"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "note": {
+    "t": "Each green box is one winning rename, timed alone, labeled with its task number. Widths differ: ranks never wait for each other per try, so each ends at its own last win. A lost rename before the rank's last win counts in errno_counts, but is in no latency.",
+    "c": [
+     "facts:phases[2].span",
+     "facts:phases[2].outside",
+     "facts:metrics[3]"
+    ]
+   }
+  },
+  {
+   "num": 4,
+   "phase": 3,
+   "timed": false,
+   "beats": [
+    "v1"
+   ],
+   "title": {
+    "t": "Verify",
+    "c": [
+     "facts:phases[3].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: checks, not in rate",
+    "c": [
+     "facts:phases[3].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[3].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "todo",
+      "text": "todo/  the queue"
+     },
+     {
+      "id": "s0",
+      "indent": 1,
+      "text": "s0/  shards=1"
+     },
+     {
+      "id": "tempty",
+      "indent": 2,
+      "dim": true,
+      "text": "empty: drained"
+     },
+     {
+      "id": "claimed",
+      "text": "claimed/  the wins",
+      "col": 1
+     },
+     {
+      "id": "cs0",
+      "indent": 1,
+      "text": "s0/",
+      "col": 1
+     },
+     {
+      "id": "c54",
+      "indent": 2,
+      "text": "t0000054.r0",
+      "col": 1
+     },
+     {
+      "id": "c5",
+      "indent": 2,
+      "text": "t0000005.r4",
+      "col": 1
+     },
+     {
+      "id": "c375",
+      "indent": 2,
+      "text": {
+       "t": "t0000375.r4",
+       "c": [
+        "computed:lockstep replay of the 8 shuffled passes (each rank one try per round, ranks in order) gives rank 4 t0000375 at try 9 before rank 0 reaches it at try 11; real ranks run on their own clocks, so the winner of any one task is chance"
+       ]
+      },
+      "col": 1
+     },
+     {
+      "id": "call",
+      "indent": 2,
+      "text": {
+       "t": "… 800 claims",
+       "c": [
+        "facts:measures.details[4]"
+       ]
+      },
+      "col": 1
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lines": [
+      "gathers wins, checks in memory"
+     ],
+     "lanes": [
+      {
+       "op": "scandir(todo/s0)",
+       "sub": "names left: none when drained",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "rows": [
+          "s0",
+          "tempty"
+         ],
+         "from": 0,
+         "to": 0.5
+        }
+       ]
+      },
+      {
+       "op": "scandir(claimed/s0)",
+       "sub": "names claimed: 800 here",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "rows": [
+          "cs0",
+          "c54",
+          "c5",
+          "c375",
+          "call"
+         ],
+         "from": 0.5,
+         "to": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "check_claim makes no storage call. A task claimed twice, in both directories or in neither, or whose winners differ from the rank in its claimed name is one violation of rename_exclusive. A name like .nfs000123 in claimed/ fails the run with scenario_error. Teardown: a barrier, then rank 0 removes todo/ and claimed/.",
+    "c": [
+     "facts:measures.details[5]",
+     "facts:phases[4].span"
+    ]
+   }
+  },
+  {
+   "num": 5,
+   "kind": "meaning",
+   "beats": [
+    "m"
+   ],
+   "title": "What the reported numbers mean",
+   "rows": [
+    {
+     "lead": {
+      "t": "ops_per_s",
+      "c": [
+       "facts:metrics[1].name"
+      ]
+     },
+     "text": {
+      "t": "claims (all 800 here) over the longest rank window, t0 to that rank's last win. It can fall as ranks are added, since losers' renames load the storage too.",
+      "c": [
+       "facts:metrics[1].formula",
+       "facts:metrics[1].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "latency p50 / p99",
+      "c": [
+       "facts:metrics[2].name"
+      ]
+     },
+     "text": {
+      "t": "nearest-rank percentiles of the winning renames (green boxes) of all ranks. p99 is the dashboard headline.",
+      "c": [
+       "facts:metrics[2].formula",
+       "facts:metrics[2].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "errno_counts ENOENT",
+      "c": [
+       "facts:metrics[3].name"
+      ]
+     },
+     "text": {
+      "t": "losses before each rank's own last win: a lower bound on the races lost while the queue held tasks.",
+      "c": [
+       "facts:metrics[3].formula",
+       "facts:metrics[3].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "rename_exclusive",
+      "c": [
+       "facts:metrics[8].name"
+      ]
+     },
+     "text": {
+      "t": "checked = tasks that left todo/, were won, or have a claimed file, violations = broken tasks. Promised only on a local mount. On NFS, Lustre, or any other mount a violation is recorded and the run exits 0.",
+      "c": [
+       "facts:metrics[8].formula",
+       "facts:metrics[8].read"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1192 @@
+{
+ "name": "coord.claim",
+ "style": "story",
+ "inputs_sha256": "92550d5eb597e2d1a681ee0bcadcd13905f2f869a7e32dcbf5cfb874c81f90a4",
+ "loop_s": 32,
+ "checkpoints": [
+  1.5,
+  4.5,
+  7,
+  9.5,
+  12.5,
+  15.5,
+  18.5,
+  21.5,
+  24,
+  26.8,
+  30.3
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 3,
+   "beat": "s0"
+  },
+  {
+   "t0": 3,
+   "t1": 6,
+   "beat": "s1"
+  },
+  {
+   "t0": 6,
+   "t1": 8,
+   "beat": "s2"
+  },
+  {
+   "t0": 8,
+   "t1": 11,
+   "beat": "p1"
+  },
+  {
+   "t0": 11,
+   "t1": 14,
+   "beat": "c1"
+  },
+  {
+   "t0": 14,
+   "t1": 17,
+   "beat": "c2"
+  },
+  {
+   "t0": 17,
+   "t1": 20,
+   "beat": "c3"
+  },
+  {
+   "t0": 20,
+   "t1": 23,
+   "beat": "c4"
+  },
+  {
+   "t0": 23,
+   "t1": 25,
+   "beat": "c5"
+  },
+  {
+   "t0": 25,
+   "t1": 28.5,
+   "beat": "v1"
+  },
+  {
+   "t0": 28.5,
+   "t1": 32,
+   "beat": "m"
+  }
+ ],
+ "labels": [
+  {
+   "text": "coord.claim: what one run does, panel by panel",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Every rank tries to rename every task of one shared queue into claimed/. The first rename of a task wins, and the others find it gone. Panels play in order, and the blue bar says what is happening now. All values are defaults.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 try the same 800 tasks, each in its own shuffled order, at the same time.",
+   "where": "who strip"
+  },
+  {
+   "text": "Every caller is a CPU process: the rank calls os.rename itself. coord.claim requires nothing and starts no threads, child processes, or GPU work.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "In this example all 8 ranks share one queue of 800 empty task files (8 x tasks_per_rank=100) in todo/s0 (shards=1). Rank 0 alone creates the queue in setup and checks it in verify.",
+   "where": "who strip"
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "caller box",
+   "where": "legend"
+  },
+  {
+   "text": "storage under test (--target)",
+   "where": "legend"
+  },
+  {
+   "text": "call or write",
+   "where": "legend"
+  },
+  {
+   "text": "read: data back",
+   "where": "legend"
+  },
+  {
+   "text": "timed span",
+   "where": "legend"
+  },
+  {
+   "text": "untimed",
+   "where": "legend"
+  },
+  {
+   "text": "1 Setup, untimed. Every rank, ranks 1 to 7 too, runs statvfs, then writes, reads back, and unlinks its own 4 KiB O_DIRECT probe file.",
+   "where": "caption s0",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "1 Setup, untimed. Then rank 0 alone makes todo/s0 and claimed/s0 and creates 800 empty task files, 8 ranks x tasks_per_rank=100.",
+   "where": "caption s1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "1 Setup, untimed. Every rank sorts the 800 task names and shuffles them with random.Random(rank), in memory: its pass.",
+   "where": "caption s2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "2 Prepare, untimed. as-is: nothing is dropped. Each node's lowest rank stats the 800 files, 0 bytes each, so residency is 0.0. Barrier, t0.",
+   "where": "caption p1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "3 claim, timed. Try 1: rank 0 renames t0000054 to t0000054.r0, rank 4 renames t0000005 to t0000005.r4. Both return: 2 ops.",
+   "where": "caption c1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    }
+   ]
+  },
+  {
+   "text": "3 claim, timed. In this example rank 4 reaches t0000375 first, at its try 9, and wins it.",
+   "where": "caption c2",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    },
+    {
+     "src": "computed:lockstep replay of the 8 shuffled passes (each rank one try per round, ranks in order) gives rank 4 t0000375 at try 9 before rank 0 reaches it at try 11; real ranks run on their own clocks, so the winner of any one task is chance"
+    }
+   ]
+  },
+  {
+   "text": "3 claim, timed. Rank 0 tries t0000375 at its try 11: ENOENT, the name is gone. A lost race, not an op.",
+   "where": "caption c3",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    },
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "3 claim, timed. Each rank tries all 800 tasks once. Its window ends where its last win ended: t1.",
+   "where": "caption c4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "3 claim. Tries after the last win all fail with ENOENT. They still run, to try 800, but count in no number.",
+   "where": "caption c5",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "4 Verify, untimed. Rank 0 lists both s0/ directories, then checks in memory that each of the 800 tasks has one owner who knows it won.",
+   "where": "caption v1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "5 What the numbers mean: claims per second to the last win, and the latency of one winning rename.",
+   "where": "caption m",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "explain.json:metrics[2].read"
+    }
+   ]
+  },
+  {
+   "text": "All four panels at once (motion reduced). Read them in order: 1 setup, 2 prepare, 3 timed claims, 4 verify.",
+   "where": "caption (reduced motion)"
+  },
+  {
+   "text": "shared, every node: NFS, Lustre, other",
+   "where": "panel 1 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[2]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 1 root"
+  },
+  {
+   "text": "todo/  the queue",
+   "where": "panel 1 row todo"
+  },
+  {
+   "text": "s0/  shards=1",
+   "where": "panel 1 row s0"
+  },
+  {
+   "text": "t0000054",
+   "where": "panel 1 row t54",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    }
+   ]
+  },
+  {
+   "text": "t0000005",
+   "where": "panel 1 row t5",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    }
+   ]
+  },
+  {
+   "text": "t0000375",
+   "where": "panel 1 row t375",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    }
+   ]
+  },
+  {
+   "text": "… 800 files",
+   "where": "panel 1 row tall",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "claimed/  the wins",
+   "where": "panel 1 row claimed"
+  },
+  {
+   "text": "s0/  empty",
+   "where": "panel 1 row cs0"
+  },
+  {
+   "text": "../.prism-direct-*",
+   "where": "panel 1 row probe"
+  },
+  {
+   "text": "1 per rank, gone",
+   "where": "panel 1 row probe2"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 1 caller 0"
+  },
+  {
+   "text": "probes, then creates the queue alone",
+   "where": "panel 1 caller 0 line 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 1 caller 1"
+  },
+  {
+   "text": "its own probe, no queue file",
+   "where": "panel 1 caller 1 line 0"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 1 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "create probe, write 4 KiB",
+   "where": "panel 1 lane 0 syscalls"
+  },
+  {
+   "text": "after a statvfs, with O_DIRECT",
+   "where": "panel 1 lane 0 target"
+  },
+  {
+   "text": "read 4 KiB back, unlink",
+   "where": "panel 1 lane 1 syscalls"
+  },
+  {
+   "text": "O_DIRECT read, then unlink",
+   "where": "panel 1 lane 1 target"
+  },
+  {
+   "text": "mkdir todo/s0, claimed/s0",
+   "where": "panel 1 lane 2 syscalls"
+  },
+  {
+   "text": "os.makedirs, two per shard (shards=1)",
+   "where": "panel 1 lane 2 target"
+  },
+  {
+   "text": "open(O_WRONLY|O_CREAT|O_EXCL), close",
+   "where": "panel 1 lane 3 syscalls"
+  },
+  {
+   "text": "x 800, one at a time, 0 bytes each",
+   "where": "panel 1 lane 3 target"
+  },
+  {
+   "text": "create probe, write 4 KiB",
+   "where": "panel 1 lane 4 syscalls"
+  },
+  {
+   "text": "after a statvfs, with O_DIRECT",
+   "where": "panel 1 lane 4 target"
+  },
+  {
+   "text": "read 4 KiB back, unlink",
+   "where": "panel 1 lane 5 syscalls"
+  },
+  {
+   "text": "O_DIRECT read, then unlink",
+   "where": "panel 1 lane 5 target"
+  },
+  {
+   "text": "After its probe, a local mount on 2 nodes fails with context_conflict (exit 2). Every rank, rank 0 too, then builds its pass of 800 tasks in its own order, in memory.",
+   "where": "panel 1 note"
+  },
+  {
+   "text": "Setup",
+   "where": "panel 1 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 1 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "shared, every node: NFS, Lustre, other",
+   "where": "panel 2 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[2]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 2 root"
+  },
+  {
+   "text": "todo/  the queue",
+   "where": "panel 2 row todo"
+  },
+  {
+   "text": "s0/  shards=1",
+   "where": "panel 2 row s0"
+  },
+  {
+   "text": "t0000054",
+   "where": "panel 2 row t54",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    }
+   ]
+  },
+  {
+   "text": "t0000005",
+   "where": "panel 2 row t5",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    }
+   ]
+  },
+  {
+   "text": "t0000375",
+   "where": "panel 2 row t375",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    }
+   ]
+  },
+  {
+   "text": "… 800 files",
+   "where": "panel 2 row tall",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "claimed/  the wins",
+   "where": "panel 2 row claimed"
+  },
+  {
+   "text": "s0/  empty",
+   "where": "panel 2 row cs0"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 2 caller 0"
+  },
+  {
+   "text": "lowest rank of node 0",
+   "where": "panel 2 caller 0 line 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 2 caller 1"
+  },
+  {
+   "text": "lowest rank of node 1",
+   "where": "panel 2 caller 1 line 0"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 2 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    }
+   ]
+  },
+  {
+   "text": "walk, stat x 800",
+   "where": "panel 2 lane 0 syscalls"
+  },
+  {
+   "text": "every file under the run's directory",
+   "where": "panel 2 lane 0 target"
+  },
+  {
+   "text": "residency: stat x 800 twice",
+   "where": "panel 2 lane 1 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "0-byte files map no page: 0.0",
+   "where": "panel 2 lane 1 target",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "walk, stat x 800",
+   "where": "panel 2 lane 2 syscalls"
+  },
+  {
+   "text": "the same files, from node 1",
+   "where": "panel 2 lane 2 target"
+  },
+  {
+   "text": "residency: stat x 800 twice",
+   "where": "panel 2 lane 3 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "node 1's own reading, 0.0",
+   "where": "panel 2 lane 3 target",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Then a barrier, the counter reads, and an agreement that no rank failed, the last collective before each rank reads its own clock as t0. The stats leave every task name looked up on each node just before the timed renames.",
+   "where": "panel 2 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "Prepare, cache as-is",
+   "where": "panel 2 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 2 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    }
+   ]
+  },
+  {
+   "text": "shared, every node: NFS, Lustre, other",
+   "where": "panel 3 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[2]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 3 root"
+  },
+  {
+   "text": "todo/  dim: renamed",
+   "where": "panel 3 row todo"
+  },
+  {
+   "text": "s0/  drained",
+   "where": "panel 3 row s0"
+  },
+  {
+   "text": "t0000054  gone",
+   "where": "panel 3 row t54",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    }
+   ]
+  },
+  {
+   "text": "t0000005  gone",
+   "where": "panel 3 row t5",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    }
+   ]
+  },
+  {
+   "text": "t0000375  gone",
+   "where": "panel 3 row t375",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    }
+   ]
+  },
+  {
+   "text": "… 800, all gone",
+   "where": "panel 3 row tall",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "claimed/  the wins",
+   "where": "panel 3 row claimed"
+  },
+  {
+   "text": "s0/",
+   "where": "panel 3 row cs0"
+  },
+  {
+   "text": "t0000054.r0",
+   "where": "panel 3 row c54"
+  },
+  {
+   "text": "t0000005.r4",
+   "where": "panel 3 row c5"
+  },
+  {
+   "text": "t0000375.r4",
+   "where": "panel 3 row c375",
+   "sources": [
+    {
+     "src": "computed:lockstep replay of the 8 shuffled passes (each rank one try per round, ranks in order) gives rank 4 t0000375 at try 9 before rank 0 reaches it at try 11; real ranks run on their own clocks, so the winner of any one task is chance"
+    }
+   ]
+  },
+  {
+   "text": "… one per win",
+   "where": "panel 3 row call",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 3 caller 0"
+  },
+  {
+   "text": "tries 1 to 800 in its own order",
+   "where": "panel 3 caller 0 line 0",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    }
+   ]
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 3 caller 1"
+  },
+  {
+   "text": "tries 1 to 800 in its own order",
+   "where": "panel 3 caller 1 line 0",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    }
+   ]
+  },
+  {
+   "text": "each lane: one rename's span",
+   "where": "panel 3 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "rename(todo/s0/t0000054,",
+   "where": "panel 3 lane 0 syscalls",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    }
+   ]
+  },
+  {
+   "text": "claimed/s0/t0000054.r0): returns, 1 op",
+   "where": "panel 3 lane 0 target"
+  },
+  {
+   "text": "rename(todo/s0/t0000375, ...)",
+   "where": "panel 3 lane 1 syscalls",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    }
+   ]
+  },
+  {
+   "text": "try 11: ENOENT, a lost race",
+   "where": "panel 3 lane 1 target",
+   "sources": [
+    {
+     "src": "computed:lockstep replay of the 8 shuffled passes (each rank one try per round, ranks in order) gives rank 4 t0000375 at try 9 before rank 0 reaches it at try 11; real ranks run on their own clocks, so the winner of any one task is chance"
+    }
+   ]
+  },
+  {
+   "text": "rename t0000005 -> t0000005.r4",
+   "where": "panel 3 lane 2 syscalls",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    }
+   ]
+  },
+  {
+   "text": "try 1: returns, 1 op",
+   "where": "panel 3 lane 2 target"
+  },
+  {
+   "text": "rename t0000375 -> t0000375.r4",
+   "where": "panel 3 lane 3 syscalls",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    }
+   ]
+  },
+  {
+   "text": "try 9: returns first, wins",
+   "where": "panel 3 lane 3 target",
+   "sources": [
+    {
+     "src": "computed:lockstep replay of the 8 shuffled passes (each rank one try per round, ranks in order) gives rank 4 t0000375 at try 9 before rank 0 reaches it at try 11; real ranks run on their own clocks, so the winner of any one task is chance"
+    }
+   ]
+  },
+  {
+   "text": "rank 0:",
+   "where": "panel 3 strip 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 0 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "054",
+   "where": "panel 3 strip 0 seg 1",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    }
+   ]
+  },
+  {
+   "text": "608",
+   "where": "panel 3 strip 0 seg 2",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    }
+   ]
+  },
+  {
+   "text": "… 375 lost …",
+   "where": "panel 3 strip 0 seg 3",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    },
+    {
+     "src": "computed:lockstep replay of the 8 shuffled passes (each rank one try per round, ranks in order) gives rank 4 t0000375 at try 9 before rank 0 reaches it at try 11; real ranks run on their own clocks, so the winner of any one task is chance"
+    }
+   ]
+  },
+  {
+   "text": "win",
+   "where": "panel 3 strip 0 seg 4"
+  },
+  {
+   "text": "t1: last win",
+   "where": "panel 3 strip 0 seg 5",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "losses, no number",
+   "where": "panel 3 strip 0 seg 6",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "rank 4:",
+   "where": "panel 3 strip 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 1 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "005",
+   "where": "panel 3 strip 1 seg 1",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    }
+   ]
+  },
+  {
+   "text": "…",
+   "where": "panel 3 strip 1 seg 2",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    },
+    {
+     "src": "computed:the same lockstep replay gives rank 4 wins at tries 1 to 6, 8, and 9 (t0000005, t0000479, t0000230, t0000289, t0000567, t0000379, t0000614, t0000375) and a loss at try 7 (t0000180)"
+    }
+   ]
+  },
+  {
+   "text": "375",
+   "where": "panel 3 strip 1 seg 3",
+   "sources": [
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    },
+    {
+     "src": "computed:lockstep replay of the 8 shuffled passes (each rank one try per round, ranks in order) gives rank 4 t0000375 at try 9 before rank 0 reaches it at try 11; real ranks run on their own clocks, so the winner of any one task is chance"
+    }
+   ]
+  },
+  {
+   "text": "…",
+   "where": "panel 3 strip 1 seg 4"
+  },
+  {
+   "text": "win",
+   "where": "panel 3 strip 1 seg 5"
+  },
+  {
+   "text": "win",
+   "where": "panel 3 strip 1 seg 6"
+  },
+  {
+   "text": "t1: its own",
+   "where": "panel 3 strip 1 seg 7",
+   "sources": [
+    {
+     "src": "explain.json:metrics[6]"
+    }
+   ]
+  },
+  {
+   "text": "Each green box is one winning rename, timed alone, labeled with its task number. Widths differ: ranks never wait for each other per try, so each ends at its own last win. A lost rename before the rank's last win counts in errno_counts, but is in no latency.",
+   "where": "panel 3 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    },
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "Timed claims: phase claim",
+   "where": "panel 3 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: every try is a span, only wins are ops",
+   "where": "panel 3 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "shared, every node: NFS, Lustre, other",
+   "where": "panel 4 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[2]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 4 root"
+  },
+  {
+   "text": "todo/  the queue",
+   "where": "panel 4 row todo"
+  },
+  {
+   "text": "s0/  shards=1",
+   "where": "panel 4 row s0"
+  },
+  {
+   "text": "empty: drained",
+   "where": "panel 4 row tempty"
+  },
+  {
+   "text": "claimed/  the wins",
+   "where": "panel 4 row claimed"
+  },
+  {
+   "text": "s0/",
+   "where": "panel 4 row cs0"
+  },
+  {
+   "text": "t0000054.r0",
+   "where": "panel 4 row c54"
+  },
+  {
+   "text": "t0000005.r4",
+   "where": "panel 4 row c5"
+  },
+  {
+   "text": "t0000375.r4",
+   "where": "panel 4 row c375",
+   "sources": [
+    {
+     "src": "computed:lockstep replay of the 8 shuffled passes (each rank one try per round, ranks in order) gives rank 4 t0000375 at try 9 before rank 0 reaches it at try 11; real ranks run on their own clocks, so the winner of any one task is chance"
+    }
+   ]
+  },
+  {
+   "text": "… 800 claims",
+   "where": "panel 4 row call",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 4 caller 0"
+  },
+  {
+   "text": "gathers wins, checks in memory",
+   "where": "panel 4 caller 0 line 0"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 4 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].timed"
+    }
+   ]
+  },
+  {
+   "text": "scandir(todo/s0)",
+   "where": "panel 4 lane 0 syscalls"
+  },
+  {
+   "text": "names left: none when drained",
+   "where": "panel 4 lane 0 target"
+  },
+  {
+   "text": "scandir(claimed/s0)",
+   "where": "panel 4 lane 1 syscalls"
+  },
+  {
+   "text": "names claimed: 800 here",
+   "where": "panel 4 lane 1 target"
+  },
+  {
+   "text": "check_claim makes no storage call. A task claimed twice, in both directories or in neither, or whose winners differ from the rank in its claimed name is one violation of rename_exclusive. A name like .nfs000123 in claimed/ fails the run with scenario_error. Teardown: a barrier, then rank 0 removes todo/ and claimed/.",
+   "where": "panel 4 note",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    },
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Verify",
+   "where": "panel 4 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: checks, not in rate",
+   "where": "panel 4 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].timed"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s",
+   "where": "meaning 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].name"
+    }
+   ]
+  },
+  {
+   "text": "claims (all 800 here) over the longest rank window, t0 to that rank's last win. It can fall as ranks are added, since losers' renames load the storage too.",
+   "where": "meaning 0 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].read"
+    }
+   ]
+  },
+  {
+   "text": "latency p50 / p99",
+   "where": "meaning 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].name"
+    }
+   ]
+  },
+  {
+   "text": "nearest-rank percentiles of the winning renames (green boxes) of all ranks. p99 is the dashboard headline.",
+   "where": "meaning 1 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].formula"
+    },
+    {
+     "src": "explain.json:metrics[2].read"
+    }
+   ]
+  },
+  {
+   "text": "errno_counts ENOENT",
+   "where": "meaning 2 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].name"
+    }
+   ]
+  },
+  {
+   "text": "losses before each rank's own last win: a lower bound on the races lost while the queue held tasks.",
+   "where": "meaning 2 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].formula"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "rename_exclusive",
+   "where": "meaning 3 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[8].name"
+    }
+   ]
+  },
+  {
+   "text": "checked = tasks that left todo/, were won, or have a claimed file, violations = broken tasks. Promised only on a local mount. On NFS, Lustre, or any other mount a violation is recorded and the run exits 0.",
+   "where": "meaning 3 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[8].formula"
+    },
+    {
+     "src": "explain.json:metrics[8].read"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "panel 5 title"
+  },
+  {
+   "text": "Drawn at defaults: tasks_per_rank=100, shards=1, duration_s=null (the queue sets the work). Each rank's order is what random.Random(rank).shuffle gives for 800 tasks. Which rank wins a task is chance, and the race drawn is one possible order.",
+   "where": "footer",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    },
+    {
+     "src": "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+    },
+    {
+     "src": "computed:lockstep replay of the 8 shuffled passes (each rank one try per round, ranks in order) gives rank 4 t0000375 at try 9 before rank 0 reaches it at try 11; real ranks run on their own clocks, so the winner of any one task is chance"
+    }
+   ]
+  }
+ ]
+}

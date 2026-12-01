@@ -1,0 +1,35 @@
+{
+  "scenarios": [
+    "data.read"
+  ],
+  "targets": [
+    "/mnt/datasets"
+  ],
+  "ranks": {
+    "min": 64,
+    "max": 64
+  },
+  "criteria": [
+    {
+      "metric": "throughput_steady_bps",
+      "op": ">="
+    }
+  ],
+  "params": {
+    "data.read": {
+      "file_size": {
+        "min": 1073741824,
+        "max": 1073741824
+      },
+      "files_per_rank": {
+        "min": 4,
+        "max": 4
+      },
+      "cache": {
+        "in": [
+          "cold"
+        ]
+      }
+    }
+  }
+}

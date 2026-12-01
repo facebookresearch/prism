@@ -1,0 +1,13 @@
+schema: prism.plan/v1
+name: summary-two-cells
+intent: Two matrix cells of one data.write job, three repeats each.
+targets:
+  scratch: /mnt/scratch
+jobs:
+  - name: w
+    scenario: data.write
+    target: scratch
+    ranks: 1
+    repeat: 3
+    matrix:
+      file_size: [4096, 1048576]

@@ -1,0 +1,1 @@
+smoke-test the local mount at /tmp/prism-smoke. At 1 and 4 ranks, 3 times each: create 10,000 empty files per rank, write 2 files of 32 MiB per rank with direct IO and fsync, and read them back cold. Pass when creates reach 1000 ops/s and writes and reads each reach 0.05 GB/s.

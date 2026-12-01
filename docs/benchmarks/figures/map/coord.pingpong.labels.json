@@ -1,0 +1,984 @@
+{
+ "name": "coord.pingpong",
+ "style": "map",
+ "inputs_sha256": "cb04389a75caf26f70d45b107468351aac6f928b4ed711cd84b1108d20a81bab",
+ "loop_s": 34.5,
+ "checkpoints": [
+  2,
+  5.8,
+  9,
+  12.3,
+  15.5,
+  18.5,
+  21.5,
+  24.3,
+  27.3,
+  30,
+  32.8
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 4,
+   "phase": "setup",
+   "step": "1/11"
+  },
+  {
+   "t0": 4,
+   "t1": 7.5,
+   "phase": "pingpong",
+   "step": "2/11"
+  },
+  {
+   "t0": 7.5,
+   "t1": 10.5,
+   "phase": "pingpong",
+   "step": "3/11"
+  },
+  {
+   "t0": 10.5,
+   "t1": 14,
+   "phase": "pingpong",
+   "step": "4/11"
+  },
+  {
+   "t0": 14,
+   "t1": 17,
+   "phase": "pingpong",
+   "step": "5/11"
+  },
+  {
+   "t0": 17,
+   "t1": 20,
+   "phase": "pingpong",
+   "step": "6/11"
+  },
+  {
+   "t0": 20,
+   "t1": 23,
+   "phase": "pingpong",
+   "step": "7/11"
+  },
+  {
+   "t0": 23,
+   "t1": 25.5,
+   "phase": "pingpong",
+   "step": "8/11"
+  },
+  {
+   "t0": 25.5,
+   "t1": 29,
+   "phase": "verify",
+   "step": "9/11"
+  },
+  {
+   "t0": 29,
+   "t1": 31,
+   "phase": "teardown",
+   "step": "10/11"
+  },
+  {
+   "t0": 31,
+   "t1": 34.5,
+   "phase": "record",
+   "step": "11/11"
+  }
+ ],
+ "labels": [
+  {
+   "text": "coord.pingpong: two ranks hand a file back and forth",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    }
+   ]
+  },
+  {
+   "text": "animation 34.5 s · defaults",
+   "where": "title"
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0, the initiator of pair0, and its partner, rank 4 on node 1. Ranks 1 to 3 run pair1 to pair3 with ranks 5 to 7 in the same way, each pair on its own files, at the same time.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+    }
+   ]
+  },
+  {
+   "text": "Every caller is a CPU process: the rank makes each open, write, pwrite, pread, readv, and close itself. coord.pingpong requires nothing, has no GPU or torch code, and starts no threads or child processes.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "pairing=cross_node (default) pairs rank r with rank r + 4 in this example, so each pair spans the two nodes. The lower rank of each pair is its initiator and records the pair's ops; the partner records none.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "Step 1 of 11, setup: probe, then rank 0 creates 4 files",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Every rank first creates, writes, reads back, and unlinks a 4 KiB O_DIRECT probe file in <target>/. Then rank 0 runs mkdir pair0/ and creates data (65,536 zero bytes) and flag, ack, ready (8 zero bytes, round 0) with O_CREAT|O_EXCL. Rank 0 builds its 200 rounds in memory; rank 4 allocates 200 empty buffers.",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 2 of 11, pingpong: op 1, rank 0 rewrites data",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "After t0, rank 0's op 1 starts its stopwatch: open(O_WRONLY) of pair0/data, no O_TRUNC, one write of the 65,536 bytes of round 1 (stamp 1, seeded body, stamp 1), then close (durability=close). Rank 4 already polls flag; after its first try, a try that finds 0 may come from node 1's page cache.",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 3 of 11, pingpong: op 1, rank 0 writes flag = 1",
+   "where": "caption step 3"
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 3"
+  },
+  {
+   "text": "Still inside op 1: rank 0 writes the round into flag with open(O_WRONLY), pwrite of 8 bytes at offset 0, close. Rank 4's next poll of flag, open, pread of up to 9 bytes, close, finds 1. A short pwrite or pread goes on from where it stopped.",
+   "where": "caption step 3"
+  },
+  {
+   "text": "Step 4 of 11, pingpong: op 1, rank 4 reads data",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "Rank 4 reads pair0/data: open(O_RDONLY), readv into a 65,537-byte buffer until full or end of file (65,536 B, then 0), close. On NFS the open checks with the server; a read served from an older copy in node 1's page cache would count as a stale read. Rank 0 polls ack; a try that finds 0 may come from node 0's page cache.",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "Step 5 of 11, pingpong: op 1, ack = 1, span ends",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "Rank 4 writes ack = 1 (open(O_WRONLY), pwrite 8 B at 0, close). Rank 0's next ack poll finds 1 and its stopwatch stops: op 1 is one latency sample of 65,536 bytes.",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "Step 6 of 11, pingpong: ready = 1, between ops",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "untimed (between op spans, phase window open)",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "Between ops, untimed: rank 4 writes ready = 1 (open, pwrite 8 B, close), and rank 0 polls ready until it holds 1 before op 2; a try that finds 0 may come from node 0's page cache. This wait counts in the phase window, not in latency.",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "Step 7 of 11, pingpong: rounds 2 to 200, same calls",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "Rounds 2 to 200 (rounds=200, default) repeat steps 2 to 6 with stamp k. Each op span runs from the data write to the ack; the ready wait stays outside. Pairs 1 to 3 run at the same time, each at its own pace.",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "Step 8 of 11, pingpong: after t1, stop mark in flag",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "After op 200 rank 0 reads its clock, t1. Then, untimed, it writes the stop mark 2^64-1 into flag. Rank 4 no longer polls flag after round 200; the mark ends a partner's loop when an initiator stops early.",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "Step 9 of 11, verify: reread the marks",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Rank 0 rereads ack and rank 4 rereads data, which must both hold round 200.",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 10 of 11, teardown: rank 0 removes pair0/",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Each initiator removes its pair's directory with its 4 files (shutil.rmtree). The partner removes nothing.",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 11 of 11, record: what is reported",
+   "where": "caption step 11",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 11",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "One timed phase, pingpong. Each sample is one initiator round, from the open of data to the read that finds the ack. Setup, the ready waits, verify, and teardown are never inside a sample. Teardown has removed pair0/ to pair3/, and the probe files went in setup. The tree shows them as they were during the run.",
+   "where": "caption step 11",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "node 0",
+   "where": "node"
+  },
+  {
+   "text": "ranks 1 to 3 too",
+   "where": "node note",
+   "sources": [
+    {
+     "src": "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "caller"
+  },
+  {
+   "text": "initiator of pair0",
+   "where": "caller note"
+  },
+  {
+   "text": "node 1",
+   "where": "node"
+  },
+  {
+   "text": "ranks 5 to 7 too",
+   "where": "node note",
+   "sources": [
+    {
+     "src": "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+    }
+   ]
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "caller"
+  },
+  {
+   "text": "partner: no ops",
+   "where": "caller note",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "Each pair waits only on its own files; pairs do not wait for each other.",
+   "where": "node column note"
+  },
+  {
+   "text": "stopwatch",
+   "where": "stopwatch"
+  },
+  {
+   "text": "Setup is never timed.",
+   "where": "stopwatch step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Span: op 1, data write to ack.",
+   "where": "stopwatch step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Span: op 1, data write to ack.",
+   "where": "stopwatch step 3"
+  },
+  {
+   "text": "Span: op 1, data write to ack.",
+   "where": "stopwatch step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "Span ends at the ack.",
+   "where": "stopwatch step 5",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "Between spans: not in latency.",
+   "where": "stopwatch step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "One span per round.",
+   "where": "stopwatch step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "After t1: not timed.",
+   "where": "stopwatch step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "Verify is never timed.",
+   "where": "stopwatch step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Teardown is never timed.",
+   "where": "stopwatch step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Latency: each round's span.",
+   "where": "stopwatch step 11",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "phase window open",
+   "where": "stopwatch"
+  },
+  {
+   "text": "phase window closed",
+   "where": "stopwatch"
+  },
+  {
+   "text": "shared mount / seen by every node / (NFS or Lustre) / at <target>",
+   "where": "mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "syscall",
+   "where": "mount legend"
+  },
+  {
+   "text": "data to caller",
+   "where": "mount legend"
+  },
+  {
+   "text": "shared FS (NFS/Lustre)",
+   "where": "storage"
+  },
+  {
+   "text": "<target>/",
+   "where": "storage root"
+  },
+  {
+   "text": ".prism-direct-probe-*  setup only",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "prism-<run_id>/  the run's directory",
+   "where": "storage tree"
+  },
+  {
+   "text": "pair0/  rank 0: setup to teardown",
+   "where": "storage tree"
+  },
+  {
+   "text": "data  65,536 B, round k's data",
+   "where": "storage tree"
+  },
+  {
+   "text": "flag  8 B: rank 0 writes k",
+   "where": "storage tree"
+  },
+  {
+   "text": "ack  8 B: rank 4 writes k",
+   "where": "storage tree"
+  },
+  {
+   "text": "ready  8 B: rank 4 writes k",
+   "where": "storage tree"
+  },
+  {
+   "text": "pair1/  ranks 1, 5: same 4 files",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+    }
+   ]
+  },
+  {
+   "text": "pair2/  ranks 2, 6: same 4 files",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+    }
+   ]
+  },
+  {
+   "text": "pair3/  ranks 3, 7: same 4 files",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+    }
+   ]
+  },
+  {
+   "text": "O_DIRECT probe | (every rank)",
+   "where": "packet in step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "O_DIRECT probe: | create, write 4 KiB, | read back, unlink",
+   "where": "packet in step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "mkdir pair0/ | create 4 files: | O_CREAT|O_EXCL",
+   "where": "packet in step 1"
+  },
+  {
+   "text": "open(O_WRONLY) | write 65,536 B | close",
+   "where": "packet in step 2"
+  },
+  {
+   "text": "poll flag: open, | pread 9 B, close | holds 0: try again",
+   "where": "packet in step 2"
+  },
+  {
+   "text": "open(O_WRONLY) | pwrite 8 B at 0 | flag = 1, close",
+   "where": "packet in step 3"
+  },
+  {
+   "text": "poll sees flag 1 | open, pread, close",
+   "where": "packet in step 3"
+  },
+  {
+   "text": "open(O_RDONLY) | readv 65,536 B, | readv 0 B, close",
+   "where": "packet in step 4"
+  },
+  {
+   "text": "poll ack: open, | pread 9 B, close | holds 0: try again",
+   "where": "packet in step 4"
+  },
+  {
+   "text": "open(O_WRONLY) | pwrite 8 B: ack 1 | close",
+   "where": "packet in step 5"
+  },
+  {
+   "text": "poll sees ack 1 | stopwatch stops",
+   "where": "packet in step 5"
+  },
+  {
+   "text": "pwrite ready = 1 | open, pwrite, close",
+   "where": "packet in step 6"
+  },
+  {
+   "text": "poll ready until 1 | outside the op",
+   "where": "packet in step 6"
+  },
+  {
+   "text": "round k: write | data, flag = k, | poll ack, ready",
+   "where": "packet in step 7"
+  },
+  {
+   "text": "poll flag, then | read data",
+   "where": "packet in step 7"
+  },
+  {
+   "text": "ack = k, ready = k",
+   "where": "packet in step 7"
+  },
+  {
+   "text": "flag = 2^64-1 | stop mark, after t1",
+   "where": "packet in step 8"
+  },
+  {
+   "text": "reread ack: open, | pread 9 B, close",
+   "where": "packet in step 9"
+  },
+  {
+   "text": "reread data: open, | readv x2, close",
+   "where": "packet in step 9"
+  },
+  {
+   "text": "rmtree pair0/ | 4 files, then dir",
+   "where": "packet in step 10"
+  },
+  {
+   "text": "1. probe, then rank 0 creates 4 files",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "2. op 1, rank 0 rewrites data",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "3. op 1, rank 0 writes flag = 1",
+   "where": "step list"
+  },
+  {
+   "text": "4. op 1, rank 4 reads data",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "5. op 1, ack = 1, span ends",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "6. ready = 1, between ops",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "7. rounds 2 to 200, same calls",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "8. after t1, stop mark in flag",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "9. reread the marks",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "10. rank 0 removes pair0/",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "11. what is reported",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "setup: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[0]"
+    }
+   ]
+  },
+  {
+   "text": "pingpong: timed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[1]"
+    }
+   ]
+  },
+  {
+   "text": "verify: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[2]"
+    }
+   ]
+  },
+  {
+   "text": "teardown: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[3]"
+    }
+   ]
+  },
+  {
+   "text": "record: the numbers",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "latency.p50_ns / p99_ns: one sample is one initiator round, data write to ack, pooled over all initiators; partners add none. The catalog headline is latency_p99_ns; the run page leads with ops_per_s.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "ops: rounds whose ack wait found the round, 4 pairs x 200 = 800 in this example; bytes = ops x 65,536. A round whose ack poll met a storage error counts in errno_counts instead.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "explain.json:metrics[3]"
+    },
+    {
+     "src": "computed:4 pairs x 200 rounds = 800 ops; 800 x 65,536 B = 52,428,800 B (50 MiB)"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s: hand-offs per second over the longest rank window, which also holds the untimed ready waits, so it is not 1 / latency.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2]"
+    }
+   ]
+  },
+  {
+   "text": "semantics close_to_open: violations = short, stale, or torn reads, and rereads that miss the last round. Promised only on Lustre, since NFS does not promise it for same-size rewrites and a local filesystem cannot span 2 nodes. A promised violation or timeout fails the run.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4]"
+    },
+    {
+     "src": "computed:4 pairs x 200 rounds = 800 ops; 800 x 65,536 B = 52,428,800 B (50 MiB)"
+    }
+   ]
+  }
+ ]
+}

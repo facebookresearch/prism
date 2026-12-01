@@ -1,0 +1,776 @@
+{
+ "name": "coord.append",
+ "style": "seq",
+ "inputs_sha256": "2281f451cea72594bc89b95f13c897481f2407a7cc487478ef6a56b9bac046fb",
+ "loop_s": 37.1,
+ "checkpoints": [
+  6.6,
+  9.9,
+  16.9,
+  21.9,
+  28.9,
+  32.1,
+  35
+ ],
+ "timeline": [
+  {
+   "t0": 0.6,
+   "t1": 1.9,
+   "phase": "setup",
+   "step": "intro"
+  },
+  {
+   "t0": 1.9,
+   "t1": 3.8,
+   "phase": "setup",
+   "step": "1/3"
+  },
+  {
+   "t0": 3.8,
+   "t1": 5.7,
+   "phase": "setup",
+   "step": "2/3"
+  },
+  {
+   "t0": 5.7,
+   "t1": 7.6,
+   "phase": "setup",
+   "step": "3/3"
+  },
+  {
+   "t0": 7.6,
+   "t1": 8.9,
+   "phase": "prepare",
+   "step": "intro"
+  },
+  {
+   "t0": 8.9,
+   "t1": 10.8,
+   "phase": "prepare",
+   "step": "1/1"
+  },
+  {
+   "t0": 10.8,
+   "t1": 12.1,
+   "phase": "append",
+   "step": "intro"
+  },
+  {
+   "t0": 12.1,
+   "t1": 14,
+   "phase": "append",
+   "step": "1/3"
+  },
+  {
+   "t0": 14,
+   "t1": 15.9,
+   "phase": "append",
+   "step": "2/3"
+  },
+  {
+   "t0": 15.9,
+   "t1": 17.8,
+   "phase": "append",
+   "step": "3/3"
+  },
+  {
+   "t0": 17.8,
+   "t1": 19.1,
+   "phase": "close",
+   "step": "intro"
+  },
+  {
+   "t0": 19.1,
+   "t1": 21,
+   "phase": "close",
+   "step": "1/2"
+  },
+  {
+   "t0": 21,
+   "t1": 22.9,
+   "phase": "close",
+   "step": "2/2"
+  },
+  {
+   "t0": 22.9,
+   "t1": 24.2,
+   "phase": "verify",
+   "step": "intro"
+  },
+  {
+   "t0": 24.2,
+   "t1": 26.1,
+   "phase": "verify",
+   "step": "1/3"
+  },
+  {
+   "t0": 26.1,
+   "t1": 28,
+   "phase": "verify",
+   "step": "2/3"
+  },
+  {
+   "t0": 28,
+   "t1": 29.9,
+   "phase": "verify",
+   "step": "3/3"
+  },
+  {
+   "t0": 29.9,
+   "t1": 31.2,
+   "phase": "teardown",
+   "step": "intro"
+  },
+  {
+   "t0": 31.2,
+   "t1": 33.1,
+   "phase": "teardown",
+   "step": "1/1"
+  }
+ ],
+ "labels": [
+  {
+   "text": "coord.append: ranks append records to one O_APPEND log",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0, which also reads and judges the log in verify, and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 append their own records to the same log concurrently, each on its own clock.",
+   "where": "who strip"
+  },
+  {
+   "text": "Every caller is a CPU process: the rank calls os.open, os.write, os.close, and os.read itself, and rank 0 unlinks log in teardown. coord.append has no GPU or torch code, starts no threads, forks no process at the default procs_per_rank=1, and requires nothing.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "In this example 8 ranks append 1,000 records each (records_per_rank=1000) of 512 B (record_size=512): 8,000 appends to one log of 4,096,000 B.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "In this example 8 ranks x 1,000 records of 512 B, one log under <target>/prism-<run_id>/. Record size and count are defaults.",
+   "where": "subtitle"
+  },
+  {
+   "text": "a local filesystem is not shared across nodes.",
+   "where": "caption setup step 1"
+  },
+  {
+   "text": "each rank builds its 1,000 records before the clock runs, so the phase holds only the writes.",
+   "where": "caption setup step 2"
+  },
+  {
+   "text": "rank 0 and rank 4 open the same file in append mode and keep the fd.",
+   "where": "caption setup step 3"
+  },
+  {
+   "text": "a barrier, then each rank reads its clock (t0).",
+   "where": "caption prepare step 1"
+  },
+  {
+   "text": "op 1: rank 0 writes record 0. The stopwatch runs only around this one write.",
+   "where": "caption append step 1"
+  },
+  {
+   "text": "ops 2 to 1,000 repeat it. Ranks never wait for each other, so records interleave.",
+   "where": "caption append step 2"
+  },
+  {
+   "text": "a failed write never counts as an op, and the next op reopens the log.",
+   "where": "caption append step 3"
+  },
+  {
+   "text": "each rank closes its fd after t1, untimed.",
+   "where": "caption close step 1"
+  },
+  {
+   "text": "the benchmark makes no sync call in the phase. The client may write back earlier.",
+   "where": "caption close step 2"
+  },
+  {
+   "text": "rank 0 learns which records every rank wrote.",
+   "where": "caption verify step 1"
+  },
+  {
+   "text": "rank 0 reads the whole log. Part of it may come from node 0's page cache.",
+   "where": "caption verify step 2",
+   "sources": [
+    {
+     "src": "computed:4096000 B read in 1 MiB (1048576 B) calls: 3 full reads, one of 950272 B, then one that returns 0, so 5 os.read calls"
+    }
+   ]
+  },
+  {
+   "text": "each chunk must hold one whole record that a rank wrote, once.",
+   "where": "caption verify step 3",
+   "sources": [
+    {
+     "src": "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 unlinks the log.",
+   "where": "caption teardown step 1"
+  },
+  {
+   "text": "All stages shown. One timed op = one buffered write of one record. Setup, the close, verify and teardown are untimed.",
+   "where": "caption final",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "now",
+   "where": "legend"
+  },
+  {
+   "text": "metadata call",
+   "where": "legend"
+  },
+  {
+   "text": "write",
+   "where": "legend"
+  },
+  {
+   "text": "read: bytes come back",
+   "where": "legend"
+  },
+  {
+   "text": "box on a page-cache lane: part may come from that cache",
+   "where": "legend"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "lane r0 caller"
+  },
+  {
+   "text": "page cache of node 0",
+   "where": "lane pc",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "ranks 1 to 3 too",
+   "where": "node 0 note"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "lane r4 caller"
+  },
+  {
+   "text": "page cache of node 1",
+   "where": "lane pc1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "ranks 5 to 7 too",
+   "where": "node 1 note"
+  },
+  {
+   "text": "node 0",
+   "where": "node box"
+  },
+  {
+   "text": "node 1",
+   "where": "node box"
+  },
+  {
+   "text": "shared filesystem server: the log",
+   "where": "server box"
+  },
+  {
+   "text": "NFS or Lustre, seen by every node (--target)",
+   "where": "server box"
+  },
+  {
+   "text": "SETUP · untimed · build records, open the shared log",
+   "where": "phase band setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "before any clock runs, each rank builds its records and opens the one log.",
+   "where": "caption setup intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Each rank reads its own mount. Across nodes, a local filesystem stops the run here (context_conflict, exit 2).",
+   "where": "row setup 1"
+  },
+  {
+   "text": "Build records 0 to 999 of rank 0 in memory: 512 B each, a 32-byte stamp (writer index, here the rank, seq, blake2b digest) and padding.",
+   "where": "row setup 2"
+  },
+  {
+   "text": "every rank opens the same file and keeps the fd for the phase",
+   "where": "row note setup 3"
+  },
+  {
+   "text": "open(<target>/prism-<run_id>/log, O_WRONLY|O_APPEND|O_CREAT, 0644)",
+   "where": "row setup 3"
+  },
+  {
+   "text": "rank 4: same open",
+   "where": "row setup 3 (concurrent)"
+  },
+  {
+   "text": "PREPARE · untimed · cache=as-is, nothing dropped",
+   "where": "phase band prepare",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "the runner leaves the page cache as it is and lines up the ranks.",
+   "where": "caption prepare intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "cache=as-is: nothing dropped or loaded. Barrier, agreement, then each rank reads its clock: t0.",
+   "where": "row prepare 1"
+  },
+  {
+   "text": "APPEND · timed · 1 op = one write of one 512 B record",
+   "where": "phase band append",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "each rank appends its 1,000 records. One write is one timed op.",
+   "where": "caption append intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "O_APPEND asks for the end of the file. On NFS the client finds the end itself (open(2)), so a record can land elsewhere, which verify counts. Buffered: returns once the page cache holds it, but the client may still contact the server in the span (Lustre takes an EOF lock)",
+   "where": "row note append 1"
+  },
+  {
+   "text": "write(fd, record 0 of rank 0, 512 B)",
+   "where": "row append 1"
+  },
+  {
+   "text": "rank 4: its record 0",
+   "where": "row append 1 (concurrent)"
+  },
+  {
+   "text": "no barrier between ops, so records of all 8 ranks interleave in any order",
+   "where": "row note append 2"
+  },
+  {
+   "text": "same for records 1 to 999 (ops 2 to 1000)",
+   "where": "row append 2"
+  },
+  {
+   "text": "rank 4: records 1-999",
+   "where": "row append 2 (concurrent)"
+  },
+  {
+   "text": "Only after a storage error: the op counts under its errno, the fd is closed, and the next op opens log again with O_WRONLY|O_APPEND inside its span.",
+   "where": "row append 3"
+  },
+  {
+   "text": "CLOSE · untimed · after t1, no fsync (durability=none)",
+   "where": "phase band close",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "after t1 the runner closes each rank's log fd.",
+   "where": "caption close intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "on NFS a buffered write's error shows here, and a failed close leaves that fd's records unsure",
+   "where": "row note close 1"
+  },
+  {
+   "text": "close(fd)",
+   "where": "row close 1"
+  },
+  {
+   "text": "rank 4: close",
+   "where": "row close 1 (concurrent)"
+  },
+  {
+   "text": "no fsync: writeback may start any time after a write returns. On NFS the close flushes the rest",
+   "where": "row note close 2"
+  },
+  {
+   "text": "pages not yet written back go to the server",
+   "where": "row close 2"
+  },
+  {
+   "text": "node 1 too",
+   "where": "row close 2 (concurrent)"
+  },
+  {
+   "text": "VERIFY · untimed · rank 0 reads the whole log and judges it",
+   "where": "phase band verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "after every close and a barrier, rank 0 reads the log back.",
+   "where": "caption verify intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Every rank sends rank 0 its appended count and any unsure or unwritten records.",
+   "where": "row verify 1"
+  },
+  {
+   "text": "node 0's ranks wrote some of these pages, so part may come from node 0's page cache",
+   "where": "row note verify 2",
+   "sources": [
+    {
+     "src": "computed:4096000 B read in 1 MiB (1048576 B) calls: 3 full reads, one of 950272 B, then one that returns 0, so 5 os.read calls"
+    }
+   ]
+  },
+  {
+   "text": "open(log), read 1 MiB until 0 (5 calls, 4,096,000 B), close(fd)",
+   "where": "row verify 2",
+   "sources": [
+    {
+     "src": "computed:4096000 B read in 1 MiB (1048576 B) calls: 3 full reads, one of 950272 B, then one that returns 0, so 5 os.read calls"
+    }
+   ]
+  },
+  {
+   "text": "Cut into 8,000 chunks of 512 B. Count short, corrupt, foreign and repeated chunks, and missing records: one append_atomic check.",
+   "where": "row verify 3",
+   "sources": [
+    {
+     "src": "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+    }
+   ]
+  },
+  {
+   "text": "TEARDOWN · untimed · remove the log",
+   "where": "phase band teardown",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "after a barrier, rank 0 removes the log.",
+   "where": "caption teardown intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 only, after every rank reaches the barrier",
+   "where": "row note teardown 1"
+  },
+  {
+   "text": "unlink(log)",
+   "where": "row teardown 1"
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "server tree"
+  },
+  {
+   "text": "└ log",
+   "where": "server tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "one file, all 8 ranks append",
+   "where": "server tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "  chunk 1     bytes 0-511",
+   "where": "server tree"
+  },
+  {
+   "text": "512 B (record_size)",
+   "where": "server tree"
+  },
+  {
+   "text": "  chunk 2     bytes 512-1023",
+   "where": "server tree"
+  },
+  {
+   "text": "  ... chunk 8000",
+   "where": "server tree",
+   "sources": [
+    {
+     "src": "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+    }
+   ]
+  },
+  {
+   "text": "8,000 records in total",
+   "where": "server tree",
+   "sources": [
+    {
+     "src": "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+    }
+   ]
+  },
+  {
+   "text": "  end of file",
+   "where": "server tree"
+  },
+  {
+   "text": "where O_APPEND asks to write",
+   "where": "server tree"
+  },
+  {
+   "text": "untimed",
+   "where": "bracket setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket prepare",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED",
+   "where": "stopwatch append",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "1 op = 1 write 512 B",
+   "where": "stopwatch append",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket close",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket teardown",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "append_atomic violations",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "short, corrupt, foreign or repeated chunks plus missing records. Above 0 means appends were not atomic.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "append_atomic checked",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+    }
+   ]
+  },
+  {
+   "text": "records judged: 8,000 in this example when no write, reopen or close fails.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+    }
+   ]
+  },
+  {
+   "text": "promised",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2]"
+    }
+   ]
+  },
+  {
+   "text": "true only on local mounts, where a violation fails the run. False on NFS and Lustre: reported, not fatal.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2]"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s, latency p50/p99",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3]"
+    },
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  },
+  {
+   "text": "buffered append writes as the client sees them, not records reaching the server.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3]"
+    },
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  },
+  {
+   "text": "Drawn at defaults: record_size=512, records_per_rank=1000, duration_s=null. Not shown: the stonewall that duration_s sets, the runner's mkdir of prism-<run_id>/ before setup, and its removal after teardown when no step failed.",
+   "where": "footer"
+  }
+ ]
+}

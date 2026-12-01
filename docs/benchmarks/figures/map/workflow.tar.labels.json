@@ -1,0 +1,1048 @@
+{
+ "name": "workflow.tar",
+ "style": "map",
+ "inputs_sha256": "2544823c622b62dbe5751a9a8545b5e2afeb501e6d165e5a8da04aa6bb684d65",
+ "loop_s": 38,
+ "checkpoints": [
+  2,
+  5.5,
+  9,
+  12,
+  15.5,
+  20,
+  24.5,
+  28,
+  30.8,
+  33.8,
+  36.5
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 4,
+   "phase": "setup",
+   "step": "1/11"
+  },
+  {
+   "t0": 4,
+   "t1": 7,
+   "phase": "setup",
+   "step": "2/11"
+  },
+  {
+   "t0": 7,
+   "t1": 11,
+   "phase": "prepare",
+   "step": "3/11"
+  },
+  {
+   "t0": 11,
+   "t1": 13,
+   "phase": "prepare",
+   "step": "4/11"
+  },
+  {
+   "t0": 13,
+   "t1": 18,
+   "phase": "tar",
+   "step": "5/11"
+  },
+  {
+   "t0": 18,
+   "t1": 22,
+   "phase": "tar",
+   "step": "6/11"
+  },
+  {
+   "t0": 22,
+   "t1": 27,
+   "phase": "tar",
+   "step": "7/11"
+  },
+  {
+   "t0": 27,
+   "t1": 29,
+   "phase": "tar",
+   "step": "8/11"
+  },
+  {
+   "t0": 29,
+   "t1": 32.5,
+   "phase": "verify",
+   "step": "9/11"
+  },
+  {
+   "t0": 32.5,
+   "t1": 35,
+   "phase": "teardown",
+   "step": "10/11"
+  },
+  {
+   "t0": 35,
+   "t1": 38,
+   "phase": "record",
+   "step": "11/11"
+  }
+ ],
+ "labels": [
+  {
+   "text": "workflow.tar: ranks pack one shared tree into archives",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "animation 38 s · defaults",
+   "where": "title"
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0, which builds the tree, and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls on the same tree and their own archives at the same time.",
+   "where": "who strip"
+  },
+  {
+   "text": "Every caller is a CPU process: the rank writes each archive itself with open, write, sendfile, and close. workflow.tar does not run the tar program, starts no child process or thread, has no GPU code, and requires nothing.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "In this example the 8 ranks each write 5 archives (events=5, default), 40 in all, of one shared tree of 1,000 files. Under cache=as-is (default) nothing is evicted: node 0's page cache may still hold the tree rank 0 wrote, and node 1 has read none of its data.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:8 ranks x events=5 = 40 archives"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "Step 1 of 11, setup: rank 0 builds the tree",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Rank 0 alone builds the tree: mkdir src/ and d0000/, then one file at a time, for each of the 1,000 files (num_files, files_per_dir=1000), open(O_CREAT|O_TRUNC), write its seeded bytes, close, 64 MiB in all (total_bytes). Then it writes src.manifest.json and reads it back to check the tree once. The other ranks wait at a barrier.",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 2 of 11, setup: every rank checks the tree",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. After the barrier each rank makes its own rank<r>/ directory, reads src.manifest.json, and walks the tree to check that it holds exactly the listed files. Then it names the 1,000 tree files for cache preparation.",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 3 of 11, prepare: cache=as-is: stat, mincore",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:the 4 ranks of a node split the node's 1,000 named tree files into contiguous shares of 1000 / 4 = 250"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:the 4 ranks of a node split the node's 1,000 named tree files into contiguous shares of 1000 / 4 = 250"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. cache=as-is (default) evicts nothing and reads no file data. Each rank stats its share of the tree, 250 files here. Each node's lowest rank, rank 0 or rank 4, measures its node's residency with mincore. Node 0 may still cache the tree rank 0 wrote, and node 1 has not read it.",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:the 4 ranks of a node split the node's 1,000 named tree files into contiguous shares of 1000 / 4 = 250"
+    }
+   ]
+  },
+  {
+   "text": "Step 4 of 11, prepare: barrier, then t0",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "A barrier and an agreement across all ranks, then each rank reads its own clock: t0. At the end of this step the phase window of tar opens. After this no rank waits for another until the phase ends.",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 5 of 11, tar: op 0: rank0/archive-0.tar",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Op span: create rank0/archive-0.tar. List src/, lstat d0000/, write its header, list d0000/. Then per file: lstat, 512 B header, open read-only, sendfile (the kernel reads the file and writes its bytes into the archive), close, zero pad. Then the end blocks and close (no fsync). Node 0 may serve the reads from its page cache.",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 6 of 11, tar: op 0 on node 1: rank 4",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:at_32_nodes.rows[8]"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:at_32_nodes.rows[8]"
+    }
+   ]
+  },
+  {
+   "text": "At the same time rank 4 on node 1 runs the same op into rank4/archive-0.tar, and ranks 5 to 7 into their own, all reading the tree in the same order. Node 1 has read none of the tree's file data, so whichever node 1 rank reads a file first fetches it from the server. The others, rank 4 included, may find it in node 1's page cache.",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:at_32_nodes.rows[8]"
+    }
+   ]
+  },
+  {
+   "text": "Step 7 of 11, tar: ops 1 to 4: archive-1 to 4",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:tree_sizes(1000, 64 MiB, lognormal, seed 0) padded to 512 B per file is 67,358,720 B; plus 1,001 headers of 512 B, 1,024 B of end blocks, and an 8,704 B pad to a 10,240 B record: 67,880,960 B per archive"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:tree_sizes(1000, 64 MiB, lognormal, seed 0) padded to 512 B per file is 67,358,720 B; plus 1,001 headers of 512 B, 1,024 B of end blocks, and an 8,704 B pad to a 10,240 B record: 67,880,960 B per archive"
+    }
+   ]
+  },
+  {
+   "text": "Ops 1 to 4, one span each: archive-1.tar to archive-4.tar, the same calls over the same tree (under cache=as-is every op reads the tree itself). Every op writes the same 67,880,960 bytes. The other ranks run their own ops at their own pace.",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:tree_sizes(1000, 64 MiB, lognormal, seed 0) padded to 512 B per file is 67,358,720 B; plus 1,001 headers of 512 B, 1,024 B of end blocks, and an 8,704 B pad to a 10,240 B record: 67,880,960 B per archive"
+    }
+   ]
+  },
+  {
+   "text": "Step 8 of 11, tar: 5 ops done, t1",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "untimed (between op spans, phase window open)",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "After its last op, op 4, rank 0 reads its clock: t1. durability=close closed each archive inside its span, so nothing is left to close. Each rank reaches its own t1. Gaps between spans count in throughput, not in latency.",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Step 9 of 11, verify: read back, check blake2b",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Each rank opens its 5 archives and reads each to the end with Python's tarfile: every regular member must be in the manifest with the same blake2b, and none may be missing. Verify also checks the zero padding and end blocks. The archives were just written on this node, so the reads may come from its page cache.",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "Step 10 of 11, teardown: remove the run's files",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Each rank removes its rank<r>/ directory with its archives. Rank 0 also removes src/ and src.manifest.json, and the last rank removes the empty run directory (keep=false, default). After this step none of the files on the right exist.",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 11 of 11, record: what is reported",
+   "where": "caption step 11",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 11",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "After the run, the record holds one timed phase, tar. Each latency sample is one archive, from the open that creates it to its close. Setup, cache preparation, verify, and teardown are never inside a sample or the window. The files on the right are gone.",
+   "where": "caption step 11",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "node 0",
+   "where": "node"
+  },
+  {
+   "text": "ranks 0 to 3",
+   "where": "node note"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "caller"
+  },
+  {
+   "text": "builds the tree, ranks 1 to 3 pack it alike",
+   "where": "caller note"
+  },
+  {
+   "text": "node 1",
+   "where": "node"
+  },
+  {
+   "text": "ranks 4 to 7",
+   "where": "node note"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "caller"
+  },
+  {
+   "text": "packs alongside rank 0 in the tar steps, ranks 5 to 7 pack it alike",
+   "where": "caller note"
+  },
+  {
+   "text": "Ranks do not wait for each other per op.",
+   "where": "node column note"
+  },
+  {
+   "text": "stopwatch",
+   "where": "stopwatch"
+  },
+  {
+   "text": "Setup is never timed.",
+   "where": "stopwatch step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Setup is never timed.",
+   "where": "stopwatch step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Prepare is never timed.",
+   "where": "stopwatch step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:the 4 ranks of a node split the node's 1,000 named tree files into contiguous shares of 1000 / 4 = 250"
+    }
+   ]
+  },
+  {
+   "text": "Waiting for t0.",
+   "where": "stopwatch step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Span: one whole archive.",
+   "where": "stopwatch step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Span: one whole archive.",
+   "where": "stopwatch step 6",
+   "sources": [
+    {
+     "src": "explain.json:at_32_nodes.rows[8]"
+    }
+   ]
+  },
+  {
+   "text": "Span: one whole archive.",
+   "where": "stopwatch step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:tree_sizes(1000, 64 MiB, lognormal, seed 0) padded to 512 B per file is 67,358,720 B; plus 1,001 headers of 512 B, 1,024 B of end blocks, and an 8,704 B pad to a 10,240 B record: 67,880,960 B per archive"
+    }
+   ]
+  },
+  {
+   "text": "Between spans: not in latency.",
+   "where": "stopwatch step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Verify is never timed.",
+   "where": "stopwatch step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "Teardown is never timed.",
+   "where": "stopwatch step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Latency: each op span. Throughput: t0 to t1.",
+   "where": "stopwatch step 11",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "phase window open",
+   "where": "stopwatch"
+  },
+  {
+   "text": "phase window closed",
+   "where": "stopwatch"
+  },
+  {
+   "text": "shared mount / seen by every node / (NFS or Lustre) / at <target>",
+   "where": "mount"
+  },
+  {
+   "text": "syscall",
+   "where": "mount legend"
+  },
+  {
+   "text": "data to caller",
+   "where": "mount legend"
+  },
+  {
+   "text": "shared FS (NFS/Lustre)",
+   "where": "storage"
+  },
+  {
+   "text": "<target>/prism-workflow/  <run_id>/",
+   "where": "storage root"
+  },
+  {
+   "text": "src/  rank 0 built it",
+   "where": "storage tree"
+  },
+  {
+   "text": "d0000/  1,000 files",
+   "where": "storage tree"
+  },
+  {
+   "text": "f00000000  33,577 B",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:tree_sizes(1000, 67108864, 'lognormal', 0) gives f00000000 33,577 B, f00000001 41,689 B, f00000999 38,138 B"
+    }
+   ]
+  },
+  {
+   "text": "f00000001  41,689 B",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:tree_sizes(1000, 67108864, 'lognormal', 0) gives f00000000 33,577 B, f00000001 41,689 B, f00000999 38,138 B"
+    }
+   ]
+  },
+  {
+   "text": "...  997 more files",
+   "where": "storage tree"
+  },
+  {
+   "text": "f00000999  38,138 B",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:tree_sizes(1000, 67108864, 'lognormal', 0) gives f00000000 33,577 B, f00000001 41,689 B, f00000999 38,138 B"
+    }
+   ]
+  },
+  {
+   "text": "src.manifest.json  size, blake2b",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank0/  rank 0's own",
+   "where": "storage tree"
+  },
+  {
+   "text": "archive-0.tar  made in the tar steps",
+   "where": "storage tree"
+  },
+  {
+   "text": "archive-1.tar",
+   "where": "storage tree"
+  },
+  {
+   "text": "archive-2.tar",
+   "where": "storage tree"
+  },
+  {
+   "text": "archive-3.tar",
+   "where": "storage tree"
+  },
+  {
+   "text": "archive-4.tar",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank1/ ... rank3/  5 each",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank4/  rank 4's own",
+   "where": "storage tree"
+  },
+  {
+   "text": "archive-0.tar  made in the tar steps",
+   "where": "storage tree"
+  },
+  {
+   "text": "archive-1.tar",
+   "where": "storage tree"
+  },
+  {
+   "text": "archive-2.tar",
+   "where": "storage tree"
+  },
+  {
+   "text": "archive-3.tar",
+   "where": "storage tree"
+  },
+  {
+   "text": "archive-4.tar",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank5/ ... rank7/  5 each",
+   "where": "storage tree"
+  },
+  {
+   "text": "build 1,000 files | open, write, close | then the manifest",
+   "where": "packet in step 1"
+  },
+  {
+   "text": "read manifest back",
+   "where": "packet in step 1"
+  },
+  {
+   "text": "mkdir rank0/, | read manifest, | walk the tree",
+   "where": "packet in step 2"
+  },
+  {
+   "text": "rank 4: mkdir | rank4/, then the | same check",
+   "where": "packet in step 2"
+  },
+  {
+   "text": "manifest bytes | to each rank",
+   "where": "packet in step 2"
+  },
+  {
+   "text": "stat 250 files, | mincore: node 0 | residency",
+   "where": "packet in step 3",
+   "sources": [
+    {
+     "src": "computed:the 4 ranks of a node split the node's 1,000 named tree files into contiguous shares of 1000 / 4 = 250"
+    }
+   ]
+  },
+  {
+   "text": "rank 4: stat 250, | mincore: node 1",
+   "where": "packet in step 3",
+   "sources": [
+    {
+     "src": "computed:the 4 ranks of a node split the node's 1,000 named tree files into contiguous shares of 1000 / 4 = 250"
+    }
+   ]
+  },
+  {
+   "text": "open(O_WRONLY| | O_CREAT|O_TRUNC| | O_CLOEXEC) archive-0",
+   "where": "packet in step 5"
+  },
+  {
+   "text": "per file: lstat, | open, close",
+   "where": "packet in step 5"
+  },
+  {
+   "text": "sendfile reads f | may hit page cache",
+   "where": "packet in step 5"
+  },
+  {
+   "text": "per file: header, | sendfile data, pad; | end blocks, close",
+   "where": "packet in step 5"
+  },
+  {
+   "text": "sendfile reads: the | server, or node 1's | page cache",
+   "where": "packet in step 6"
+  },
+  {
+   "text": "rank 4: create, | fill by sendfile | rank4/archive-0.tar",
+   "where": "packet in step 6"
+  },
+  {
+   "text": "op 1: archive-1",
+   "where": "packet in step 7"
+  },
+  {
+   "text": "op 2: archive-2",
+   "where": "packet in step 7"
+  },
+  {
+   "text": "op 3: archive-3",
+   "where": "packet in step 7"
+  },
+  {
+   "text": "op 4: archive-4",
+   "where": "packet in step 7"
+  },
+  {
+   "text": "reread 5 archives | blake2b per member | may hit page cache",
+   "where": "packet in step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "rmtree rank0/, | rmtree src/, | unlink manifest",
+   "where": "packet in step 10"
+  },
+  {
+   "text": "1. rank 0 builds the tree",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "2. every rank checks the tree",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "3. cache=as-is: stat, mincore",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:the 4 ranks of a node split the node's 1,000 named tree files into contiguous shares of 1000 / 4 = 250"
+    }
+   ]
+  },
+  {
+   "text": "4. barrier, then t0",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "5. op 0: rank0/archive-0.tar",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "6. op 0 on node 1: rank 4",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:at_32_nodes.rows[8]"
+    }
+   ]
+  },
+  {
+   "text": "7. ops 1 to 4: archive-1 to 4",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:tree_sizes(1000, 64 MiB, lognormal, seed 0) padded to 512 B per file is 67,358,720 B; plus 1,001 headers of 512 B, 1,024 B of end blocks, and an 8,704 B pad to a 10,240 B record: 67,880,960 B per archive"
+    }
+   ]
+  },
+  {
+   "text": "8. 5 ops done, t1",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "9. read back, check blake2b",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "10. remove the run's files",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "11. what is reported",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "setup: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[0]"
+    }
+   ]
+  },
+  {
+   "text": "cache prepare: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[1]"
+    }
+   ]
+  },
+  {
+   "text": "tar: timed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[2]"
+    }
+   ]
+  },
+  {
+   "text": "verify: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[3]"
+    }
+   ]
+  },
+  {
+   "text": "teardown: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[4]"
+    }
+   ]
+  },
+  {
+   "text": "record: after the run",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "latency.p50_ns, the headline, and p90_ns / p99_ns: one sample is one archive of the whole tree, from create to close, pooled over all ranks. p99 needs 100 ops, so 20 or more ranks at events=5.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "throughput_bps: archive bytes written by all ranks / the longest rank window (t0 to t1). The source bytes read are not counted. ops_per_s: archives per second over the same window.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2]"
+    },
+    {
+     "src": "explain.json:metrics[3]"
+    },
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "cache.residency_before_pct: percent of the tree's bytes in the first node's page cache before the phase. residency_min_pct and residency_max_pct give the lowest and highest node. Under as-is node 0 can read near 100 and node 1 near 0.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5]"
+    }
+   ]
+  },
+  {
+   "text": "straggler_ratio: the slowest rank's window over the lower median window.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  }
+ ]
+}

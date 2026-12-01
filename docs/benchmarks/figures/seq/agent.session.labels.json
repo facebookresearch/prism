@@ -1,0 +1,1120 @@
+{
+ "name": "agent.session",
+ "style": "seq",
+ "inputs_sha256": "a65142502d3eb114baf1d884fcb84ebe22ccd2d16b93547e55405344059cdcf0",
+ "loop_s": 47.85,
+ "checkpoints": [
+  6.3,
+  9.3,
+  15.9,
+  36.4,
+  43,
+  45.7
+ ],
+ "timeline": [
+  {
+   "t0": 0.6,
+   "t1": 1.9,
+   "phase": "setup",
+   "step": "intro"
+  },
+  {
+   "t0": 1.9,
+   "t1": 3.65,
+   "phase": "setup",
+   "step": "1/3"
+  },
+  {
+   "t0": 3.65,
+   "t1": 5.4,
+   "phase": "setup",
+   "step": "2/3"
+  },
+  {
+   "t0": 5.4,
+   "t1": 7.15,
+   "phase": "setup",
+   "step": "3/3"
+  },
+  {
+   "t0": 7.15,
+   "t1": 8.45,
+   "phase": "prepare",
+   "step": "intro"
+  },
+  {
+   "t0": 8.45,
+   "t1": 10.2,
+   "phase": "prepare",
+   "step": "1/1"
+  },
+  {
+   "t0": 10.2,
+   "t1": 11.5,
+   "phase": "startup",
+   "step": "intro"
+  },
+  {
+   "t0": 11.5,
+   "t1": 13.25,
+   "phase": "startup",
+   "step": "1/3"
+  },
+  {
+   "t0": 13.25,
+   "t1": 15,
+   "phase": "startup",
+   "step": "2/3"
+  },
+  {
+   "t0": 15,
+   "t1": 16.75,
+   "phase": "startup",
+   "step": "3/3"
+  },
+  {
+   "t0": 16.75,
+   "t1": 18.05,
+   "phase": "steady",
+   "step": "intro"
+  },
+  {
+   "t0": 18.05,
+   "t1": 19.8,
+   "phase": "steady",
+   "step": "1/11"
+  },
+  {
+   "t0": 19.8,
+   "t1": 21.55,
+   "phase": "steady",
+   "step": "2/11"
+  },
+  {
+   "t0": 21.55,
+   "t1": 23.3,
+   "phase": "steady",
+   "step": "3/11"
+  },
+  {
+   "t0": 23.3,
+   "t1": 25.05,
+   "phase": "steady",
+   "step": "4/11"
+  },
+  {
+   "t0": 25.05,
+   "t1": 26.8,
+   "phase": "steady",
+   "step": "5/11"
+  },
+  {
+   "t0": 26.8,
+   "t1": 28.55,
+   "phase": "steady",
+   "step": "6/11"
+  },
+  {
+   "t0": 28.55,
+   "t1": 30.3,
+   "phase": "steady",
+   "step": "7/11"
+  },
+  {
+   "t0": 30.3,
+   "t1": 32.05,
+   "phase": "steady",
+   "step": "8/11"
+  },
+  {
+   "t0": 32.05,
+   "t1": 33.8,
+   "phase": "steady",
+   "step": "9/11"
+  },
+  {
+   "t0": 33.8,
+   "t1": 35.55,
+   "phase": "steady",
+   "step": "10/11"
+  },
+  {
+   "t0": 35.55,
+   "t1": 37.3,
+   "phase": "steady",
+   "step": "11/11"
+  },
+  {
+   "t0": 37.3,
+   "t1": 38.6,
+   "phase": "verify",
+   "step": "intro"
+  },
+  {
+   "t0": 38.6,
+   "t1": 40.35,
+   "phase": "verify",
+   "step": "1/3"
+  },
+  {
+   "t0": 40.35,
+   "t1": 42.1,
+   "phase": "verify",
+   "step": "2/3"
+  },
+  {
+   "t0": 42.1,
+   "t1": 43.85,
+   "phase": "verify",
+   "step": "3/3"
+  }
+ ],
+ "labels": [
+  {
+   "text": "agent.session: what each coding agent does to the shared filesystem",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows agent 0 on node 0 and agent 4 on node 1. Agents 1 to 3 and 5 to 7 make the same calls on their own files at the same time.",
+   "where": "who strip"
+  },
+  {
+   "text": "Each rank runs 1 agent (agents_per_rank=1, the default) in the rank's own process. With more, the rank forks one process per agent and only coordinates.",
+   "where": "who strip"
+  },
+  {
+   "text": "No GPU and no child process at these defaults: every call is a POSIX call from Python (requires is empty), and git runs as a child process only under start_method=git_worktree, git_status or commit.",
+   "where": "who strip"
+  },
+  {
+   "text": "AI coding agent: replays a coding agent's file calls, no model runs",
+   "where": "who strip legend"
+  },
+  {
+   "text": "Paths are under <target>/prism-agent/<run_id>/. Counts are defaults.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 writes the seeded source tree that every agent will copy.",
+   "where": "caption setup step 1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "every rank makes its agent directory and an empty notes file, so a peer's first read finds it.",
+   "where": "caption setup step 2"
+  },
+  {
+   "text": "every step is planned now, so no seeding or payload work falls inside a timed span.",
+   "where": "caption setup step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "with the default cache=as-is nothing is dropped; a barrier, then the aligned start, line the ranks up so the herd starts at one instant on both nodes.",
+   "where": "caption prepare step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "every agent reads the one shared src/ tree at the same moment (the herd); node 0 may serve agent 0 from its page cache. Node 1 reads each file from the server at least once, so agent 4's read comes from the server or from node 1's page cache that agents 5 to 7 fill.",
+   "where": "caption startup step 1"
+  },
+  {
+   "text": "in the same loop agent 0 writes the copy of f<i> into rank0/ws/ and closes it, then the next file; agent 4 copies into rank4/ws/ at the same moment.",
+   "where": "caption startup step 2"
+  },
+  {
+   "text": "agent 0 lstats and reads back every workspace file, mostly from its node's page cache; the stopwatch stops after the last one.",
+   "where": "caption startup step 3",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].formula"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "prepare runs again before steady: the cache stays as startup left it, a barrier lines the ranks up, and each rank reads a new t0.",
+   "where": "caption steady step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "lstat every one of the 1000 workspace files.",
+   "where": "caption steady step 2"
+  },
+  {
+   "text": "read 20 seeded files whole (search_files=20), mostly from the node's page cache.",
+   "where": "caption steady step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "edit 1 of 2: write the new version to a temp file named <file>.tmp.<agent> and close it.",
+   "where": "caption steady step 4",
+   "sources": [
+    {
+     "src": "computed:tree_sizes(1000, 64 MiB, lognormal, 0)[768] = 148,389; random.Random('0:0:0').sample(range(1000), 22)[20] = 768"
+    }
+   ]
+  },
+  {
+   "text": "rename that temp file over the old file (os.replace); only then does the next edit start.",
+   "where": "caption steady step 5"
+  },
+  {
+   "text": "edit 2 of 2: the same write to the second pick's temp file.",
+   "where": "caption steady step 6",
+   "sources": [
+    {
+     "src": "computed:tree_sizes(1000, 64 MiB, lognormal, 0)[812] = 62,318; random.Random('0:0:0').sample(range(1000), 22)[21] = 812"
+    }
+   ]
+  },
+  {
+   "text": "rename the second temp file over its file.",
+   "where": "caption steady step 7"
+  },
+  {
+   "text": "append one 256-byte note to the agent's own notes file; agent 4 appends to its own.",
+   "where": "caption steady step 8",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "read the last note of the next 3 agents, which run on the same node; the step counts the bytes and does not check what the note holds.",
+   "where": "caption steady step 9"
+  },
+  {
+   "text": "read the last note of agent 4, written on node 1: usually from the server, but agents 1 to 3 on node 0 read it too, so a read may hit node 0's page cache; the step's stopwatch stops.",
+   "where": "caption steady step 10"
+  },
+  {
+   "text": "the think gap between steps is outside the step's span but inside the phase window; then the next step starts.",
+   "where": "caption steady step 11",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 first checks the source tree that every startup copied.",
+   "where": "caption verify step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "every workspace file must hold the source bytes or the last planned edit.",
+   "where": "caption verify step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "every notes file must hold exactly the planned notes, in order.",
+   "where": "caption verify step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "All stages shown. Startup: one timed op per agent (copy + read back). Steady: one timed op per step. Verify, untimed, replays every step.",
+   "where": "caption final",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "now",
+   "where": "legend"
+  },
+  {
+   "text": "metadata call",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.summary"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "write",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.summary"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "read from the server",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.summary"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "read from the node's page cache",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.summary"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "agent 0 (rank 0) · AI coding agent · node 0",
+   "where": "lane a0 caller"
+  },
+  {
+   "text": "ranks 1-3 too",
+   "where": "node 0 note"
+  },
+  {
+   "text": "agent 4 (rank 4) · AI coding agent · node 1",
+   "where": "lane a4 caller"
+  },
+  {
+   "text": "ranks 5-7 too",
+   "where": "node 1 note"
+  },
+  {
+   "text": "node 0",
+   "where": "node box"
+  },
+  {
+   "text": "node 1",
+   "where": "node box"
+  },
+  {
+   "text": "shared filesystem server: one directory tree",
+   "where": "server box",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "NFS or Lustre, seen by every node: the --target mount",
+   "where": "server box",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "SETUP · untimed · make the shared files, plan every step",
+   "where": "phase band setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "before any clock runs, rank 0 builds the source tree and every rank makes its agent's files.",
+   "where": "caption setup intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 only: the seeded source tree, 1000 files, 64 MiB in total (default), closed with no fsync",
+   "where": "row note setup 1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "write src/d0000/f00000000 … f00000999",
+   "where": "row setup 1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "every rank: its agent dir and an empty notes file per agent",
+   "where": "row note setup 2"
+  },
+  {
+   "text": "mkdir rank0/; open(notes/r00000.log, O_CREAT|O_EXCL)",
+   "where": "row setup 2"
+  },
+  {
+   "text": "mkdir rank4/; create notes/r00004.log",
+   "where": "row setup 2 (concurrent)"
+  },
+  {
+   "text": "Each rank makes the edit payloads, then plans its agent's steps from the seed (file picks, payload choices, notes). At 1 agent per rank (default) it forks no process: the agent runs in the rank.",
+   "where": "row setup 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "PREPARE · untimed · cache policy, barrier, aligned start, then t0",
+   "where": "phase band prepare",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "the runner applies the cache policy, then all ranks meet at a barrier and start together at one instant (t0).",
+   "where": "caption prepare intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "cache=as-is (default): nothing is dropped; the ranks of each node split src/ and stat their share; one rank per node measures residency. Barrier, then every rank waits for one shared start instant (aligned start) and reads its clock: t0.",
+   "where": "row prepare 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "STARTUP · timed · 1 op = 1 agent makes its workspace, then reads all of it",
+   "where": "phase band startup",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "all agents start at the same moment; each agent's whole start is one timed op.",
+   "where": "caption startup intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "copy (default start_method): per file, read it, then write its copy. Node 0 wrote src/ in setup, so agent 0's reads may come from its page cache. Agents 4 to 7 read the same files in the same order, so node 1 fetches each from the server at least once",
+   "where": "row note startup 1"
+  },
+  {
+   "text": "for each f<i> (x1000): open + read src/d0000/f<i>",
+   "where": "row startup 1"
+  },
+  {
+   "text": "agent 4: server, or node 1's cache",
+   "where": "row startup 1 (concurrent)"
+  },
+  {
+   "text": "the copy of f<i> in rank0/ws/; mkdir + scandir per directory; durability=close (default): close, no fsync",
+   "where": "row note startup 2"
+  },
+  {
+   "text": "open(O_CREAT|O_TRUNC) + write + close rank0/ws/d0000/f<i>",
+   "where": "row startup 2"
+  },
+  {
+   "text": "agent 4: write rank4/ws/d0000/f<i>",
+   "where": "row startup 2 (concurrent)"
+  },
+  {
+   "text": "read it all back: 64 MiB, the bytes the op reports; may come from the page cache the copy just filled",
+   "where": "row note startup 3",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].formula"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "lstat, open, read to EOF, close rank0/ws/…/f<i> (x1000)",
+   "where": "row startup 3",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].formula"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "agent 4: same for rank4/ws/…",
+   "where": "row startup 3 (concurrent)",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].formula"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "STEADY · timed · 1 op = 1 step; repeat to 300 s or 30,000 steps (default)",
+   "where": "phase band steady",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "each agent repeats a step; each step is one timed op, and each step's file picks are seeded.",
+   "where": "caption steady intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "Before steady the runner prepares again: steady always keeps the cache as startup left it, a barrier lines the ranks up, and each rank reads a new t0 (no aligned start).",
+   "where": "row steady 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "every file of the workspace: 1000 lstat calls",
+   "where": "row note steady 2"
+  },
+  {
+   "text": "lstat rank0/ws/d0000/f00000000 … f00000999  (x1000)",
+   "where": "row steady 2"
+  },
+  {
+   "text": "search_files=20 (default); may come from the page cache startup filled",
+   "where": "row note steady 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "open, read whole, close rank0/ws/d0000/f<k>  (x20)",
+   "where": "row steady 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "edit_files=2 (default); O_CREAT|O_TRUNC; the new version at the file's size (step 0: f00000768, 148,389 B)",
+   "where": "row note steady 4",
+   "sources": [
+    {
+     "src": "computed:tree_sizes(1000, 64 MiB, lognormal, 0)[768] = 148,389; random.Random('0:0:0').sample(range(1000), 22)[20] = 768"
+    }
+   ]
+  },
+  {
+   "text": "edit 1 of 2: open + write + close rank0/ws/d0000/f<j>.tmp.0",
+   "where": "row steady 4",
+   "sources": [
+    {
+     "src": "computed:tree_sizes(1000, 64 MiB, lognormal, 0)[768] = 148,389; random.Random('0:0:0').sample(range(1000), 22)[20] = 768"
+    }
+   ]
+  },
+  {
+   "text": "os.replace puts the new version in place before the next edit starts",
+   "where": "row note steady 5"
+  },
+  {
+   "text": "edit 1 of 2: rename(rank0/ws/d0000/f<j>.tmp.0, …/f<j>)",
+   "where": "row steady 5"
+  },
+  {
+   "text": "the second pick, same calls (step 0: f00000812, 62,318 B)",
+   "where": "row note steady 6",
+   "sources": [
+    {
+     "src": "computed:tree_sizes(1000, 64 MiB, lognormal, 0)[812] = 62,318; random.Random('0:0:0').sample(range(1000), 22)[21] = 812"
+    }
+   ]
+  },
+  {
+   "text": "edit 2 of 2: open + write + close rank0/ws/d0000/f<j>.tmp.0",
+   "where": "row steady 6",
+   "sources": [
+    {
+     "src": "computed:tree_sizes(1000, 64 MiB, lognormal, 0)[812] = 62,318; random.Random('0:0:0').sample(range(1000), 22)[21] = 812"
+    }
+   ]
+  },
+  {
+   "text": "2 temp writes and 2 renames per step, alternating",
+   "where": "row note steady 7"
+  },
+  {
+   "text": "edit 2 of 2: rename(rank0/ws/d0000/f<j>.tmp.0, …/f<j>)",
+   "where": "row steady 7"
+  },
+  {
+   "text": "note_size=256 (default); closed after the write (durability=close, default)",
+   "where": "row note steady 8",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "open(notes/r00000.log, O_APPEND), write 256 B",
+   "where": "row steady 8",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "agent 4: append to notes/r00004.log",
+   "where": "row steady 8 (concurrent)",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "peer_reads=4 (default): agents 1-3 run on node 0, which wrote their notes, so the data may come from its page cache; no pread while a peer's log is still empty",
+   "where": "row note steady 9"
+  },
+  {
+   "text": "open, fstat, pread last 256 B: notes/r00001…r00003.log",
+   "where": "row steady 9"
+  },
+  {
+   "text": "agent 4: r00005…r00007.log",
+   "where": "row steady 9 (concurrent)"
+  },
+  {
+   "text": "written on node 1, so node 0 reads it from the server after each append; agents 1-3 on node 0 read it too, so a read may hit node 0's page cache",
+   "where": "row note steady 10"
+  },
+  {
+   "text": "open, fstat, pread last 256 B: notes/r00004.log",
+   "where": "row steady 10"
+  },
+  {
+   "text": "agent 4: r00000.log, usually server",
+   "where": "row steady 10 (concurrent)"
+  },
+  {
+   "text": "Between steps: think gap (think_ms=0, default), outside the stopwatch but inside the phase window. Then the next step.",
+   "where": "row steady 11",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "VERIFY · untimed · replay every step, check the bytes",
+   "where": "phase band verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "after the clocks stop, rank 0 checks the source tree, then each rank replays the steps that ran and checks the files it reads back.",
+   "where": "caption verify intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 only (setup_rank): digest must match the tree manifest",
+   "where": "row note verify 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "read + blake2b every file of src/",
+   "where": "row verify 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "digest must match the source or the last planned edit",
+   "where": "row note verify 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "read + blake2b every file of rank0/ws/",
+   "where": "row verify 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "must hold exactly the planned notes, in order",
+   "where": "row note verify 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "read notes/r00000.log",
+   "where": "row verify 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-agent/<run_id>/",
+   "where": "server tree"
+  },
+  {
+   "text": "├ src/d0000/f00000000…f00000999",
+   "where": "server tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "1000 files, 64 MiB",
+   "where": "server tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "├ rank0/ws/d0000/f00000000…",
+   "where": "server tree"
+  },
+  {
+   "text": "agent 0's, from startup",
+   "where": "server tree"
+  },
+  {
+   "text": "├ rank4/ws/d0000/f00000000…",
+   "where": "server tree"
+  },
+  {
+   "text": "agent 4's, from startup",
+   "where": "server tree"
+  },
+  {
+   "text": "└ notes/r00000.log…r00007.log",
+   "where": "server tree"
+  },
+  {
+   "text": "one dir, all agents",
+   "where": "server tree"
+  },
+  {
+   "text": "untimed",
+   "where": "bracket setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket prepare",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED",
+   "where": "stopwatch startup",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "1 op = 1 agent's start",
+   "where": "stopwatch startup",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED",
+   "where": "stopwatch steady",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "1 op = 1 step",
+   "where": "stopwatch steady",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "startup latency.max_ns",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[0].formula"
+    }
+   ]
+  },
+  {
+   "text": "the slowest agent's startup op (copy + read back). p50/p99 are null below 2/100 agents.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[0].formula"
+    }
+   ]
+  },
+  {
+   "text": "steady p50_ns, p99_ns",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "one sample = one whole steady step; the think gap is not in it.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "steady ops_per_s",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2]"
+    }
+   ]
+  },
+  {
+   "text": "steps per second, all agents: total steps / longest rank window, think gaps included.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2]"
+    }
+   ]
+  },
+  {
+   "text": "throughput_bps",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "not storage bandwidth: startup counts only the 64 MiB read back per agent.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "Not shown: probe phases, cleanup, and share=tree/file (all off by default), and teardown.",
+   "where": "footer",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:phases[7].span"
+    }
+   ]
+  }
+ ]
+}

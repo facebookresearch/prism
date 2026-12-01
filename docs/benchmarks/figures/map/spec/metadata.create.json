@@ -1,0 +1,704 @@
+{
+ "name": "metadata.create",
+ "alt": "System map of metadata.create with an example of 8 ranks on 2 nodes, 4 ranks per node. Left: rank 0 (followed, with a stopwatch) and ranks 1 to 3 on node 0, rank 4 (followed) and ranks 5 to 7 on node 1, each one CPU process. Middle: the shared mount that every node sees (NFS or Lustre). Right: the workdir <target>/prism-<run_id>/ with one directory per rank, rank-00000/ to rank-00007/. Setup makes each rank's directory (untimed). Prepare drops nothing, because the cache policy is as-is, and finds no file to measure (untimed). In the timed phase create, each rank creates its 100,000 files f0000000 to f0099999, each op one open with O_WRONLY, O_CREAT and O_EXCL, then close, timed per file. Verify lists each directory and stats every file; teardown unlinks them and removes each rank directory. The file rows are grey because the files exist only from create to teardown.",
+ "title": {
+  "text": "metadata.create: ranks create new empty files",
+  "cite": [
+   "facts:one_liner"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls in their own directories at the same time, except in prepare, where only the lowest rank of each node lists its node's rank directories.",
+  "notes": [
+   {
+    "text": "Each rank is one CPU process that calls os.open and os.close itself from Python: no thread, no child process, no GPU code, and no extra package or device needed.",
+    "src": [
+     "facts:measures.details[6]"
+    ]
+   },
+   {
+    "text": "In this example: 8 ranks x 100,000 files (files_per_rank, default) = 800,000 creates.",
+    "src": [
+     "computed:8 ranks x 100000 files_per_rank = 800000 creates, at most HISTOGRAM_THRESHOLD 1000000, so latency is exact"
+    ]
+   },
+   {
+    "text": "Under per_rank (the default) the code also runs on node-local targets: the first rank of each node makes any workdir it cannot see. The figure draws one shared mount.",
+    "src": [
+     "facts:runs_on.requirements[1]"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true,
+    "src": [
+     "facts:measures.details[6]"
+    ]
+   },
+   {
+    "id": "r1",
+    "kind": "cpu",
+    "rank": 1,
+    "src": [
+     "facts:measures.details[6]"
+    ]
+   },
+   {
+    "id": "r2",
+    "kind": "cpu",
+    "rank": 2,
+    "src": [
+     "facts:measures.details[6]"
+    ]
+   },
+   {
+    "id": "r3",
+    "kind": "cpu",
+    "rank": 3,
+    "src": [
+     "facts:measures.details[6]"
+    ]
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true,
+    "src": [
+     "facts:measures.details[6]"
+    ]
+   },
+   {
+    "id": "r5",
+    "kind": "cpu",
+    "rank": 5,
+    "src": [
+     "facts:measures.details[6]"
+    ]
+   },
+   {
+    "id": "r6",
+    "kind": "cpu",
+    "rank": 6,
+    "src": [
+     "facts:measures.details[6]"
+    ]
+   },
+   {
+    "id": "r7",
+    "kind": "cpu",
+    "rank": 7,
+    "src": [
+     "facts:measures.details[6]"
+    ]
+   }
+  ]
+ },
+ "nodes": [
+  {
+   "node": 0,
+   "callers": [
+    {
+     "caller": "r0",
+     "stopwatch": true,
+     "note": {
+      "text": "ranks 1 to 3 on node 0 do the same in their own directories"
+     }
+    }
+   ]
+  },
+  {
+   "node": 1,
+   "callers": [
+    {
+     "caller": "r4",
+     "note": {
+      "text": "ranks 5 to 7 on node 1 do the same in their own directories"
+     }
+    }
+   ]
+  }
+ ],
+ "nodesNote": {
+  "text": "Ranks do not wait for each other between ops."
+ },
+ "windowText": {
+  "text": "phase window open",
+  "cite": [
+   "facts:phases[2].span"
+  ]
+ },
+ "mount": {
+  "lines": [
+   "shared mount",
+   "seen by every node",
+   "(NFS or Lustre)",
+   "at <target>"
+  ],
+  "cite": [
+   "facts:runs_on.requirements[1]"
+  ]
+ },
+ "storage": {
+  "title": "shared FS (NFS/Lustre)",
+  "root": [
+   "<target>/",
+   "  prism-<run_id>/"
+  ],
+  "rows": [
+   {
+    "id": "d0",
+    "depth": 0,
+    "kind": "dir",
+    "text": "rank-00000/",
+    "note": "rank 0's, until step 7",
+    "cite": [
+     "facts:measures.details[2]"
+    ]
+   },
+   {
+    "id": "d0f0",
+    "depth": 1,
+    "text": "f0000000",
+    "note": "op 1 (step 3) until step 7",
+    "cite": [
+     "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    ],
+    "kind": "temp"
+   },
+   {
+    "id": "d0f1",
+    "depth": 1,
+    "text": "f0000001",
+    "note": "op 2 (step 4) until step 7",
+    "cite": [
+     "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    ],
+    "kind": "temp"
+   },
+   {
+    "id": "d0f2",
+    "depth": 1,
+    "text": "f0000002",
+    "note": "op 3 (step 4) until step 7",
+    "cite": [
+     "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    ],
+    "kind": "temp"
+   },
+   {
+    "id": "d0fn",
+    "depth": 1,
+    "text": "... f0099999",
+    "note": "last op, until step 7",
+    "cite": [
+     "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    ],
+    "kind": "temp"
+   },
+   {
+    "id": "d1",
+    "depth": 0,
+    "kind": "dir",
+    "text": "rank-00001/",
+    "note": "rank 1's, until step 7"
+   },
+   {
+    "id": "d2",
+    "depth": 0,
+    "kind": "dir",
+    "text": "rank-00002/",
+    "note": "rank 2's, until step 7"
+   },
+   {
+    "id": "d3",
+    "depth": 0,
+    "kind": "dir",
+    "text": "rank-00003/",
+    "note": "rank 3's, until step 7"
+   },
+   {
+    "id": "d4",
+    "depth": 0,
+    "kind": "dir",
+    "text": "rank-00004/",
+    "note": "rank 4's, until step 7",
+    "cite": [
+     "facts:measures.details[2]"
+    ]
+   },
+   {
+    "id": "d4f0",
+    "depth": 1,
+    "text": "f0000000",
+    "cite": [
+     "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    ],
+    "kind": "temp",
+    "note": "op 1 (step 3) until step 7"
+   },
+   {
+    "id": "d4f1",
+    "depth": 1,
+    "text": "f0000001",
+    "cite": [
+     "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    ],
+    "kind": "temp",
+    "note": "op 2 (step 4) until step 7"
+   },
+   {
+    "id": "d4f2",
+    "depth": 1,
+    "text": "f0000002",
+    "cite": [
+     "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    ],
+    "kind": "temp",
+    "note": "op 3 (step 4) until step 7"
+   },
+   {
+    "id": "d4fn",
+    "depth": 1,
+    "text": "... f0099999",
+    "cite": [
+     "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    ],
+    "kind": "temp",
+    "note": "last op, until step 7"
+   },
+   {
+    "id": "d5",
+    "depth": 0,
+    "kind": "dir",
+    "text": "rank-00005/",
+    "note": "rank 5's, until step 7"
+   },
+   {
+    "id": "d6",
+    "depth": 0,
+    "kind": "dir",
+    "text": "rank-00006/",
+    "note": "rank 6's, until step 7"
+   },
+   {
+    "id": "d7",
+    "depth": 0,
+    "kind": "dir",
+    "text": "rank-00007/",
+    "note": "rank 7's, until step 7"
+   }
+  ]
+ },
+ "phases": [
+  {
+   "id": "setup",
+   "label": "setup",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[0]"
+   ]
+  },
+  {
+   "id": "prepare",
+   "label": "prepare",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[1]"
+   ]
+  },
+  {
+   "id": "create",
+   "label": "create",
+   "note": "timed",
+   "timed": true,
+   "cite": [
+    "facts:phases[2]"
+   ]
+  },
+  {
+   "id": "verify",
+   "label": "verify",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[3]"
+   ]
+  },
+  {
+   "id": "teardown",
+   "label": "teardown",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[4]"
+   ]
+  },
+  {
+   "id": "record",
+   "label": "record",
+   "note": "the numbers",
+   "cite": [
+    "facts:metrics"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "phase": "setup",
+   "dur": 3,
+   "timed": false,
+   "list": "each rank makes its directory",
+   "caption": "Untimed. Each rank makes its own directory with one mkdir: rank-00000/ for rank 0, rank-00004/ for rank 4 (layout=per_rank, default). No file is created. The runner agrees on success before the phase, so every directory exists before any rank starts.",
+   "timer": "Setup is never timed.",
+   "cite": [
+    "facts:phases[0].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d0"
+     ],
+     "dir": "out",
+     "label": [
+      "mkdir rank-00000/"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 3.5,
+   "timed": false,
+   "list": "nothing dropped, then t0",
+   "caption": "Untimed. Cache policy as-is: nothing is dropped, and dentry and inode caches stay as they are. The lowest rank of each node, rank 0 and rank 4, lists its node's rank directories and finds no regular file, so residency is 0.0. Barrier, agreement, then each rank reads its clock: t0.",
+   "timer": "Prepare is never timed.",
+   "cite": [
+    "facts:phases[1].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d0",
+      "d1",
+      "d2",
+      "d3"
+     ],
+     "dir": "in",
+     "label": [
+      "list node 0's dirs:",
+      "no regular file yet"
+     ],
+     "cite": [
+      "facts:phases[1].span"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4",
+      "d5",
+      "d6",
+      "d7"
+     ],
+     "dir": "in",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "create",
+   "dur": 4.5,
+   "timed": true,
+   "list": "op 1: create f0000000",
+   "caption": "Op span: open(rank-00000/f0000000, O_WRONLY|O_CREAT|O_EXCL, 0644), which fails if the name exists, then close (durability=close, default). file_size=0 (default), so there is no write. The path and the counter are set before the span opens.",
+   "timer": "Span: one file create.",
+   "cite": [
+    "facts:measures.details[0]",
+    "facts:measures.op"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d0f0"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.55
+     ],
+     "label": [
+      "open(O_WRONLY|",
+      "O_CREAT|O_EXCL,",
+      "0644)"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "d0f0"
+     ],
+     "dir": "out",
+     "at": [
+      0.5,
+      1
+     ],
+     "label": [
+      "close(fd)"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4f0"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "create",
+   "dur": 4.5,
+   "timed": true,
+   "list": "ops 2 to 100,000",
+   "caption": "Ops 2, 3, and on to 100,000, one span each: f0000001, f0000002, up to f0099999, in index order. Each op is one latency sample. The other 7 ranks create their own files at the same time, each on its own clock.",
+   "timer": "Span: one file create.",
+   "cite": [
+    "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d0f1"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.34
+     ],
+     "label": [
+      "op 2: f0000001",
+      "open, close"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "d0f2"
+     ],
+     "dir": "out",
+     "at": [
+      0.33,
+      0.67
+     ],
+     "label": [
+      "op 3: f0000002",
+      "open, close"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "d0fn"
+     ],
+     "dir": "out",
+     "at": [
+      0.66,
+      1
+     ],
+     "label": [
+      "op 100,000:",
+      "f0099999"
+     ],
+     "cite": [
+      "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4f1"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.34
+     ],
+     "faint": true
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4f2"
+     ],
+     "dir": "out",
+     "at": [
+      0.33,
+      0.67
+     ],
+     "faint": true
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4fn"
+     ],
+     "dir": "out",
+     "at": [
+      0.66,
+      1
+     ],
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "create",
+   "dur": 3,
+   "timed": false,
+   "window": true,
+   "list": "100,000 ops done, t1",
+   "caption": "duration_s=null (default): no stonewall, so each rank stops after its 100,000th file and reads its own t1. The slowest rank sets wall_ns. Work between spans counts in ops_per_s, not in latency.",
+   "timer": "In the rate window, not in latency.",
+   "cite": [
+    "facts:measures.details[7]",
+    "facts:phases[2].outside"
+   ]
+  },
+  {
+   "phase": "verify",
+   "dur": 3.5,
+   "timed": false,
+   "list": "list dir, stat each file",
+   "caption": "Untimed. Each rank lists its directory once and checks it holds exactly the 100,000 names it created, then stats each: a regular file of 0 bytes. With file_size=0 nothing is read. A mismatch fails the run (verify_mismatch, exit 4).",
+   "timer": "Verify is never timed.",
+   "cite": [
+    "facts:phases[3].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d0",
+      "d0f0",
+      "d0f1",
+      "d0f2",
+      "d0fn"
+     ],
+     "dir": "in",
+     "label": [
+      "scandir once,",
+      "stat x100,000"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4",
+      "d4f0",
+      "d4f1",
+      "d4f2",
+      "d4fn"
+     ],
+     "dir": "in",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "teardown",
+   "dur": 3,
+   "timed": false,
+   "list": "unlink own files",
+   "caption": "Untimed. Each rank unlinks its 100,000 files by name, without a listing, then removes its own directory. Under per_rank no rank waits for another here.",
+   "timer": "Teardown is never timed.",
+   "cite": [
+    "facts:phases[4].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d0f0",
+      "d0f1",
+      "d0f2",
+      "d0fn",
+      "d0"
+     ],
+     "dir": "out",
+     "label": [
+      "unlink x100,000,",
+      "rmdir rank-00000/"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4f0",
+      "d4f1",
+      "d4f2",
+      "d4fn",
+      "d4"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "record",
+   "dur": 4,
+   "timed": false,
+   "list": "what is reported",
+   "caption": "One timed phase, create. Each latency sample is one create: open, then close. Setup, prepare, verify and teardown are never inside a sample or the window.",
+   "timer": "Latency: each create span. Rate: t0 to t1.",
+   "cite": [
+    "facts:phases[2].span",
+    "facts:metrics[0]",
+    "facts:metrics[1]"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "text": "ops_per_s = creates by all ranks / the longest rank window (t0 to t1), shown as creates/s. In this example 800,000 creates.",
+   "cite": [
+    "facts:metrics[0].formula",
+    "facts:metrics[0].unit",
+    "computed:8 ranks x 100000 files_per_rank = 800000 creates, at most HISTOGRAM_THRESHOLD 1000000, so latency is exact"
+   ]
+  },
+  {
+   "text": "latency.p50_ns / p99_ns: one sample is one create (open, then close), pooled over ranks; exact here, at 800,000 samples.",
+   "cite": [
+    "facts:metrics[1].formula",
+    "computed:8 ranks x 100000 files_per_rank = 800000 creates, at most HISTOGRAM_THRESHOLD 1000000, so latency is exact"
+   ]
+  },
+  {
+   "text": "straggler_ratio: slowest rank's window / the lower median rank's. exhausted_ranks: null, since there is no stonewall. throughput_bps: 0, since the files are empty.",
+   "cite": [
+    "facts:metrics[2].formula",
+    "facts:metrics[3].formula",
+    "facts:metrics[6].read"
+   ]
+  }
+ ]
+}

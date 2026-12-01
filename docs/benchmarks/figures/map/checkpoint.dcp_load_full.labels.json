@@ -1,0 +1,1283 @@
+{
+ "name": "checkpoint.dcp_load_full",
+ "style": "map",
+ "inputs_sha256": "aac7beb9089616c14db4723c89d9655e197fd88d41e35bb6b39f23067daa32c6",
+ "loop_s": 40,
+ "checkpoints": [
+  2,
+  4.8,
+  7.5,
+  10.8,
+  14,
+  18.5,
+  22.5,
+  25,
+  27.8,
+  30.5,
+  33,
+  36,
+  38.8
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 4,
+   "phase": "setup",
+   "step": "1/13"
+  },
+  {
+   "t0": 4,
+   "t1": 5.5,
+   "phase": "setup",
+   "step": "2/13"
+  },
+  {
+   "t0": 5.5,
+   "t1": 9.5,
+   "phase": "prepare",
+   "step": "3/13"
+  },
+  {
+   "t0": 9.5,
+   "t1": 12,
+   "phase": "prepare",
+   "step": "4/13"
+  },
+  {
+   "t0": 12,
+   "t1": 16,
+   "phase": "load",
+   "step": "5/13"
+  },
+  {
+   "t0": 16,
+   "t1": 21,
+   "phase": "load",
+   "step": "6/13"
+  },
+  {
+   "t0": 21,
+   "t1": 24,
+   "phase": "load",
+   "step": "7/13"
+  },
+  {
+   "t0": 24,
+   "t1": 26,
+   "phase": "load",
+   "step": "8/13"
+  },
+  {
+   "t0": 26,
+   "t1": 29.5,
+   "phase": "load",
+   "step": "9/13"
+  },
+  {
+   "t0": 29.5,
+   "t1": 31.5,
+   "phase": "load",
+   "step": "10/13"
+  },
+  {
+   "t0": 31.5,
+   "t1": 34.5,
+   "phase": "verify",
+   "step": "11/13"
+  },
+  {
+   "t0": 34.5,
+   "t1": 37.5,
+   "phase": "teardown",
+   "step": "12/13"
+  },
+  {
+   "t0": 37.5,
+   "t1": 40,
+   "phase": "record",
+   "step": "13/13"
+  }
+ ],
+ "labels": [
+  {
+   "text": "checkpoint.dcp_load_full: every rank loads the whole checkpoint",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    }
+   ]
+  },
+  {
+   "text": "animation 40 s · defaults",
+   "where": "title"
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0 and rank 4 on node 1, the local rank 0 of each node and the only ranks that count bytes. Ranks 1 to 3 and 5 to 7 load the same files at the same time and count 0 bytes.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "device=cuda (default): each rank is a GPU process on cuda:<local rank % GPUs torch sees>, so ranks 0 and 4 use cuda:0, and the 8 ranks form one NCCL group. Each of a node's 4 ranks needs a GPU of its own.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:device_for(0, n) = cuda:0 for any n >= 1, and ranks 0 and 4 are local rank 0 at 4 ranks per node"
+    }
+   ]
+  },
+  {
+   "text": "In each load, the rank's own process makes every file call, in its main thread: buffered reads into host memory, a decode on the CPU, then a copy to the GPU. No thread or child process reads the files.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "save_ranks=null (default) means the ranks of one node: ranks 0 to 3 save each checkpoint as 4 shard files, and ranks 4 to 7 save nothing.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "GPU process: a rank whose tensors sit on a CUDA device",
+   "where": "who strip legend"
+  },
+  {
+   "text": "Step 1 of 13, setup: ranks 0 to 3 save",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:synthetic_model.sizes(2**30, bfloat16, lognormal, 0, 0.05) gives 57 tensors; cut into 4 dim-0 chunks of ceil(n/4) elements, the 4 savers hold 268435504, 268435504, 268435504, 268435312 bytes of tensor data"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:synthetic_model.sizes(2**30, bfloat16, lognormal, 0, 0.05) gives 57 tensors; cut into 4 dim-0 chunks of ceil(n/4) elements, the 4 savers hold 268435504, 268435504, 268435504, 268435312 bytes of tensor data"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. All 8 ranks join one NCCL group. save_ranks=null means one node's ranks, so ranks 0 to 3 form a group and run dcp.save once per event into ckpt-0 to ckpt-4: each writes its __<r>_0.distcp, about 256 MiB, and fsyncs it; rank 0 also writes .metadata. Ranks 4 to 7 save nothing and wait for the saves to end.",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:synthetic_model.sizes(2**30, bfloat16, lognormal, 0, 0.05) gives 57 tensors; cut into 4 dim-0 chunks of ceil(n/4) elements, the 4 savers hold 268435504, 268435504, 268435504, 268435312 bytes of tensor data"
+    }
+   ]
+  },
+  {
+   "text": "Step 2 of 13, setup: build state dicts",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Every rank builds the whole 1 GiB state dict on the CPU, keeps its blake2b digests, zeroes it and moves it to its GPU, and reads each checkpoint's .metadata for the shard files it names. Ranks 0 and 4 also stat the 4 shard files of each checkpoint: that size is what each of their ops counts.",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "Step 3 of 13, prepare: evict page caches",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:each node names 25 files in this order: per checkpoint __0_0 to __3_0 then .metadata; _cache_plan cuts them at ceil(i*25/4) for i = 0..4, so shares of 7, 6, 6, 6, and rank 0's share is ckpt-0's 5 files and __0_0, __1_0 of ckpt-1"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:each node names 25 files in this order: per checkpoint __0_0 to __3_0 then .metadata; _cache_plan cuts them at ceil(i*25/4) for i = 0..4, so shares of 7, 6, 6, 6, and rank 0's share is ckpt-0's 5 files and __0_0, __1_0 of ckpt-1"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. cache=cold (default): each node's 4 ranks split its 25 named files, 20 shard files and 5 .metadata, into shares of 7, 6, 6, 6; each runs syncfs, then posix_fadvise(DONTNEED) on its share, retried while over 1 percent stays cached. Client page cache only: a server cache may still hold what setup wrote.",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:each node names 25 files in this order: per checkpoint __0_0 to __3_0 then .metadata; _cache_plan cuts them at ceil(i*25/4) for i = 0..4, so shares of 7, 6, 6, 6, and rank 0's share is ckpt-0's 5 files and __0_0, __1_0 of ckpt-1"
+    }
+   ]
+  },
+  {
+   "text": "Step 4 of 13, prepare: check, barrier, t0",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Ranks 0 and 4, the lowest rank of each node, measure their node's 25 files with mincore: above 1 percent cached fails the run with cache_not_cold (exit 3). A barrier and an agreement follow, then each rank reads its own clock: t0. The phase window of load opens.",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 5 of 13, load: op 1: .metadata",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Op span 1 starts: dcp.load of ckpt-0. Each rank opens and reads ckpt-0/.metadata, plans the reads of a full, unsharded copy, sends its plan to rank 0, the coordinator, and gets the final plan back. This exchange waits for every rank, so op 1 also holds the start skew between ranks.",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 6 of 13, load: op 1: shard files",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:57 tensors x 4 saving ranks = 228 saved chunks per checkpoint, 57 in each shard file"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:57 tensors x 4 saving ranks = 228 saved chunks per checkpoint, 57 in each shard file"
+    }
+   ]
+  },
+  {
+   "text": "Each rank opens the 4 shard files in turn and reads all 228 chunks, each with lseek, a few small reads, then one read of its tensor bytes, decodes it on the CPU and copies it to its GPU. The first of node 0's 4 ranks to read a page brings it from the server; the others may get it from node 0's page cache. Node 1 does the same.",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:57 tensors x 4 saving ranks = 228 saved chunks per checkpoint, 57 in each shard file"
+    }
+   ]
+  },
+  {
+   "text": "Step 7 of 13, load: op 1: all_gather",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "dcp.load ends in an all_gather over all 8 ranks, so op 1 ends on every rank with the slowest rank. Then torch.cuda.synchronize, and the op counts its bytes: ranks 0 and 4 the 4 shard files of ckpt-0, about 1 GiB, and every other rank 0. The .metadata read is not counted.",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "Step 8 of 13, load: Judge, zero, agree",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "untimed (between op spans, phase window open)",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "After each nonfinal span, every rank checks and zeroes its state dict, then waits for the GPU. The step agrees over the hub before the next load.",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Step 9 of 13, load: ops 2 to 5",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "Ops 2 to 5 load ckpt-1 to ckpt-4 the same way, one span each. Each checkpoint is its own set of files that prepare evicted, so no op rereads what an earlier op read.",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "Step 10 of 13, load: 5 ops done, t1",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "untimed (between op spans, phase window open)",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "After op 5 each rank sets logical_bytes and reads its clock: t1. Judging, zeroing and agreement between spans count in throughput outside latency.",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Step 11 of 13, verify: compare digests",
+   "where": "caption step 11",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 11",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Ranks 0 to 3 reread their shards, rank 0 also each .metadata, and check blake2b digests against setup. Ranks 4 to 7 reread nothing. Each rank then checks tensors from the last load. A mismatch fails with verify_mismatch (exit 4). If rank 0's checks pass, it stats ckpt-4's shards for the distinct bound.",
+   "where": "caption step 11",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 12 of 13, teardown: unlink own files",
+   "where": "caption step 12",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 12",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Each rank leaves the process group. Ranks 0 to 3 unlink their own shard file of every checkpoint, rank 0 also each .metadata and the .metadata.tmp, which is normally absent. Ranks 4 to 7 wrote nothing: they list their own (absent) shard files, unlink nothing, and try the rmdir calls; the last rank finds the directories empty (keep=false, default).",
+   "where": "caption step 12",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 13 of 13, record: what is reported",
+   "where": "caption step 13",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 13",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "The record holds one timed phase, load. Each latency sample is one rank's whole load of one checkpoint. Setup, cache preparation, verify and teardown are never inside a sample or the window. Teardown has removed every file of the tree (keep=false).",
+   "where": "caption step 13",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "node 0",
+   "where": "node"
+  },
+  {
+   "text": "+ ranks 1 to 3",
+   "where": "node note"
+  },
+  {
+   "text": "rank 0 · GPU process (cuda:0) · node 0",
+   "where": "caller",
+   "sources": [
+    {
+     "src": "computed:device_for(0, n) = cuda:0 for any n >= 1, and ranks 0 and 4 are local rank 0 at 4 ranks per node"
+    }
+   ]
+  },
+  {
+   "text": "saves; counts bytes",
+   "where": "caller note"
+  },
+  {
+   "text": "node 1",
+   "where": "node"
+  },
+  {
+   "text": "+ ranks 5 to 7",
+   "where": "node note"
+  },
+  {
+   "text": "rank 4 · GPU process (cuda:0) · node 1",
+   "where": "caller",
+   "sources": [
+    {
+     "src": "computed:device_for(0, n) = cuda:0 for any n >= 1, and ranks 0 and 4 are local rank 0 at 4 ranks per node"
+    }
+   ]
+  },
+  {
+   "text": "saves nothing; counts bytes",
+   "where": "caller note"
+  },
+  {
+   "text": "Every rank's op ends at the same all_gather.",
+   "where": "node column note",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "stopwatch",
+   "where": "stopwatch"
+  },
+  {
+   "text": "Setup is never timed.",
+   "where": "stopwatch step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:synthetic_model.sizes(2**30, bfloat16, lognormal, 0, 0.05) gives 57 tensors; cut into 4 dim-0 chunks of ceil(n/4) elements, the 4 savers hold 268435504, 268435504, 268435504, 268435312 bytes of tensor data"
+    }
+   ]
+  },
+  {
+   "text": "Setup is never timed.",
+   "where": "stopwatch step 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "Prepare is never timed.",
+   "where": "stopwatch step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:each node names 25 files in this order: per checkpoint __0_0 to __3_0 then .metadata; _cache_plan cuts them at ceil(i*25/4) for i = 0..4, so shares of 7, 6, 6, 6, and rank 0's share is ckpt-0's 5 files and __0_0, __1_0 of ckpt-1"
+    }
+   ]
+  },
+  {
+   "text": "Waiting for t0.",
+   "where": "stopwatch step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Span: one whole load.",
+   "where": "stopwatch step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Span: one whole load.",
+   "where": "stopwatch step 6",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:57 tensors x 4 saving ranks = 228 saved chunks per checkpoint, 57 in each shard file"
+    }
+   ]
+  },
+  {
+   "text": "Span: one whole load.",
+   "where": "stopwatch step 7",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "Between spans.",
+   "where": "stopwatch step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Span: one whole load.",
+   "where": "stopwatch step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "Between spans: not in latency.",
+   "where": "stopwatch step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Verify is never timed.",
+   "where": "stopwatch step 11",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Teardown is never timed.",
+   "where": "stopwatch step 12",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Latency: each load span. Throughput: t0 to t1.",
+   "where": "stopwatch step 13",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "phase window open",
+   "where": "stopwatch"
+  },
+  {
+   "text": "phase window closed",
+   "where": "stopwatch"
+  },
+  {
+   "text": "shared mount / seen by every node / (NFS or Lustre) / at <target>",
+   "where": "mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[4]"
+    }
+   ]
+  },
+  {
+   "text": "syscall",
+   "where": "mount legend"
+  },
+  {
+   "text": "data to caller",
+   "where": "mount legend"
+  },
+  {
+   "text": "shared FS, removed at teardown",
+   "where": "storage"
+  },
+  {
+   "text": "<target>/prism-checkpoint/  <run_id>/",
+   "where": "storage root"
+  },
+  {
+   "text": "ckpt-0/  op 1 loads it",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": ".metadata  written by rank 0",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": ".metadata.tmp  then renamed",
+   "where": "storage tree"
+  },
+  {
+   "text": "__0_0.distcp  saved by rank 0",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:synthetic_model.sizes(2**30, bfloat16, lognormal, 0, 0.05) gives 57 tensors; cut into 4 dim-0 chunks of ceil(n/4) elements, the 4 savers hold 268435504, 268435504, 268435504, 268435312 bytes of tensor data"
+    }
+   ]
+  },
+  {
+   "text": "__1_0.distcp  saved by rank 1",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:synthetic_model.sizes(2**30, bfloat16, lognormal, 0, 0.05) gives 57 tensors; cut into 4 dim-0 chunks of ceil(n/4) elements, the 4 savers hold 268435504, 268435504, 268435504, 268435312 bytes of tensor data"
+    }
+   ]
+  },
+  {
+   "text": "__2_0.distcp  saved by rank 2",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:synthetic_model.sizes(2**30, bfloat16, lognormal, 0, 0.05) gives 57 tensors; cut into 4 dim-0 chunks of ceil(n/4) elements, the 4 savers hold 268435504, 268435504, 268435504, 268435312 bytes of tensor data"
+    }
+   ]
+  },
+  {
+   "text": "__3_0.distcp  saved by rank 3",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:synthetic_model.sizes(2**30, bfloat16, lognormal, 0, 0.05) gives 57 tensors; cut into 4 dim-0 chunks of ceil(n/4) elements, the 4 savers hold 268435504, 268435504, 268435504, 268435312 bytes of tensor data"
+    }
+   ]
+  },
+  {
+   "text": "ckpt-1/  op 2: the same 5 files",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "ckpt-2/  op 3 loads it",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "ckpt-3/  op 4 loads it",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "ckpt-4/  op 5 loads it",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "dcp.save, 5 times: | write __0_0.distcp | per ckpt, then fsync",
+   "where": "packet in step 1"
+  },
+  {
+   "text": ".metadata.tmp, | fsync, rename to | .metadata",
+   "where": "packet in step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "read .metadata; | later, local rank 0 | stats each shard",
+   "where": "packet in step 2"
+  },
+  {
+   "text": "fadvise(DONTNEED) | ckpt-0 + 2 of ckpt-1 | on node 0's page | cache, no server call",
+   "where": "packet in step 3",
+   "sources": [
+    {
+     "src": "computed:each node names 25 files in this order: per checkpoint __0_0 to __3_0 then .metadata; _cache_plan cuts them at ceil(i*25/4) for i = 0..4, so shares of 7, 6, 6, 6, and rank 0's share is ckpt-0's 5 files and __0_0, __1_0 of ckpt-1"
+    }
+   ]
+  },
+  {
+   "text": "mincore: node 0's | 25 files, in its page | cache, no server call",
+   "where": "packet in step 4"
+  },
+  {
+   "text": "open .metadata | of ckpt-0",
+   "where": "packet in step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].op"
+    },
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "read: the index | of every chunk",
+   "where": "packet in step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "228 chunks: lseek, | small reads, then | the tensor bytes",
+   "where": "packet in step 6",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    },
+    {
+     "src": "computed:57 tensors x 4 saving ranks = 228 saved chunks per checkpoint, 57 in each shard file"
+    }
+   ]
+  },
+  {
+   "text": "op 2: ckpt-1 | .metadata, 4 shards",
+   "where": "packet in step 9",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "op 3: ckpt-2 | .metadata, 4 shards",
+   "where": "packet in step 9",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "op 4: ckpt-3 | .metadata, 4 shards",
+   "where": "packet in step 9",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "op 5: ckpt-4 | .metadata, 4 shards",
+   "where": "packet in step 9",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "reread __0_0.distcp | and .metadata | at each checkpoint",
+   "where": "packet in step 11",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "stat ckpt-4's | 4 shard files, for | the distinct bound",
+   "where": "packet in step 11",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "unlink __0_0.distcp | and .metadata of | each ckpt, rmdir",
+   "where": "packet in step 12"
+  },
+  {
+   "text": "1. ranks 0 to 3 save",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:synthetic_model.sizes(2**30, bfloat16, lognormal, 0, 0.05) gives 57 tensors; cut into 4 dim-0 chunks of ceil(n/4) elements, the 4 savers hold 268435504, 268435504, 268435504, 268435312 bytes of tensor data"
+    }
+   ]
+  },
+  {
+   "text": "2. build state dicts",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "3. evict page caches",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:each node names 25 files in this order: per checkpoint __0_0 to __3_0 then .metadata; _cache_plan cuts them at ceil(i*25/4) for i = 0..4, so shares of 7, 6, 6, 6, and rank 0's share is ckpt-0's 5 files and __0_0, __1_0 of ckpt-1"
+    }
+   ]
+  },
+  {
+   "text": "4. check, barrier, t0",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "5. op 1: .metadata",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "6. op 1: shard files",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:57 tensors x 4 saving ranks = 228 saved chunks per checkpoint, 57 in each shard file"
+    }
+   ]
+  },
+  {
+   "text": "7. op 1: all_gather",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "8. Judge, zero, agree",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "9. ops 2 to 5",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "10. 5 ops done, t1",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "11. compare digests",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "12. unlink own files",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "13. what is reported",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "setup: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[0]"
+    }
+   ]
+  },
+  {
+   "text": "prepare: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[1]"
+    }
+   ]
+  },
+  {
+   "text": "load: timed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[2]"
+    }
+   ]
+  },
+  {
+   "text": "verify: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[3]"
+    }
+   ]
+  },
+  {
+   "text": "teardown: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[4]"
+    }
+   ]
+  },
+  {
+   "text": "record: the numbers",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "throughput_bps = nodes x shard-file bytes of one checkpoint x 5 loads / the longest rank window, t0 to t1. Only local rank 0 counts, once per node; .metadata is not counted. Dashboard headline: throughput_per_node, that divided by the node count, read at device=cpu; this figure draws the default, device=cuda.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "latency.p50_ns and max_ns: one sample is one rank's whole load. All ranks end each op at the same all_gather, so these are completion times of 5 job-wide loads, not independent tail samples. ops_per_s: rank loads per second.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3]"
+    },
+    {
+     "src": "explain.json:metrics[4]"
+    },
+    {
+     "src": "explain.json:metrics[5]"
+    }
+   ]
+  },
+  {
+   "text": "logical_bytes: tensor bytes delivered into memory, 8 ranks x 5 loads x 1 GiB in this example, about ranks per node times the bytes counted.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[6]"
+    },
+    {
+     "src": "computed:8 ranks x 5 loads x 2**30 bytes = 42949672960 bytes (40 GiB) in this example"
+    }
+   ]
+  },
+  {
+   "text": "cache.residency_before_pct: percent of the first node's named files in its page cache, measured before the phase, at most 1 percent for cold; residency_min_pct and residency_max_pct give the lowest and highest node.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[8]"
+    }
+   ]
+  }
+ ]
+}

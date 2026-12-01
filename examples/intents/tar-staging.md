@@ -1,0 +1,1 @@
+measure how long /mnt/scratch takes to pack a source tree of 10,000 files and 1 GiB into a tar archive and to extract it again, at 1 and 8 ranks, 3 times each. Every extraction must finish within 60 seconds.

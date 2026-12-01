@@ -1,0 +1,758 @@
+{
+ "name": "workflow.untar",
+ "title": "workflow.untar: every rank unpacks a small-file archive on the shared filesystem",
+ "titleSrc": [
+  "facts:title"
+ ],
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0, which also builds the shared source tree, and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls on their own archive and directories at the same time.",
+  "notes": [
+   {
+    "text": "Every caller is a CPU process: each rank extracts with Python's tarfile inside its own process. There is no tar child process, no thread, and no GPU.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "In this example each of the 8 ranks extracts its own archive 5 times (events=5, per rank), so the timed phase creates 8 x 5 x 1,000 = 40,000 files.",
+    "src": [
+     "computed:8 ranks * events 5 * num_files 1000 = 40000"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "desc": "Sequence diagram of workflow.untar at its defaults, 8 ranks on 2 nodes, following rank 0 on node 0 and rank 4 on node 1, each one PRISM process that calls the shared filesystem server itself. Setup: rank 0 creates and writes one 1,000-file source tree and its manifest, buffered in node 0's page cache. After a barrier every rank reads the manifest, then creates its own archive, writes headers and padding and copies each tree file in with sendfile, buffered in its own node's page cache, and ends with fsync and close. Each rank then judges its archive against the manifest. Prepare at cache=as-is drops nothing and only measures page-cache residency. In the timed phase each op opens the archive, makes a new extract directory, and for each file looks up the path, creates the file, reads the member from the archive, which may come from node 0's page cache, writes it into the page cache, closes it, and sets its mode and time. Verify first judges the archive against the manifest. Verify rereads every extracted file, possibly from the page cache, and compares digests with the manifest.",
+ "legend": [
+  [
+   "meta",
+   "metadata call"
+  ],
+  [
+   "write",
+   "write"
+  ],
+  [
+   "read",
+   "read from the server"
+  ],
+  [
+   "cread",
+   "read, may hit the page cache"
+  ]
+ ],
+ "legendSrc": [
+  "facts:measures.details[2]",
+  "facts:measures.details[6]"
+ ],
+ "timing": {
+  "row": 1.5,
+  "head": 1.3,
+  "hold": 4
+ },
+ "lanes": [
+  {
+   "id": "r0",
+   "x": 182,
+   "caller": "r0",
+   "w": 112
+  },
+  {
+   "id": "pc",
+   "x": 312,
+   "cache": true,
+   "node": 0,
+   "label": "page cache of node 0",
+   "w": 96,
+   "src": [
+    "facts:measures.details[6]"
+   ]
+  },
+  {
+   "id": "r4",
+   "x": 438,
+   "caller": "r4",
+   "w": 112
+  },
+  {
+   "id": "pc1",
+   "x": 568,
+   "cache": true,
+   "node": 1,
+   "label": "page cache of node 1",
+   "w": 96
+  }
+ ],
+ "nodes": [
+  {
+   "node": 0,
+   "x0": 126,
+   "x1": 372,
+   "note": {
+    "text": "ranks 1-3 too"
+   }
+  },
+  {
+   "node": 1,
+   "x0": 382,
+   "x1": 628,
+   "note": {
+    "text": "ranks 5-7 too"
+   }
+  }
+ ],
+ "server": {
+  "x": 740,
+  "x0": 640,
+  "title": "shared filesystem server",
+  "sub": "seen by every node, NFS or Lustre",
+  "src": [
+   "facts:runs_on.requirements[4]"
+  ],
+  "tree": [
+   {
+    "id": "root",
+    "path": "<target>/prism-workflow/<run_id>/"
+   },
+   {
+    "id": "src",
+    "path": "├ src/d0000/",
+    "note": "built by rank 0",
+    "noteX": 776
+   },
+   {
+    "id": "files",
+    "path": "│   f00000000 … f00000999"
+   },
+   {
+    "id": "man",
+    "path": "├ src.manifest.json",
+    "note": "blake2b",
+    "noteX": 830
+   },
+   {
+    "id": "a0",
+    "path": "├ rank0/archive.tar",
+    "note": "made in setup",
+    "noteX": 830
+   },
+   {
+    "id": "x0",
+    "path": "│ rank0/extract0/ … 4/",
+    "note": "by ops 0-4",
+    "noteX": 840
+   },
+   {
+    "id": "a4",
+    "path": "├ rank4/archive.tar",
+    "note": "made in setup",
+    "noteX": 830
+   },
+   {
+    "id": "x4",
+    "path": "│ rank4/extract0/ … 4/",
+    "note": "by ops 0-4",
+    "noteX": 840
+   },
+   {
+    "id": "rest",
+    "path": "└ rank1/ … rank7/",
+    "note": "the others",
+    "noteX": 830
+   }
+  ]
+ },
+ "phases": [
+  {
+   "name": "setup",
+   "timed": false,
+   "band": "SETUP · untimed · rank 0 builds the tree, each rank writes its archive",
+   "intro": "before any clock runs, rank 0 builds one shared source tree and every rank archives it. Each rank then judges its archive against the manifest.",
+   "src": [
+    "facts:phases[0].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "src"
+     ],
+     "label": "mkdir prism-workflow/, <run_id>/, src/, src/d0000/",
+     "note": "rank 0 only (os.makedirs makes the parents), the others wait at a barrier",
+     "caption": "rank 0 makes the run directory, src/ and d0000/. Every other rank waits at a barrier until the tree is done."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "files"
+     ],
+     "dur": 1.3,
+     "label": "┌ per file ×1,000: open(f, O_WRONLY|O_CREAT|O_TRUNC)",
+     "note": "the create on the server, while the other ranks wait at a barrier",
+     "caption": "rank 0 creates each of the 1,000 files, f00000000 to f00000999, on the server."
+    },
+    {
+     "from": "r0",
+     "to": "pc",
+     "kind": "write",
+     "tree": [
+      "files"
+     ],
+     "dur": 1.3,
+     "label": "│ write(f, seeded bytes)",
+     "note": "64 MiB in all, buffered into node 0's page cache",
+     "caption": "rank 0 writes each file's seeded bytes, buffered into node 0's page cache."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "files"
+     ],
+     "dur": 1.3,
+     "label": "└ close(f)",
+     "note": "no fsync at cache=as-is (only under cache=cold)",
+     "caption": "rank 0 closes each file without fsync (fsync only under cache=cold)."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "man"
+     ],
+     "label": "open(src.manifest.json, O_WRONLY|O_CREAT|O_TRUNC)",
+     "note": "the create of the manifest",
+     "caption": "rank 0 creates the manifest that verify checks against."
+    },
+    {
+     "from": "r0",
+     "to": "pc",
+     "kind": "write",
+     "tree": [
+      "man"
+     ],
+     "label": "write(manifest JSON), close",
+     "note": "path, size and blake2b of every file, no fsync",
+     "caption": "rank 0 writes the manifest into node 0's page cache and closes it without fsync. Then the barrier lets the other ranks go on."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "a0"
+     ],
+     "label": "mkdir rank0/",
+     "also": {
+      "from": "r4",
+      "kind": "meta",
+      "label": "mkdir rank4/",
+      "src": []
+     },
+     "note": "each rank makes its own, after the barrier",
+     "caption": "after the barrier every rank makes its own directory, rank<r>/."
+    },
+    {
+     "from": "r0",
+     "to": "pc",
+     "kind": "cread",
+     "tree": [
+      "man",
+      "src",
+      "files"
+     ],
+     "label": "read src.manifest.json; walk src/",
+     "also": {
+      "from": "r4",
+      "kind": "read",
+      "label": "rank 4: server or node 1's cache",
+      "src": [
+       "facts:runs_on.requirements[4]"
+      ]
+     },
+     "note": "each rank checks the manifest against its params and the tree, and rank 0 wrote both on node 0",
+     "caption": "each rank reads the manifest and lists the tree. Rank 0's reads may come from node 0's page cache, rank 4's from the server unless a node 1 rank read them first."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "a0",
+      "a4"
+     ],
+     "label": "open(rank0/archive.tar, O_WRONLY|O_CREAT|O_TRUNC)",
+     "also": {
+      "from": "r4",
+      "kind": "meta",
+      "label": "rank 4: open(rank4/archive.tar, …)",
+      "src": []
+     },
+     "note": "each rank creates its own archive",
+     "caption": "each rank creates its own plain tar, rank<r>/archive.tar."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "src",
+      "files"
+     ],
+     "dur": 1.3,
+     "label": "┌ per entry ×1,001: lstat(src/d0000/f…)",
+     "note": "d0000/, then its files in sorted order, one listdir of src/ and of d0000/",
+     "caption": "for each entry, d0000/ and then each file, the rank lstats the tree path."
+    },
+    {
+     "from": "r0",
+     "to": "pc",
+     "kind": "write",
+     "tree": [
+      "a0",
+      "a4"
+     ],
+     "dur": 1.3,
+     "label": "│ write(archive.tar, 512 B header)",
+     "also": {
+      "from": "r4",
+      "to": "pc1",
+      "kind": "write",
+      "label": "rank 4: into node 1's page cache",
+      "src": []
+     },
+     "note": "buffered, into the node's page cache",
+     "caption": "each rank writes the entry's 512 B header into its archive, buffered in its own node's page cache."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "files"
+     ],
+     "dur": 1.3,
+     "label": "│ open(src/d0000/f…, O_RDONLY)",
+     "note": "for the 1,000 files, not for d0000/",
+     "caption": "for a file entry the rank opens the tree file read-only."
+    },
+    {
+     "from": "r0",
+     "to": "pc",
+     "kind": "cread",
+     "tree": [
+      "files"
+     ],
+     "dur": 1.3,
+     "label": "│ sendfile reads f (in the kernel)",
+     "also": {
+      "from": "r4",
+      "kind": "read",
+      "label": "rank 4: server or node 1's cache",
+      "src": [
+       "facts:runs_on.requirements[4]"
+      ]
+     },
+     "note": "no bytes come back to the rank. Rank 0 wrote f on node 0, so its read may hit node 0's page cache",
+     "caption": "sendfile copies the file inside the kernel. Rank 4 on node 1 reads the files rank 0 wrote, from the server unless a node 1 rank read them first."
+    },
+    {
+     "from": "r0",
+     "to": "pc",
+     "kind": "write",
+     "tree": [
+      "a0",
+      "a4"
+     ],
+     "dur": 1.3,
+     "label": "│ sendfile writes f's bytes into archive.tar",
+     "also": {
+      "from": "r4",
+      "to": "pc1",
+      "kind": "write",
+      "label": "rank 4: into node 1's page cache",
+      "src": []
+     },
+     "note": "buffered, like the headers",
+     "caption": "the same sendfile writes the bytes into the archive, buffered in the node's page cache."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "files"
+     ],
+     "dur": 1.3,
+     "label": "│ close(f)",
+     "note": "the tree file",
+     "caption": "the rank closes the tree file."
+    },
+    {
+     "from": "r0",
+     "to": "pc",
+     "kind": "write",
+     "tree": [
+      "a0",
+      "a4"
+     ],
+     "dur": 1.3,
+     "label": "└ write(archive.tar, zero pad to 512 B)",
+     "note": "then the next entry",
+     "caption": "zero padding ends the entry at a 512 B boundary, then the next entry, from its lstat on."
+    },
+    {
+     "from": "r0",
+     "to": "pc",
+     "kind": "write",
+     "tree": [
+      "a0",
+      "a4"
+     ],
+     "label": "write 2 end blocks; pad to 10,240 B",
+     "note": "67,880,960 B in all",
+     "caption": "two zero end blocks, then padding to a 10,240 B record: 67,880,960 B in all.",
+     "src": [
+      "computed:USTAR layout of the seed-0 tree: 512 B header for d0000 and each of 1,000 files, data padded to 512 B, 1,024 B end blocks, padded to a 10,240 B record = 67,880,960 B"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "tree": [
+      "a0",
+      "a4"
+     ],
+     "label": "fsync(archive.tar), close",
+     "also": {
+      "from": "r4",
+      "kind": "write",
+      "label": "rank 4: fsync, close its own",
+      "src": []
+     },
+     "note": "fsync sends the archive's dirty pages to the server, and the pages may stay in the node's page cache",
+     "caption": "each rank calls fsync, which sends its archive's dirty pages to the server before the close. The pages may stay in its node's page cache. Each rank then judges its archive against the manifest."
+    }
+   ]
+  },
+  {
+   "name": "prepare (cache)",
+   "timed": false,
+   "band": "PREPARE · untimed · cache=as-is (default): nothing is dropped",
+   "intro": "the runner leaves each archive as setup left it and only measures how much of it is cached.",
+   "src": [
+    "facts:phases[1].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "a0"
+     ],
+     "label": "stat(rank0/archive.tar)",
+     "note": "no fadvise, no cache_drop hook, no read-in",
+     "caption": "under cache=as-is each rank only stats the files of its share, here its own archive."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Node 0's lowest rank, rank 0, runs mincore over node 0's archives (plus any files under the job workdir), every page here (a sample above 4,096 files), and records residency_before_pct. Barrier, agreement, then each rank reads its clock: t0.",
+     "caption": "residency is measured, not enforced. Then come a barrier and an agreement, and each rank reads its clock (t0).",
+     "src": [
+      "facts:metrics[6]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "untar",
+   "timed": true,
+   "band": "UNTAR · timed · 1 op = extract the whole archive into a new directory",
+   "intro": "each rank extracts its own archive 5 times (events=5), each time into a new extract<i>/. One extraction is one timed op.",
+   "timer": [
+    "1 op =",
+    "1 whole",
+    "extraction"
+   ],
+   "timerSrc": [
+    "facts:measures.op",
+    "facts:measures.details[0]"
+   ],
+   "src": [
+    "facts:phases[2].span",
+    "facts:measures.op"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "a0"
+     ],
+     "label": "open(rank0/archive.tar, O_RDONLY|O_CLOEXEC)",
+     "note": "mode \"r:\": one open, read as plain tar, no format probes, open until the op closes it",
+     "caption": "op 0: the stopwatch starts, then the op opens the archive once and tarfile reads it as plain tar.",
+     "src": [
+      "facts:measures.details[0]",
+      "facts:measures.details[1]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "x0"
+     ],
+     "label": "lstat path parts; mkdir extract0/, extract0/d0000/ (0777)",
+     "note": "first member, d0000: the data filter's lstats, a stat of extract0/ that fails, then the 2 mkdirs, and the umask sets the mode",
+     "caption": "for the first member, d0000/, the data filter looks up the paths, then tarfile makes the op's new directory extract0/ and d0000/ in it.",
+     "src": [
+      "facts:measures.details[3]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "x0"
+     ],
+     "label": "┌ per file ×1,000: lstat every path part from /, stat d0000/",
+     "note": "the data filter's 2 realpath calls, then tarfile's check that the parent exists, more lookups for a deeper --target",
+     "caption": "before each file, the data filter's realpath lstats every part of the extract and file paths, then tarfile stats the parent directory.",
+     "src": [
+      "facts:measures.details[3]",
+      "facts:runs_on.requirements[5]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "x0"
+     ],
+     "label": "│ open(d0000/f00000000, O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC)",
+     "note": "the create, before any of the file's bytes are read",
+     "caption": "the file is created in extract0/d0000/, before tarfile reads any of its bytes."
+    },
+    {
+     "from": "r0",
+     "to": "pc",
+     "kind": "cread",
+     "timed": true,
+     "tree": [
+      "a0"
+     ],
+     "label": "│ read(archive.tar): the member's data",
+     "note": "up to 1 MiB per read, written and fsynced on node 0 in setup, not dropped (as-is): may come from node 0's page cache",
+     "caption": "tarfile reads the file's bytes from the archive. At cache=as-is they may come from node 0's page cache, not the server.",
+     "src": [
+      "facts:measures.details[6]"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": "pc",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "x0"
+     ],
+     "label": "│ write(fd, 33,577 B), close(fd)",
+     "note": "one read and one write per file here (each under 1 MiB): 1,993 B to 637,843 B. durability=close (default): no fsync. On NFS the close also sends the file's data to the server (inferred)",
+     "caption": "one write puts the file's bytes into node 0's page cache, and close ends the file without fsync (durability=close, default). On NFS the close also sends the data to the server (inferred).",
+     "src": [
+      "computed:tree_sizes(1000, 67108864, 'lognormal', 0) gives sizes from 1,993 B to 637,843 B",
+      "computed:tree_sizes(1000, 67108864, 'lognormal', 0)[0] = 33,577"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "x0"
+     ],
+     "label": "└ chmod(f00000000, 0644), utimensat(f00000000, mtime 0)",
+     "note": "as root (euid 0) also chown(f…, -1, -1), and a failed chmod or utime ends the run (io_error, exit 4)",
+     "caption": "tarfile sets the file's mode and time, then goes on to the next of the 1,000 files, from its lookups on.",
+     "src": [
+      "facts:measures.details[3]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "x0",
+      "a0"
+     ],
+     "label": "utimensat(d0000/), close(archive.tar)",
+     "note": "after the last file, then the stopwatch stops: one sample, 64 MiB written",
+     "caption": "after file f00000999 tarfile sets d0000/'s time, then the rank closes the archive. Op 0's stopwatch stops here.",
+     "src": [
+      "facts:measures.details[0]",
+      "facts:measures.details[3]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "x0",
+      "a0"
+     ],
+     "label": "same for extract1/ … extract4/  (ops 1-4)",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: its own extract0/ … 4/",
+      "src": [
+       "facts:measures.details[7]"
+      ]
+     },
+     "note": "each op reopens the archive and makes a new directory, no barrier between ops",
+     "caption": "ops 1 to 4 repeat it. The loop work between ops is inside the phase window but outside every op's stopwatch.",
+     "src": [
+      "facts:measures.details[7]"
+     ]
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "After its 5th op each rank reads its clock: t1, its own end of the window.",
+     "caption": "each rank's window ends at its own t1.",
+     "src": [
+      "facts:phases[2].span"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "verify",
+   "timed": false,
+   "band": "VERIFY · untimed · reread and compare digests",
+   "intro": "after the clocks stop, each rank judges its archive against the manifest. Then it rereads every file it extracted and compares it with the manifest.",
+   "src": [
+    "facts:phases[3].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "to": "pc",
+     "kind": "cread",
+     "tree": [
+      "x0"
+     ],
+     "label": "open, read 1 MiB chunks, close  ×5,000; blake2b",
+     "note": "the timed writes left these pages in node 0's page cache, so the reread may come from there",
+     "caption": "each file's blake2b must match the manifest, or the run fails with verify_mismatch (exit 4). The bytes may come from node 0's page cache.",
+     "src": [
+      "facts:phases[3].span"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "x0"
+     ],
+     "label": "walk extract0/ … extract4/",
+     "note": "a file the manifest does not list fails the run",
+     "caption": "a walk of each extraction looks for files the manifest does not list."
+    }
+   ]
+  },
+  {
+   "name": "teardown",
+   "timed": false,
+   "band": "TEARDOWN · untimed · remove what the run wrote",
+   "intro": "unless keep=true, each rank removes its own directory.",
+   "src": [
+    "facts:phases[4].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "a0",
+      "x0",
+      "src",
+      "man"
+     ],
+     "label": "rmtree rank0/, and rank 0 also src/ and src.manifest.json",
+     "note": "keep=false (default), then rmdir of the empty run directory",
+     "caption": "each rank removes rank<r>/, and rank 0 also removes the tree it built and its manifest.",
+     "src": [
+      "facts:phases[4].span"
+     ]
+    }
+   ]
+  }
+ ],
+ "finalCaption": "All stages shown. One timed op = one whole extraction: archive open, lookups, create, archive read, write, close, chmod, utimensat, archive close. Setup, prepare, verify and teardown are untimed.",
+ "finalCaptionSrc": [
+  "facts:phases[2].span",
+  "facts:measures.op",
+  "facts:measures.details[0]"
+ ],
+ "numbersTitle": "What the reported numbers mean",
+ "numbersSrc": [
+  "facts:metrics"
+ ],
+ "numbers": [
+  {
+   "name": "latency p50_ns",
+   "text": "the headline: one sample = one whole extraction of 1,000 files, pooled over ranks. p99 needs 100 ops: 20 ranks at events=5, so null in this 8-rank example.",
+   "src": [
+    "facts:metrics[0]",
+    "facts:metrics[1]"
+   ]
+  },
+  {
+   "name": "throughput_bps",
+   "text": "file bytes written by all ranks / the longest rank window (t0 to t1). In this example 8 ranks x 5 x 64 MiB = 2.5 GiB. Archive reads and metadata calls are not counted.",
+   "src": [
+    "facts:metrics[2]",
+    "computed:8 * 5 * 67108864 B = 2,684,354,560 B = 2.5 GiB"
+   ]
+  },
+  {
+   "name": "ops_per_s",
+   "text": "whole extractions per second, all ranks, not files per second.",
+   "src": [
+    "facts:metrics[3]"
+   ]
+  },
+  {
+   "name": "cache.residency_before_pct",
+   "text": "percent of the first node's archive bytes (plus any files under the job workdir) in its page cache before t0. residency_min_pct and residency_max_pct give the lowest and highest node.",
+   "src": [
+    "facts:metrics[6]"
+   ]
+  }
+ ],
+ "footer": "Not shown: cache=cold, which writes one archive per event and drops them all before t0, durability=fsync, which adds an fsync before each close, and durability=none, which leaves each file open until after t1.",
+ "footerSrc": [
+  "facts:phases[2].outside"
+ ],
+ "example": "1,000 files, 64 MiB, files_per_dir=1000, seed=0, events=5 (defaults). Paths are under <target>/prism-workflow/<run_id>/."
+}

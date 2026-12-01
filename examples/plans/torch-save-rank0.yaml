@@ -1,0 +1,23 @@
+schema: prism.plan/v1
+name: torch-save-rank0
+intent: measure rank 0 saving a 10 GiB torch.save checkpoint to /mnt/scratch on 8 ranks
+targets:
+  scratch: /mnt/scratch
+defaults:
+  repeat: 3
+jobs:
+  - name: save
+    scenario: checkpoint.torch_save
+    target: scratch
+    ranks: 8
+    params:
+      target_bytes: 10GiB
+      writer: rank0
+criteria:
+  - job: save
+    phase: save
+    metric: latency.max_ns
+    op: "<="
+    value: 60
+    unit: s
+    aggregate: max

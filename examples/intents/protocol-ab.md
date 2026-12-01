@@ -1,0 +1,1 @@
+compare NFS v4.2 against v3 on the same filer for metadata, data, and checkpoint IO. The filer's export is mounted twice, once with vers=4.2 and once with vers=3. Run file creates, file stats, 1 GiB file writes, cold 1 GiB file reads, and torch.save checkpoints on the CPU, at 1 and 8 ranks, 3 times each. v4.2 passes when it is at least as fast as v3 on each of them.

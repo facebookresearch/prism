@@ -1,0 +1,54 @@
+# site: launch.ranks_per_node=8
+# scenarios: checkpoint.dcp_load_full, data.read
+# node-hours per system: at most 43.58 at limits.max_job_minutes=10, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: eval-herd
+intent: >-
+  How long each eval worker takes to read a whole eval set and to load a whole
+  model when 8, 64, or 256 workers start together from cold caches.
+# One eval worker per rank, 8 per node, one per GPU of an 8-GPU node. The loads
+# run on the CPU, so no GPU is needed. The eval set is 512 files of 4 MiB (2 GiB)
+# at every rank count: under assign=all each rank reads world_size x
+# files_per_rank files, so files_per_rank is 512 / ranks and each rank count is
+# its own job. With cache cold and buffered IO each rank reads each file once.
+# The model is a 2 GiB bfloat16 state dict, about 1 billion parameters, loaded 3
+# times, each time from a cold checkpoint of its own. Each rank holds at most two
+# copies, 32 GiB per node. A repeat holds 3 loads per rank, so at 8 ranks read the
+# largest load (latency max); a p99 needs 100 loads in a repeat, which 64 and 256
+# ranks reach.
+# The 64-rank cells span 8 nodes, which makes this a dense campaign, so ask the
+# storage owner before you run any stage of it (docs/scheduling.md).
+targets:
+  fs: /mnt/shared/prism
+defaults:
+  repeat: 3
+jobs:
+  - name: evalset-8
+    scenario: data.read
+    target: fs
+    ranks: 8
+    params: &evalset {assign: all, cache: cold, io_mode: buffered, file_size: [4MiB], duration_s: null, files_per_rank: 64}
+  - name: evalset-64
+    scenario: data.read
+    target: fs
+    ranks: 64
+    params: {<<: *evalset, files_per_rank: 8}
+  # gated: run only in its own pass, after the storage owner agrees to 32 nodes
+  # reading the eval set cold at once
+  - name: evalset-256
+    scenario: data.read
+    target: fs
+    ranks: 256
+    params: {<<: *evalset, files_per_rank: 2}
+  - name: model-load
+    scenario: checkpoint.dcp_load_full
+    target: fs
+    params: &model {target_bytes: 2GiB, dtype: bfloat16, device: cpu, events: 3, cache: cold}
+    matrix: {ranks: [8, 64]}
+  # gated: run only in its own pass, after the storage owner agrees to 32 nodes
+  # loading one model cold at once
+  - name: model-load-256
+    scenario: checkpoint.dcp_load_full
+    target: fs
+    ranks: 256
+    params: *model

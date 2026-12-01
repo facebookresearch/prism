@@ -1,0 +1,916 @@
+{
+ "name": "workflow.git_clone",
+ "style": "seq",
+ "inputs_sha256": "9845783e145e73b86b83a02dd3f5490aa196fa8ed634830b37ed96b40ed3b37c",
+ "loop_s": 51,
+ "checkpoints": [
+  14.3,
+  19.3,
+  39.6,
+  42.8,
+  46,
+  48.8
+ ],
+ "timeline": [
+  {
+   "t0": 0.6,
+   "t1": 1.9,
+   "phase": "setup",
+   "step": "intro"
+  },
+  {
+   "t0": 1.9,
+   "t1": 3.8,
+   "phase": "setup",
+   "step": "1/7"
+  },
+  {
+   "t0": 3.8,
+   "t1": 5.7,
+   "phase": "setup",
+   "step": "2/7"
+  },
+  {
+   "t0": 5.7,
+   "t1": 7.6,
+   "phase": "setup",
+   "step": "3/7"
+  },
+  {
+   "t0": 7.6,
+   "t1": 9.5,
+   "phase": "setup",
+   "step": "4/7"
+  },
+  {
+   "t0": 9.5,
+   "t1": 11.4,
+   "phase": "setup",
+   "step": "5/7"
+  },
+  {
+   "t0": 11.4,
+   "t1": 13.3,
+   "phase": "setup",
+   "step": "6/7"
+  },
+  {
+   "t0": 13.3,
+   "t1": 15.2,
+   "phase": "setup",
+   "step": "7/7"
+  },
+  {
+   "t0": 15.2,
+   "t1": 16.5,
+   "phase": "prepare",
+   "step": "intro"
+  },
+  {
+   "t0": 16.5,
+   "t1": 18.4,
+   "phase": "prepare",
+   "step": "1/2"
+  },
+  {
+   "t0": 18.4,
+   "t1": 20.3,
+   "phase": "prepare",
+   "step": "2/2"
+  },
+  {
+   "t0": 20.3,
+   "t1": 21.6,
+   "phase": "clone",
+   "step": "intro"
+  },
+  {
+   "t0": 21.6,
+   "t1": 23.5,
+   "phase": "clone",
+   "step": "1/10"
+  },
+  {
+   "t0": 23.5,
+   "t1": 25.4,
+   "phase": "clone",
+   "step": "2/10"
+  },
+  {
+   "t0": 25.4,
+   "t1": 27.3,
+   "phase": "clone",
+   "step": "3/10"
+  },
+  {
+   "t0": 27.3,
+   "t1": 29.2,
+   "phase": "clone",
+   "step": "4/10"
+  },
+  {
+   "t0": 29.2,
+   "t1": 31.1,
+   "phase": "clone",
+   "step": "5/10"
+  },
+  {
+   "t0": 31.1,
+   "t1": 33,
+   "phase": "clone",
+   "step": "6/10"
+  },
+  {
+   "t0": 33,
+   "t1": 34.9,
+   "phase": "clone",
+   "step": "7/10"
+  },
+  {
+   "t0": 34.9,
+   "t1": 36.8,
+   "phase": "clone",
+   "step": "8/10"
+  },
+  {
+   "t0": 36.8,
+   "t1": 38.7,
+   "phase": "clone",
+   "step": "9/10"
+  },
+  {
+   "t0": 38.7,
+   "t1": 40.6,
+   "phase": "clone",
+   "step": "10/10"
+  },
+  {
+   "t0": 40.6,
+   "t1": 41.9,
+   "phase": "verify",
+   "step": "intro"
+  },
+  {
+   "t0": 41.9,
+   "t1": 43.8,
+   "phase": "verify",
+   "step": "1/1"
+  },
+  {
+   "t0": 43.8,
+   "t1": 45.1,
+   "phase": "teardown",
+   "step": "intro"
+  },
+  {
+   "t0": 45.1,
+   "t1": 47,
+   "phase": "teardown",
+   "step": "1/1"
+  }
+ ],
+ "labels": [
+  {
+   "text": "workflow.git_clone: every rank checks out a whole repo with git",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0 and rank 4 on node 1, each with the git child process it starts for each op. Ranks 1 to 3 and 5 to 7 run the same ops into their own directories at the same time.",
+   "where": "who strip"
+  },
+  {
+   "text": "Each rank is a CPU process: the benchmark needs only git and has no GPU or torch code. In the timed phase the rank makes no file call under the target itself. For each op it starts one new git child process, which makes every file call, and waits for it to exit.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "Each op the rank also starts 2 threads that drain git's stdout and stderr pipes. They touch no file on the mount. In setup only rank 0 writes file data: the tree, then the repo through 4 git child processes. Every rank then makes its own rank<r>/.",
+   "where": "who strip"
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "child process that a rank starts and waits for",
+   "where": "who strip legend"
+  },
+  {
+   "text": "Paths are under <target>/prism-workflow/<run_id>/. 1,000 files, 64 MiB, 5 checkouts per rank, cache=as-is: all defaults.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 writes the 1,000 seeded tree files, buffered, and the manifest. No other rank writes file data in setup.",
+   "where": "caption setup step 1",
+   "sources": [
+    {
+     "src": "computed:tree_sizes(1000, 67108864, 'lognormal', 0) cut from the seeded stream in 2**20-byte SEED_CHUNK pieces (build_tree) gives 1,063 os.write calls for the 1,000 files"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 starts each setup git command as a child process and waits for it.",
+   "where": "caption setup step 2"
+  },
+  {
+   "text": "git creates the bare repo repo.git.",
+   "where": "caption setup step 3"
+  },
+  {
+   "text": "git add reads every file of src/, which rank 0 has just written on node 0.",
+   "where": "caption setup step 4"
+  },
+  {
+   "text": "git add and git commit write the objects, the index, and the refs into repo.git.",
+   "where": "caption setup step 5"
+  },
+  {
+   "text": "git packs every object into one pack, so a clone reads one file, not one per object.",
+   "where": "caption setup step 6"
+  },
+  {
+   "text": "a barrier, then every rank makes its own directory. No checkout exists yet.",
+   "where": "caption setup step 7"
+  },
+  {
+   "text": "each node's ranks stat their share of the repo files. Nothing leaves any page cache.",
+   "where": "caption prepare step 1"
+  },
+  {
+   "text": "residency is measured, then a barrier and an agreement.",
+   "where": "caption prepare step 2"
+  },
+  {
+   "text": "each rank reads its clock: t0.",
+   "where": "caption clone step 1"
+  },
+  {
+   "text": "op 1: the stopwatch starts before the pipes are made.",
+   "where": "caption clone step 2"
+  },
+  {
+   "text": "rank 0 starts git clone as a child process in its own session, with hooks off.",
+   "where": "caption clone step 3"
+  },
+  {
+   "text": "git reads the shared pack: on node 0 it may come from the page cache, on node 1 often from the server.",
+   "where": "caption clone step 4"
+  },
+  {
+   "text": "git writes a copy of every objects/ file, the pack among them, into clone0/.git.",
+   "where": "caption clone step 5",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "the checkout reads its objects from the clone's own pack copy.",
+   "where": "caption clone step 6"
+  },
+  {
+   "text": "git writes the 1,000 tree files into clone0/d0000/. These 64 MiB are the op's bytes.",
+   "where": "caption clone step 7"
+  },
+  {
+   "text": "git exits and its output closes. The stopwatch for this op stops here.",
+   "where": "caption clone step 8"
+  },
+  {
+   "text": "PRISM kills and reaps git's process group between spans.",
+   "where": "caption clone step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "ops 2 to 5 repeat it with a new git each. Each rank reads t1 after its last op.",
+   "where": "caption clone step 10"
+  },
+  {
+   "text": "rank 0 rereads every file of its 5 checkouts. A difference fails the run with verify_mismatch.",
+   "where": "caption verify step 1",
+   "sources": [
+    {
+     "src": "computed:events=5 checkouts x num_files=1000 files = 5,000 files per rank"
+    }
+   ]
+  },
+  {
+   "text": "each rank removes rank<r>/, and rank 0 also removes repo.git and the tree.",
+   "where": "caption teardown step 1"
+  },
+  {
+   "text": "All stages shown. The red bracket is the phase window, t0 to t1. One latency sample = one op span: pipes, git's run, its exit and output. Setup, cache preparation, verify, and teardown are untimed.",
+   "where": "caption final",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "now",
+   "where": "legend"
+  },
+  {
+   "text": "call",
+   "where": "legend"
+  },
+  {
+   "text": "write",
+   "where": "legend"
+  },
+  {
+   "text": "read from the server",
+   "where": "legend"
+  },
+  {
+   "text": "read the page cache may serve",
+   "where": "legend"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "lane r0 caller"
+  },
+  {
+   "text": "git (child of rank 0) · child process · node 0",
+   "where": "lane g0 caller"
+  },
+  {
+   "text": "ranks 1 to 3 too",
+   "where": "node 0 note"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "lane r4 caller"
+  },
+  {
+   "text": "git (child of rank 4) · child process · node 1",
+   "where": "lane g4 caller"
+  },
+  {
+   "text": "ranks 5 to 7 too",
+   "where": "node 1 note"
+  },
+  {
+   "text": "node 0",
+   "where": "node box"
+  },
+  {
+   "text": "node 1",
+   "where": "node box"
+  },
+  {
+   "text": "shared filesystem server",
+   "where": "server box",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "NFS or Lustre, seen by every node",
+   "where": "server box",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "SETUP · untimed · rank 0 builds the tree and the repo",
+   "where": "phase band setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "before any clock runs, rank 0 writes the tree, and git commits and packs it.",
+   "where": "caption setup intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "src/d0000/, 64 MiB in 1,063 writes, buffered, no fsync, then the manifest",
+   "where": "row note setup 1",
+   "sources": [
+    {
+     "src": "computed:tree_sizes(1000, 67108864, 'lognormal', 0) cut from the seeded stream in 2**20-byte SEED_CHUNK pieces (build_tree) gives 1,063 os.write calls for the 1,000 files"
+    }
+   ]
+  },
+  {
+   "text": "open(O_CREAT|O_TRUNC) + write, 1,000 files",
+   "where": "row setup 1",
+   "sources": [
+    {
+     "src": "computed:tree_sizes(1000, 67108864, 'lognormal', 0) cut from the seeded stream in 2**20-byte SEED_CHUNK pieces (build_tree) gives 1,063 os.write calls for the 1,000 files"
+    }
+   ]
+  },
+  {
+   "text": "4 git child processes, one after another",
+   "where": "row note setup 2"
+  },
+  {
+   "text": "start git, wait",
+   "where": "row setup 2"
+  },
+  {
+   "text": "a new, empty bare repo",
+   "where": "row note setup 3"
+  },
+  {
+   "text": "git init --bare repo.git",
+   "where": "row setup 3"
+  },
+  {
+   "text": "rank 0 just wrote these files on node 0: may come from its page cache",
+   "where": "row note setup 4"
+  },
+  {
+   "text": "git add --all: read src/",
+   "where": "row setup 4"
+  },
+  {
+   "text": "loose objects, index, refs into repo.git",
+   "where": "row note setup 5"
+  },
+  {
+   "text": "add, commit: write objects",
+   "where": "row setup 5"
+  },
+  {
+   "text": "one pack, about 64 MiB: the seeded bytes do not compress",
+   "where": "row note setup 6"
+  },
+  {
+   "text": "git repack -a -d --quiet",
+   "where": "row setup 6"
+  },
+  {
+   "text": "All 8 ranks meet at a barrier. Then each rank makes its own empty rank<r>/ and names every file of repo.git for cache preparation.",
+   "where": "row setup 7"
+  },
+  {
+   "text": "PREPARE · untimed · cache=as-is: stat only, evict nothing",
+   "where": "phase band prepare",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "the runner brings the repo files to the phase's cache policy. Under as-is it only stats them.",
+   "where": "caption prepare intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "ranks 0-3 split node 0's list of files. Nothing is evicted, so node 0's page cache may still hold the pack",
+   "where": "row note prepare 1"
+  },
+  {
+   "text": "stat() its share of repo.git",
+   "where": "row prepare 1"
+  },
+  {
+   "text": "rank 4: its share on node 1",
+   "where": "row prepare 1 (concurrent)"
+  },
+  {
+   "text": "Each node's lowest rank, 0 and 4, measures residency over all of the node's files with mincore. Then a barrier and an agreement.",
+   "where": "row prepare 2"
+  },
+  {
+   "text": "CLONE · timed · 1 op span = 1 git clone of the whole tree",
+   "where": "phase band clone",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "each rank runs 5 checkouts back to back, each one span.",
+   "where": "caption clone intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "Each rank reads t0: its phase window opens. Ranks do not wait for each other from here on.",
+   "where": "row clone 1"
+  },
+  {
+   "text": "Op span opens: pipe() ×2 for git's stdout and stderr, 2 reader threads start. No call on the mount.",
+   "where": "row clone 2"
+  },
+  {
+   "text": "git clone --quiet --no-hardlinks repo.git rank0/clone0, hooks off, checkout.workers=1",
+   "where": "row note clone 3"
+  },
+  {
+   "text": "Popen: fork + exec git",
+   "where": "row clone 3"
+  },
+  {
+   "text": "node 0's page cache may serve it, node 1 often reads the server",
+   "where": "row note clone 4"
+  },
+  {
+   "text": "read objects/pack/ whole",
+   "where": "row clone 4"
+  },
+  {
+   "text": "rank 4's git: same pack",
+   "where": "row clone 4 (concurrent)"
+  },
+  {
+   "text": "a copy of every objects/ file: about 64 MiB, not counted",
+   "where": "row note clone 5",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "write clone0/.git/objects/ copy",
+   "where": "row clone 5",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "just written on node 0: may come from its page cache",
+   "where": "row note clone 6"
+  },
+  {
+   "text": "read the pack copy",
+   "where": "row clone 6"
+  },
+  {
+   "text": "the 64 MiB of tree files: the op's counted bytes",
+   "where": "row note clone 7"
+  },
+  {
+   "text": "create + write d0000/ ×1000",
+   "where": "row clone 7"
+  },
+  {
+   "text": "waitid, then the readers drain (up to 1 s), and the span ends",
+   "where": "row note clone 8"
+  },
+  {
+   "text": "exit, pipes close",
+   "where": "row clone 8"
+  },
+  {
+   "text": "Outside every op span: killpg(SIGKILL) of git's group, reap up to 2 s. Inside the phase window, in no latency sample.",
+   "where": "row clone 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "a new git each op, ranks do not wait for each other, then t1",
+   "where": "row note clone 10"
+  },
+  {
+   "text": "ops 2 to 5: clone1/ … clone4/",
+   "where": "row clone 10"
+  },
+  {
+   "text": "rank 4: clone0/ … clone4/",
+   "where": "row clone 10 (concurrent)"
+  },
+  {
+   "text": "VERIFY · untimed · reread every checkout",
+   "where": "phase band verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "after the clocks stop, each rank checks its checkouts against the manifest.",
+   "where": "caption verify intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "blake2b vs manifest, top-level .git skipped, may come from node 0's page cache",
+   "where": "row note verify 1",
+   "sources": [
+    {
+     "src": "computed:events=5 checkouts x num_files=1000 files = 5,000 files per rank"
+    }
+   ]
+  },
+  {
+   "text": "open + read 1 MiB, ×5,000",
+   "where": "row verify 1",
+   "sources": [
+    {
+     "src": "computed:events=5 checkouts x num_files=1000 files = 5,000 files per rank"
+    }
+   ]
+  },
+  {
+   "text": "TEARDOWN · untimed · remove the run directory",
+   "where": "phase band teardown",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "each rank removes what it made.",
+   "where": "caption teardown intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "keep=false (default), and only rank 0 removes repo.git and src/",
+   "where": "row note teardown 1"
+  },
+  {
+   "text": "rmtree rank0/, repo.git/, src/",
+   "where": "row teardown 1"
+  },
+  {
+   "text": "<target>/prism-workflow/<run_id>/",
+   "where": "server tree"
+  },
+  {
+   "text": "├ src/d0000/",
+   "where": "server tree"
+  },
+  {
+   "text": "1,000 files",
+   "where": "server tree"
+  },
+  {
+   "text": "├ repo.git/",
+   "where": "server tree"
+  },
+  {
+   "text": "bare, rank 0",
+   "where": "server tree"
+  },
+  {
+   "text": "│  objects/pack/",
+   "where": "server tree"
+  },
+  {
+   "text": "1 pack",
+   "where": "server tree"
+  },
+  {
+   "text": "├ rank0/clone0…4/",
+   "where": "server tree"
+  },
+  {
+   "text": "made in clone",
+   "where": "server tree"
+  },
+  {
+   "text": "├ rank4/clone0…4/",
+   "where": "server tree"
+  },
+  {
+   "text": "made in clone",
+   "where": "server tree"
+  },
+  {
+   "text": "└ rank1-3/, 5-7/",
+   "where": "server tree"
+  },
+  {
+   "text": "the same",
+   "where": "server tree"
+  },
+  {
+   "text": "untimed",
+   "where": "bracket setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket prepare",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED",
+   "where": "stopwatch clone",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "phase window t0 to t1",
+   "where": "stopwatch clone",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket teardown",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "latency p50_ns",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "computed:8 ranks x events=5 gives 40 ops; p90 needs 10, p99 needs 100"
+    }
+   ]
+  },
+  {
+   "text": "one sample = one whole checkout, git's start included. It is the dashboard headline, lower is better. In this example 8 ranks x 5 = 40 ops: p90 yes, p99 null.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "computed:8 ranks x events=5 gives 40 ops; p90 needs 10, p99 needs 100"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2]"
+    }
+   ]
+  },
+  {
+   "text": "checkouts per second, all ranks, over the longest window t0 to t1. It includes the kill and reap between spans.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2]"
+    }
+   ]
+  },
+  {
+   "text": "throughput_bps",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "the tree's 64 MiB per op over the same window. git's pack copy is not counted.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "residency_min/max_pct",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5]"
+    }
+   ]
+  },
+  {
+   "text": "lowest and highest node's percent of the repo files' bytes in its page cache before t0. Under as-is node 0 may be warm, node 1 cold.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5]"
+    }
+   ]
+  },
+  {
+   "text": "Not drawn: mode=worktree (one git reset --hard per op in a worktree added in setup), repo_url, cache=cold (one repo per event).",
+   "where": "footer",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  }
+ ]
+}

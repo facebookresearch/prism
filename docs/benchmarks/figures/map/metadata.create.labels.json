@@ -1,0 +1,885 @@
+{
+ "name": "metadata.create",
+ "style": "map",
+ "inputs_sha256": "48f8296df437a604ea7ae715b981fd10b316a3a8bf7469d11b67b2fc16c1783c",
+ "loop_s": 29,
+ "checkpoints": [
+  1.5,
+  4.8,
+  8.8,
+  13.3,
+  17,
+  20.3,
+  23.5,
+  27
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 3,
+   "phase": "setup",
+   "step": "1/8"
+  },
+  {
+   "t0": 3,
+   "t1": 6.5,
+   "phase": "prepare",
+   "step": "2/8"
+  },
+  {
+   "t0": 6.5,
+   "t1": 11,
+   "phase": "create",
+   "step": "3/8"
+  },
+  {
+   "t0": 11,
+   "t1": 15.5,
+   "phase": "create",
+   "step": "4/8"
+  },
+  {
+   "t0": 15.5,
+   "t1": 18.5,
+   "phase": "create",
+   "step": "5/8"
+  },
+  {
+   "t0": 18.5,
+   "t1": 22,
+   "phase": "verify",
+   "step": "6/8"
+  },
+  {
+   "t0": 22,
+   "t1": 25,
+   "phase": "teardown",
+   "step": "7/8"
+  },
+  {
+   "t0": 25,
+   "t1": 29,
+   "phase": "record",
+   "step": "8/8"
+  }
+ ],
+ "labels": [
+  {
+   "text": "metadata.create: ranks create new empty files",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    }
+   ]
+  },
+  {
+   "text": "animation 29 s · defaults",
+   "where": "title"
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls in their own directories at the same time, except in prepare, where only the lowest rank of each node lists its node's rank directories.",
+   "where": "who strip"
+  },
+  {
+   "text": "Each rank is one CPU process that calls os.open and os.close itself from Python: no thread, no child process, no GPU code, and no extra package or device needed.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[6]"
+    }
+   ]
+  },
+  {
+   "text": "In this example: 8 ranks x 100,000 files (files_per_rank, default) = 800,000 creates.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:8 ranks x 100000 files_per_rank = 800000 creates, at most HISTOGRAM_THRESHOLD 1000000, so latency is exact"
+    }
+   ]
+  },
+  {
+   "text": "Under per_rank (the default) the code also runs on node-local targets: the first rank of each node makes any workdir it cannot see. The figure draws one shared mount.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[1]"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "Step 1 of 8, setup: each rank makes its directory",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Each rank makes its own directory with one mkdir: rank-00000/ for rank 0, rank-00004/ for rank 4 (layout=per_rank, default). No file is created. The runner agrees on success before the phase, so every directory exists before any rank starts.",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 2 of 8, prepare: nothing dropped, then t0",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Cache policy as-is: nothing is dropped, and dentry and inode caches stay as they are. The lowest rank of each node, rank 0 and rank 4, lists its node's rank directories and finds no regular file, so residency is 0.0. Barrier, agreement, then each rank reads its clock: t0.",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 3 of 8, create: op 1: create f0000000",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "Op span: open(rank-00000/f0000000, O_WRONLY|O_CREAT|O_EXCL, 0644), which fails if the name exists, then close (durability=close, default). file_size=0 (default), so there is no write. The path and the counter are set before the span opens.",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "Step 4 of 8, create: ops 2 to 100,000",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    }
+   ]
+  },
+  {
+   "text": "Ops 2, 3, and on to 100,000, one span each: f0000001, f0000002, up to f0099999, in index order. Each op is one latency sample. The other 7 ranks create their own files at the same time, each on its own clock.",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    }
+   ]
+  },
+  {
+   "text": "Step 5 of 8, create: 100,000 ops done, t1",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "untimed (between op spans, phase window open)",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "duration_s=null (default): no stonewall, so each rank stops after its 100,000th file and reads its own t1. The slowest rank sets wall_ns. Work between spans counts in ops_per_s, not in latency.",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Step 6 of 8, verify: list dir, stat each file",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Each rank lists its directory once and checks it holds exactly the 100,000 names it created, then stats each: a regular file of 0 bytes. With file_size=0 nothing is read. A mismatch fails the run (verify_mismatch, exit 4).",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 7 of 8, teardown: unlink own files",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Each rank unlinks its 100,000 files by name, without a listing, then removes its own directory. Under per_rank no rank waits for another here.",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 8 of 8, record: what is reported",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "One timed phase, create. Each latency sample is one create: open, then close. Setup, prepare, verify and teardown are never inside a sample or the window.",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "node 0",
+   "where": "node"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "caller",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[6]"
+    }
+   ]
+  },
+  {
+   "text": "ranks 1 to 3 on node 0 do the same in their own directories",
+   "where": "caller note"
+  },
+  {
+   "text": "node 1",
+   "where": "node"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "caller",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[6]"
+    }
+   ]
+  },
+  {
+   "text": "ranks 5 to 7 on node 1 do the same in their own directories",
+   "where": "caller note"
+  },
+  {
+   "text": "Ranks do not wait for each other between ops.",
+   "where": "node column note"
+  },
+  {
+   "text": "stopwatch",
+   "where": "stopwatch"
+  },
+  {
+   "text": "Setup is never timed.",
+   "where": "stopwatch step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Prepare is never timed.",
+   "where": "stopwatch step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Span: one file create.",
+   "where": "stopwatch step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "Span: one file create.",
+   "where": "stopwatch step 4",
+   "sources": [
+    {
+     "src": "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    }
+   ]
+  },
+  {
+   "text": "In the rate window, not in latency.",
+   "where": "stopwatch step 5",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Verify is never timed.",
+   "where": "stopwatch step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Teardown is never timed.",
+   "where": "stopwatch step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Latency: each create span. Rate: t0 to t1.",
+   "where": "stopwatch step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "phase window open",
+   "where": "stopwatch",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "phase window closed",
+   "where": "stopwatch",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "shared mount / seen by every node / (NFS or Lustre) / at <target>",
+   "where": "mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[1]"
+    }
+   ]
+  },
+  {
+   "text": "syscall",
+   "where": "mount legend"
+  },
+  {
+   "text": "data to caller",
+   "where": "mount legend"
+  },
+  {
+   "text": "shared FS (NFS/Lustre)",
+   "where": "storage"
+  },
+  {
+   "text": "<target>/  prism-<run_id>/",
+   "where": "storage root"
+  },
+  {
+   "text": "rank-00000/  rank 0's, until step 7",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "f0000000  op 1 (step 3) until step 7",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    }
+   ]
+  },
+  {
+   "text": "f0000001  op 2 (step 4) until step 7",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    }
+   ]
+  },
+  {
+   "text": "f0000002  op 3 (step 4) until step 7",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    }
+   ]
+  },
+  {
+   "text": "... f0099999  last op, until step 7",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    }
+   ]
+  },
+  {
+   "text": "rank-00001/  rank 1's, until step 7",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank-00002/  rank 2's, until step 7",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank-00003/  rank 3's, until step 7",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank-00004/  rank 4's, until step 7",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "f0000000  op 1 (step 3) until step 7",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    }
+   ]
+  },
+  {
+   "text": "f0000001  op 2 (step 4) until step 7",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    }
+   ]
+  },
+  {
+   "text": "f0000002  op 3 (step 4) until step 7",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    }
+   ]
+  },
+  {
+   "text": "... f0099999  last op, until step 7",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    }
+   ]
+  },
+  {
+   "text": "rank-00005/  rank 5's, until step 7",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank-00006/  rank 6's, until step 7",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank-00007/  rank 7's, until step 7",
+   "where": "storage tree"
+  },
+  {
+   "text": "mkdir rank-00000/",
+   "where": "packet in step 1"
+  },
+  {
+   "text": "list node 0's dirs: | no regular file yet",
+   "where": "packet in step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "open(O_WRONLY| | O_CREAT|O_EXCL, | 0644)",
+   "where": "packet in step 3"
+  },
+  {
+   "text": "close(fd)",
+   "where": "packet in step 3"
+  },
+  {
+   "text": "op 2: f0000001 | open, close",
+   "where": "packet in step 4"
+  },
+  {
+   "text": "op 3: f0000002 | open, close",
+   "where": "packet in step 4"
+  },
+  {
+   "text": "op 100,000: | f0099999",
+   "where": "packet in step 4",
+   "sources": [
+    {
+     "src": "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    }
+   ]
+  },
+  {
+   "text": "scandir once, | stat x100,000",
+   "where": "packet in step 6"
+  },
+  {
+   "text": "unlink x100,000, | rmdir rank-00000/",
+   "where": "packet in step 7"
+  },
+  {
+   "text": "1. each rank makes its directory",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "2. nothing dropped, then t0",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "3. op 1: create f0000000",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "4. ops 2 to 100,000",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "computed:Layout.name(i) for i in range(100000) gives f0000000 to f0099999; rank r's directory is rank-{r:05d}"
+    }
+   ]
+  },
+  {
+   "text": "5. 100,000 ops done, t1",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "6. list dir, stat each file",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "7. unlink own files",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "8. what is reported",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "setup: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[0]"
+    }
+   ]
+  },
+  {
+   "text": "prepare: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[1]"
+    }
+   ]
+  },
+  {
+   "text": "create: timed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[2]"
+    }
+   ]
+  },
+  {
+   "text": "verify: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[3]"
+    }
+   ]
+  },
+  {
+   "text": "teardown: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[4]"
+    }
+   ]
+  },
+  {
+   "text": "record: the numbers",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s = creates by all ranks / the longest rank window (t0 to t1), shown as creates/s. In this example 800,000 creates.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[0].unit"
+    },
+    {
+     "src": "computed:8 ranks x 100000 files_per_rank = 800000 creates, at most HISTOGRAM_THRESHOLD 1000000, so latency is exact"
+    }
+   ]
+  },
+  {
+   "text": "latency.p50_ns / p99_ns: one sample is one create (open, then close), pooled over ranks; exact here, at 800,000 samples.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "computed:8 ranks x 100000 files_per_rank = 800000 creates, at most HISTOGRAM_THRESHOLD 1000000, so latency is exact"
+    }
+   ]
+  },
+  {
+   "text": "straggler_ratio: slowest rank's window / the lower median rank's. exhausted_ranks: null, since there is no stonewall. throughput_bps: 0, since the files are empty.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].formula"
+    },
+    {
+     "src": "explain.json:metrics[3].formula"
+    },
+    {
+     "src": "explain.json:metrics[6].read"
+    }
+   ]
+  }
+ ]
+}

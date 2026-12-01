@@ -1,0 +1,856 @@
+{
+ "name": "metadata.list",
+ "style": "map",
+ "inputs_sha256": "93c2f0b19c97368db7cdd3a59cb2753a426fe42d7d1d5244e0521ad807edd69b",
+ "loop_s": 36.5,
+ "checkpoints": [
+  2,
+  6.5,
+  10.3,
+  14,
+  19.5,
+  24,
+  27.5,
+  31,
+  34.5
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 4,
+   "phase": "setup",
+   "step": "1/9"
+  },
+  {
+   "t0": 4,
+   "t1": 9,
+   "phase": "prepare",
+   "step": "2/9"
+  },
+  {
+   "t0": 9,
+   "t1": 11.5,
+   "phase": "prepare",
+   "step": "3/9"
+  },
+  {
+   "t0": 11.5,
+   "t1": 16.5,
+   "phase": "list",
+   "step": "4/9"
+  },
+  {
+   "t0": 16.5,
+   "t1": 22.5,
+   "phase": "list",
+   "step": "5/9"
+  },
+  {
+   "t0": 22.5,
+   "t1": 25.5,
+   "phase": "list",
+   "step": "6/9"
+  },
+  {
+   "t0": 25.5,
+   "t1": 29.5,
+   "phase": "verify",
+   "step": "7/9"
+  },
+  {
+   "t0": 29.5,
+   "t1": 32.5,
+   "phase": "teardown",
+   "step": "8/9"
+  },
+  {
+   "t0": 32.5,
+   "t1": 36.5,
+   "phase": "record",
+   "step": "9/9"
+  }
+ ],
+ "labels": [
+  {
+   "text": "metadata.list: each rank lists its own directory again and again",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    }
+   ]
+  },
+  {
+   "text": "animation 36.5 s · defaults",
+   "where": "title"
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0 and rank 4 on node 1, the lowest rank of each node. Ranks 1 to 3 and 5 to 7 make the same calls on their own directories at the same time.",
+   "where": "who strip"
+  },
+  {
+   "text": "Each rank lists with Python's os.scandir in its own process: no threads, no child processes, no GPU or torch code (requires is empty).",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "The lowest rank of each node, rank 0 and rank 4 here, also walks its node's rank directories before the timed phase.",
+   "where": "who strip"
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "Step 1 of 9, setup: each rank creates its 1,000 files",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Each rank makes its own directory in the workdir (rank 0: rank-00000/), then creates 1,000 empty files f0000000 to f0000999 in it (files_per_rank=1000, file_size=0, defaults): open(O_WRONLY|O_CREAT|O_EXCL, 0644), then close, no write.",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 2 of 9, prepare: node leads walk their rank directories",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:4 ranks per node = 4 rank directories listed per node"
+    },
+    {
+     "src": "computed:4 ranks per node x 1,000 files per rank = 4,000 files stat'ed for size per node"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:4 ranks per node = 4 rank directories listed per node"
+    },
+    {
+     "src": "computed:4 ranks per node x 1,000 files per rank = 4,000 files stat'ed for size per node"
+    }
+   ]
+  },
+  {
+   "text": "Untimed, nothing dropped (cache as-is). The lowest rank of each node lists its ranks' directories and stats each file for size. Setup listed nothing, so these first listings on each node come from the server. Here each lead lists 4 directories and stats 4,000 files for size, then measures residency.",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:4 ranks per node = 4 rank directories listed per node"
+    },
+    {
+     "src": "computed:4 ranks per node x 1,000 files per rank = 4,000 files stat'ed for size per node"
+    }
+   ]
+  },
+  {
+   "text": "Step 3 of 9, prepare: barrier, then t0",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "computed:8 ranks x 1,000 files = 8,000 paths > SAMPLE_FILES (4,096) and every size is 0, so cache._sample measures no file and cache._percent returns 0.0"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "computed:8 ranks x 1,000 files = 8,000 paths > SAMPLE_FILES (4,096) and every size is 0, so cache._sample measures no file and cache._percent returns 0.0"
+    }
+   ]
+  },
+  {
+   "text": "The residency of the 0-byte files is 0.0 percent. A barrier, then counters are read (client counters only on an NFS or Lustre mount), an agreement of all 8 ranks, then each rank reads its own clock: t0. The phase window of list opens.",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "computed:8 ranks x 1,000 files = 8,000 paths > SAMPLE_FILES (4,096) and every size is 0, so cache._sample measures no file and cache._percent returns 0.0"
+    }
+   ]
+  },
+  {
+   "text": "Step 4 of 9, list: op 1: list rank-00000/",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "Op span: list(os.scandir(rank-00000/)) read to the end, which builds 1,000 os.DirEntry inside the span. stat_entries=false (default): no stat. The walk listed this directory in prepare, so the entries may come from node 0's directory cache.",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "Step 5 of 9, list: ops 2, 3, ...: the same listing",
+   "where": "caption step 5"
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 5"
+  },
+  {
+   "text": "Each op lists rank-00000/ again, one span each: always the rank's one directory (tree_depth=0). Spans differ in length, and rank 4 keeps its own pace. A new op starts until 300 s (duration_s) have passed, or until 10,000,000 listings (listings).",
+   "where": "caption step 5"
+  },
+  {
+   "text": "Step 6 of 9, list: 300 s pass, then t1",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "untimed (between op spans, phase window open)",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "No op starts once 300 s have passed since the loop began; the op then running finishes, and the clock read after the loop is t1. Picking the directory and counting its entries happen between spans: in the window, in no latency.",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Step 7 of 9, verify: each lists once, checks names, counts",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Each rank lists its own directory once (rank 0: rank-00000/) and checks it holds exactly f0000000 to f0000999, all regular files. Only then: every timed listing must have seen 1,000 entries. A mismatch fails the run with verify_mismatch, exit 4.",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 8 of 9, teardown: unlink the 1,000 files",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Each rank unlinks its 1,000 files by name and removes its own directory (rank 0: rank-00000/) without listing it. Then the runner removes the workdir prism-<run_id>/, which lists it.",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 9 of 9, numbers: what is reported",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "One latency sample is one full listing of one directory. ops_per_s counts the listings of all 8 ranks over the longest window. Setup, the walk, verify, and teardown are never inside a sample or the window. The tree shows the files as setup made them; teardown has removed them.",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "node 0",
+   "where": "node"
+  },
+  {
+   "text": "ranks 1 to 3 too",
+   "where": "node note"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "caller",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "node 1",
+   "where": "node"
+  },
+  {
+   "text": "ranks 5 to 7 too",
+   "where": "node note"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "caller",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "same calls, own clock, own directory",
+   "where": "caller note"
+  },
+  {
+   "text": "Ranks do not wait for each other between ops.",
+   "where": "node column note"
+  },
+  {
+   "text": "stopwatch",
+   "where": "stopwatch"
+  },
+  {
+   "text": "Setup is never timed.",
+   "where": "stopwatch step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Prepare is never timed.",
+   "where": "stopwatch step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:4 ranks per node = 4 rank directories listed per node"
+    },
+    {
+     "src": "computed:4 ranks per node x 1,000 files per rank = 4,000 files stat'ed for size per node"
+    }
+   ]
+  },
+  {
+   "text": "Waiting for t0.",
+   "where": "stopwatch step 3",
+   "sources": [
+    {
+     "src": "computed:8 ranks x 1,000 files = 8,000 paths > SAMPLE_FILES (4,096) and every size is 0, so cache._sample measures no file and cache._percent returns 0.0"
+    }
+   ]
+  },
+  {
+   "text": "Span: one full listing.",
+   "where": "stopwatch step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "Span: one full listing.",
+   "where": "stopwatch step 5"
+  },
+  {
+   "text": "Between spans: not in latency.",
+   "where": "stopwatch step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Verify is never timed.",
+   "where": "stopwatch step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Teardown is never timed.",
+   "where": "stopwatch step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Latency: each listing. Rate: t0 to t1.",
+   "where": "stopwatch step 9",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "phase window open",
+   "where": "stopwatch"
+  },
+  {
+   "text": "phase window closed",
+   "where": "stopwatch"
+  },
+  {
+   "text": "one mount / at <target> / every node / mounts it",
+   "where": "mount"
+  },
+  {
+   "text": "syscall",
+   "where": "mount legend"
+  },
+  {
+   "text": "data to caller",
+   "where": "mount legend"
+  },
+  {
+   "text": "storage under test (workdir)",
+   "where": "storage"
+  },
+  {
+   "text": "<target>/",
+   "where": "storage root"
+  },
+  {
+   "text": "prism-<run_id>/  the workdir",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank-00000/  rank 0, node 0",
+   "where": "storage tree"
+  },
+  {
+   "text": "f0000000",
+   "where": "storage tree"
+  },
+  {
+   "text": "f0000001",
+   "where": "storage tree"
+  },
+  {
+   "text": "... f0000002 to f0000998",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:files_per_rank=1000 gives names f0000000 to f0000999"
+    }
+   ]
+  },
+  {
+   "text": "f0000999  empty, 0 bytes",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank-00001/  rank 1, node 0",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank-00002/  rank 2, node 0",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank-00003/  rank 3, node 0",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank-00004/  rank 4, node 1",
+   "where": "storage tree"
+  },
+  {
+   "text": "f0000000",
+   "where": "storage tree"
+  },
+  {
+   "text": "f0000001",
+   "where": "storage tree"
+  },
+  {
+   "text": "... f0000002 to f0000998",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:files_per_rank=1000 gives names f0000000 to f0000999"
+    }
+   ]
+  },
+  {
+   "text": "f0000999  empty, 0 bytes",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank-00005/  rank 5, node 1",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank-00006/  rank 6, node 1",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank-00007/  rank 7, node 1",
+   "where": "storage tree"
+  },
+  {
+   "text": "mkdir rank-00000 | 1,000 x open(O_EXCL) | and close, no write",
+   "where": "packet in step 1"
+  },
+  {
+   "text": "mkdir rank-00004 | the same 1,000 files",
+   "where": "packet in step 1"
+  },
+  {
+   "text": "list 4 dirs | from the server",
+   "where": "packet in step 2",
+   "sources": [
+    {
+     "src": "computed:4 ranks per node = 4 rank directories listed per node"
+    }
+   ]
+  },
+  {
+   "text": "stat 4,000 sizes",
+   "where": "packet in step 2",
+   "sources": [
+    {
+     "src": "computed:4 ranks per node x 1,000 files per rank = 4,000 files stat'ed for size per node"
+    }
+   ]
+  },
+  {
+   "text": "os.scandir | of rank-00000/",
+   "where": "packet in step 4"
+  },
+  {
+   "text": "1,000 DirEntry | may come from node | 0's directory cache",
+   "where": "packet in step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "op 2, 3, ...: | 1,000 entries each",
+   "where": "packet in step 5"
+  },
+  {
+   "text": "verify: 1 listing | names and kinds, | then the counts",
+   "where": "packet in step 7"
+  },
+  {
+   "text": "unlink 1,000 files | rmdir rank-00000/",
+   "where": "packet in step 8"
+  },
+  {
+   "text": "1. each rank creates its 1,000 files",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "2. node leads walk their rank directories",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:4 ranks per node = 4 rank directories listed per node"
+    },
+    {
+     "src": "computed:4 ranks per node x 1,000 files per rank = 4,000 files stat'ed for size per node"
+    }
+   ]
+  },
+  {
+   "text": "3. barrier, then t0",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "computed:8 ranks x 1,000 files = 8,000 paths > SAMPLE_FILES (4,096) and every size is 0, so cache._sample measures no file and cache._percent returns 0.0"
+    }
+   ]
+  },
+  {
+   "text": "4. op 1: list rank-00000/",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "5. ops 2, 3, ...: the same listing",
+   "where": "step list"
+  },
+  {
+   "text": "6. 300 s pass, then t1",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "7. each lists once, checks names, counts",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "8. unlink the 1,000 files",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "9. what is reported",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "setup: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[0]"
+    }
+   ]
+  },
+  {
+   "text": "prepare: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[1]"
+    }
+   ]
+  },
+  {
+   "text": "list: timed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[2]"
+    }
+   ]
+  },
+  {
+   "text": "or: list, paced: off by default",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[5]"
+    }
+   ]
+  },
+  {
+   "text": "verify: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[3]"
+    }
+   ]
+  },
+  {
+   "text": "teardown: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[4]"
+    }
+   ]
+  },
+  {
+   "text": "numbers: what is reported",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s = listings by all ranks / the longest rank window (t0 to t1). The dashboard calls it listings/s, the report's phase table MD ops/s. Entries per second are ops_per_s x 1,000 here. These are listings whose entries the client cache can serve, so not a measure of the server's listing capacity.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "latency.p50_ns / p99_ns: over every listing span of all ranks (p99 needs 100 ops). Exact nearest rank up to 1,000,000 listings, above that a log histogram within 1/128. bytes and throughput are always 0: an op records 0 bytes.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "exhausted_ranks counts ranks that ran all 10,000,000 listings before 300 s; straggler_ratio: under the stonewall a slow rank shows as fewer listings.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5]"
+    },
+    {
+     "src": "explain.json:metrics[6]"
+    }
+   ]
+  }
+ ]
+}

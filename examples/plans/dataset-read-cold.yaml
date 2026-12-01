@@ -1,0 +1,32 @@
+schema: prism.plan/v1
+name: dataset-read-cold
+intent: qualify /mnt/datasets for cold reads of a training dataset of 1 GiB files at 64 ranks
+targets:
+  datasets: /mnt/datasets
+defaults:
+  repeat: 3
+# A cold buffered read reads each file once, so a phase in which some ranks but
+# not all finish their files before a duration_s would make the criterion
+# inconclusive (work exhausted). duration_s: null runs the reads with no stonewall.
+#
+# Every file repeats one seeded pool that all ranks share, 64 MiB by default, so
+# on storage that deduplicates or compresses, the verdict cannot show the read
+# rate for unique data (docs/known-issues.md).
+jobs:
+  - name: read
+    scenario: data.read
+    target: datasets
+    ranks: 64
+    params:
+      files_per_rank: 4
+      file_size: 1GiB
+      cache: cold
+      duration_s: null
+criteria:
+  - job: read
+    phase: read-1073741824
+    metric: throughput_steady_bps
+    op: ">="
+    value: 5
+    unit: GB/s
+    aggregate: median

@@ -1,0 +1,53 @@
+{
+  "schema": "prism.campaign/v1",
+  "name": "q1",
+  "site": "{root}/prism-work/c1/campaigns/q1/site.yaml",
+  "plan": "{root}/prism-work/c1/campaigns/q1/plan.yaml",
+  "plan_sha256": "4342e7c61781f32fdb1d5e12ddd4b2e9c07f37180484b973f7e484b72bcc933b",
+  "remote_dir": "{root}/w/campaigns/q1",
+  "deploy": {
+    "version": "0.1.0.dev0",
+    "digest": null
+  },
+  "max_job_minutes": 30,
+  "cluster": null,
+  "jobs": [
+    {
+      "job_id": "4491da27c778",
+      "job": "canary-1",
+      "role": "canary",
+      "nodes": 1,
+      "state": "submitted",
+      "attempt": 1,
+      "handle": "1001",
+      "absent_since": null,
+      "exit_code": null,
+      "log_tail": null
+    },
+    {
+      "job_id": "8ebd2d97e3e7",
+      "job": "a",
+      "role": "plan",
+      "nodes": 1,
+      "state": "planned",
+      "attempt": 0,
+      "handle": null,
+      "absent_since": null,
+      "exit_code": null,
+      "log_tail": null
+    },
+    {
+      "job_id": "b656a6a63d9d",
+      "job": "b",
+      "role": "plan",
+      "nodes": 1,
+      "state": "planned",
+      "attempt": 0,
+      "handle": null,
+      "absent_since": null,
+      "exit_code": null,
+      "log_tail": null
+    }
+  ],
+  "records": []
+}

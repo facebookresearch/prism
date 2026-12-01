@@ -1,0 +1,527 @@
+{
+ "name": "coord.replace",
+ "alt": "System map of coord.replace with an example of 8 ranks on 2 nodes, 4 per node. Left: rank 0, the only writer, and rank 1, a reader with the stopwatch, on node 0; rank 4, a reader, on node 1. Middle: the shared mount that every node sees, such as NFS or Lustre. Right: the run directory <target>/prism-<run_id>/ with f0.tmp and f0, one 65,536-byte file: a 32-byte stamp (writer, version, blake2b digest) and a seeded body. Setup writes version 0 by temp file and rename (untimed). In the timed phase replace, rank 0 writes 200 new versions, each by writing f0.tmp and renaming it over f0, with no op span, while each reader times one op per read of f0: open, readv into a 65,537-byte buffer until end of file, close. Between spans a reader checks the bytes. Teardown unlinks f0 and any f0.tmp, so the record step shows a removed tree.",
+ "title": {
+  "text": "coord.replace: readers poll f0 while a writer replaces it",
+  "cite": [
+   "facts:title"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows the writer, rank 0 on node 0, and two readers: rank 1 on node 0 and rank 4 on node 1. Readers 2 and 3 on node 0 and 5 to 7 on node 1 read f0 the same way at the same time.",
+  "notes": [
+   {
+    "text": "Every caller is a CPU process that makes its own system calls: rank 0 writes and renames, each reader opens, reads, and closes f0. coord.replace requires nothing, has no GPU code, and starts no threads or child processes.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "writers=1 (default): rank 0 is the only writer and records no ops. Ranks 1 to 7 read, and with placement=same_node (default) each one judges the one file f0 (files=1).",
+    "src": [
+     "computed:8 ranks - writers=1 gives 7 readers, ranks 1 to 7; each judges files=1 file under placement=same_node, so close_to_open has 7 x 1 = 7 checks"
+    ]
+   },
+   {
+    "text": "Ranks 1 to 3 share node 0 with the writer, so their reads may come from node 0's page cache. Readers on node 1 share node 1's page cache. Nothing evicts a cache (cache policy as-is).",
+    "src": [
+     "facts:measures.details[4]"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r1",
+    "kind": "cpu",
+    "rank": 1,
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "nodes": [
+  {
+   "node": 0,
+   "note": {
+    "text": "ranks 2, 3 too"
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "note": {
+      "text": "writer, no op span"
+     }
+    },
+    {
+     "caller": "r1",
+     "stopwatch": true,
+     "note": {
+      "text": "reader, timed"
+     }
+    }
+   ]
+  },
+  {
+   "node": 1,
+   "note": {
+    "text": "ranks 5 to 7 too"
+   },
+   "callers": [
+    {
+     "caller": "r4",
+     "note": {
+      "text": "reader"
+     }
+    }
+   ]
+  }
+ ],
+ "nodesNote": {
+  "text": "No rank waits for another between ops."
+ },
+ "windowText": {
+  "text": "phase window open"
+ },
+ "mount": {
+  "lines": [
+   "shared mount",
+   "seen by every node",
+   "such as NFS, Lustre",
+   "at <target>"
+  ]
+ },
+ "storage": {
+  "title": "shared mount under test",
+  "root": [
+   "<target>/",
+   "  prism-<run_id>/"
+  ],
+  "rows": [
+   {
+    "id": "tmp",
+    "depth": 0,
+    "kind": "temp",
+    "text": "f0.tmp",
+    "note": "temp, renamed to f0"
+   },
+   {
+    "id": "f0",
+    "depth": 0,
+    "text": "f0",
+    "note": "65,536 B, until teardown"
+   },
+   {
+    "id": "stamp",
+    "depth": 1,
+    "kind": "temp",
+    "text": "0-31",
+    "note": "stamp: writer, version, digest",
+    "cite": [
+     "facts:measures.details[1]"
+    ]
+   },
+   {
+    "id": "body",
+    "depth": 1,
+    "kind": "temp",
+    "text": "32-65535",
+    "note": "seeded body"
+   }
+  ]
+ },
+ "phases": [
+  {
+   "id": "setup",
+   "label": "setup",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[0]"
+   ]
+  },
+  {
+   "id": "replace",
+   "label": "replace",
+   "note": "timed",
+   "timed": true,
+   "cite": [
+    "facts:phases[1]"
+   ]
+  },
+  {
+   "id": "verify",
+   "label": "verify",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[2]"
+   ]
+  },
+  {
+   "id": "teardown",
+   "label": "teardown",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[3]"
+   ]
+  },
+  {
+   "id": "record",
+   "label": "record",
+   "note": "the numbers",
+   "cite": [
+    "facts:metrics"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "phase": "setup",
+   "dur": 3.5,
+   "timed": false,
+   "list": "rank 0 writes v0",
+   "caption": "Untimed. Every rank checks the layout. Rank 0 writes version 0 of f0: it creates f0.tmp (O_WRONLY|O_CREAT|O_TRUNC), writes 65,536 B, closes it, and renames f0.tmp to f0.",
+   "timer": "Setup is never timed.",
+   "cite": [
+    "facts:phases[0].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "tmp"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.6
+     ],
+     "label": [
+      "create f0.tmp",
+      "write 65,536 B, close"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "f0"
+     ],
+     "dir": "out",
+     "at": [
+      0.6,
+      1
+     ],
+     "label": [
+      "rename",
+      "f0.tmp to f0: v0"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "replace",
+   "dur": 2,
+   "timed": false,
+   "list": "before t0: barrier",
+   "caption": "Untimed, before t0: the phase window is not open yet. Cache policy as-is: nothing is evicted. A barrier and an agreement across all 8 ranks, then each rank reads its own clock: t0. From t0 no rank waits for another.",
+   "timer": "Waiting for t0."
+  },
+  {
+   "phase": "replace",
+   "dur": 4.5,
+   "timed": true,
+   "list": "rank 1 reads f0 (timed)",
+   "caption": "Op span of rank 1: open(f0, O_RDONLY), readv into a 65,537-byte buffer until it is full or a readv returns 0 (a whole version is 65,536 B), close. Meanwhile rank 0 writes f0.tmp and renames it over f0. Rank 1 shares node 0 with the writer, so the bytes may come from node 0's page cache.",
+   "timer": "Span: one whole read of f0.",
+   "cite": [
+    "facts:phases[1].span",
+    "facts:measures.details[4]"
+   ],
+   "packets": [
+    {
+     "from": "r1",
+     "to": [
+      "f0"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.2
+     ],
+     "label": [
+      "open(O_RDONLY)",
+      "of f0"
+     ]
+    },
+    {
+     "from": "r1",
+     "to": [
+      "f0"
+     ],
+     "dir": "in",
+     "at": [
+      0.2,
+      0.8
+     ],
+     "label": [
+      "readv 65,537 B buf",
+      "gets 65,536 B, then 0",
+      "may be page cache"
+     ],
+     "cite": [
+      "facts:measures.details[4]"
+     ]
+    },
+    {
+     "from": "r1",
+     "to": [
+      "f0"
+     ],
+     "dir": "out",
+     "at": [
+      0.8,
+      1
+     ],
+     "label": [
+      "close"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "tmp",
+      "f0"
+     ],
+     "dir": "out",
+     "faint": true
+    },
+    {
+     "from": "r4",
+     "to": [
+      "f0"
+     ],
+     "dir": "in",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "replace",
+   "dur": 3.5,
+   "timed": false,
+   "window": true,
+   "list": "rank 1 checks bytes",
+   "caption": "Between spans, in the window: rank 1 compares the bytes with the last whole version it kept, and computes blake2b only when they differ. A short file, a long file, a bad header, or a digest mismatch is a torn read. read_interval_ms=0, so it reads again at once.",
+   "timer": "Between spans: not in latency.",
+   "cite": [
+    "facts:phases[1].outside"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "tmp"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.55
+     ],
+     "label": [
+      "next round, v k+1",
+      "write f0.tmp"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "f0"
+     ],
+     "dir": "out",
+     "at": [
+      0.55,
+      1
+     ],
+     "label": [
+      "rename over f0",
+      "no span, no pause"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "replace",
+   "dur": 4,
+   "timed": true,
+   "list": "next op; rank 4 reads too",
+   "caption": "Rank 1's next op is timed the same way. Rank 4 on node 1 reads f0 on its own clock with the same calls. Its bytes come from the server, or from node 1's page cache when a reader there already read this version.",
+   "timer": "Span: one whole read of f0.",
+   "cite": [
+    "facts:measures.details[4]"
+   ],
+   "packets": [
+    {
+     "from": "r1",
+     "to": [
+      "f0"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.5
+     ],
+     "label": [
+      "rank 1, op 2:",
+      "open, readv, close"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "f0"
+     ],
+     "dir": "in",
+     "at": [
+      0.3,
+      1
+     ],
+     "label": [
+      "rank 4, node 1:",
+      "open, readv, close",
+      "server or its cache"
+     ],
+     "cite": [
+      "facts:measures.details[4]"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "tmp",
+      "f0"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "replace",
+   "dur": 3,
+   "timed": false,
+   "window": true,
+   "list": "v200 seen: each t1",
+   "caption": "Rank 0 stops after replaces=200 rounds. A reader stops once it has seen version 200, or, with duration_s null (default), after timeout_s=30 s with no newer version. Each rank's clock read after its loop is its own t1.",
+   "timer": "Between spans: not in latency."
+  },
+  {
+   "phase": "verify",
+   "dur": 4,
+   "timed": false,
+   "list": "reread each file, judge",
+   "caption": "Untimed. The ranks gather each rank's rounds: the last version is 200. Each reader rereads f0 once, untimed. A promised violation fails the run (verify_mismatch, exit 4).",
+   "timer": "Verify is never timed.",
+   "cite": [
+    "facts:phases[2].span"
+   ],
+   "packets": [
+    {
+     "from": "r1",
+     "to": [
+      "f0"
+     ],
+     "dir": "in",
+     "label": [
+      "reread f0",
+      "once per reader"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "f0"
+     ],
+     "dir": "in",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "teardown",
+   "dur": 2.5,
+   "timed": false,
+   "list": "rank 0 unlinks f0",
+   "caption": "Untimed. Each writer removes its own entries: rank 0 lists the run directory with scandir and unlinks f0, and f0.tmp if one is left. Readers remove nothing. After this step f0 and f0.tmp no longer exist.",
+   "timer": "Teardown is never timed.",
+   "cite": [
+    "facts:phases[3].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "f0",
+      "tmp"
+     ],
+     "dir": "out",
+     "label": [
+      "scandir, then",
+      "unlink f0, f0.tmp"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "record",
+   "dur": 4,
+   "timed": false,
+   "list": "what is reported",
+   "caption": "Nothing is left on the mount: teardown unlinked f0, and the runner removes the run directory of a passing run. The record holds one timed phase, replace: each latency sample is one reader op.",
+   "timer": "Latency: reader spans only.",
+   "cite": [
+    "facts:phases[1].span",
+    "facts:metrics[0]",
+    "facts:measures.details[0]"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "text": "latency.p50_ns / p99_ns: one sample is one reader's open, whole read, and close of f0, pooled over readers 1 to 7; the writer adds none. A read whose open, read, or close failed (ENOENT, ESTALE, EIO) is no sample: it counts in errno_counts. The run page leads with p50.",
+   "cite": [
+    "facts:metrics[0]"
+   ]
+  },
+  {
+   "text": "ops_per_s (reads/s): reader ops / the longest rank window, the writer's included. The window holds the checks between spans, so it is below readers / mean reader span. It is not a replace rate. bytes: 65,536 B per op, re-reads of one small file.",
+   "cite": [
+    "facts:metrics[1]",
+    "facts:metrics[2]",
+    "computed:each reader's window holds its spans, so sum(ops x mean span) <= readers x longest window, and ops / longest window <= readers / mean reader span"
+   ]
+  },
+  {
+   "text": "semantics: atomic_replace counts torn, missing (ENOENT), and older reads; no_estale counts ESTALE; close_to_open counts readers whose reads and reread never showed version 200, here 7 checks (7 readers x 1 file).",
+   "cite": [
+    "facts:metrics[3]",
+    "facts:metrics[4]",
+    "facts:metrics[5]",
+    "computed:8 ranks - writers=1 gives 7 readers, ranks 1 to 7; each judges files=1 file under placement=same_node, so close_to_open has 7 x 1 = 7 checks"
+   ]
+  },
+  {
+   "text": "Promised in this example: on Lustre, atomic_replace and close_to_open. On NFS only close_to_open (not with nocto), because readers 1 to 3 share the writer's node under placement=same_node. A check that is not promised is reported and never fails the run. On NFS a torn read is wrong data instead, which fails the run."
+  }
+ ]
+}

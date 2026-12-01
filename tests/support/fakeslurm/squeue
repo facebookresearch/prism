@@ -1,0 +1,33 @@
+#!/bin/sh
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+# SPDX-License-Identifier: MIT
+# Fake squeue: lists the live jobs of $FAKE/state/jobs as `<id> <state> <comment>`,
+# only those named by -n when it is given, and omits ids listed in
+# $FAKE/state/hide. It fails as an outage while $FAKE/state/squeue.fail exists, and
+# logs its args to $FAKE/state/squeue.argv.
+set -eu
+
+printf '%s\n' "$*" >>"$FAKE/state/squeue.argv"
+
+name=
+while [ $# -gt 0 ]; do
+  case $1 in
+    -n) name=$2; shift ;;
+    -t | -u | -M | -o) shift ;;
+  esac
+  shift
+done
+S=$FAKE/state
+if [ -e "$S/squeue.fail" ]; then
+  echo 'squeue: error: fake outage' >&2
+  exit 1
+fi
+for f in "$S"/jobs/*; do
+  [ -f "$f" ] || continue
+  id=${f##*/}
+  case $id in *.tmp) continue ;; esac
+  if [ -f "$S/hide" ] && grep -qx "$id" "$S/hide"; then continue; fi
+  read -r state comment job_name <"$f" || continue
+  if [ -n "$name" ] && [ "$job_name" != "$name" ]; then continue; fi
+  echo "$id $state $comment"
+done

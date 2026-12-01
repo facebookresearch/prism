@@ -1,0 +1,602 @@
+{
+ "name": "swarm.eventlog",
+ "alt": "System map of swarm.eventlog with an example of 2 ranks on 2 nodes, 1 per node. Left: rank 0 on node 0, the writer of stream w000000, timed (stopwatch) on each append and seal, and rank 1 on node 1, the consumer, timed on each manifest look and segment read. Both are CPU processes. Middle: the shared mount that both nodes see (such as NFS or Lustre). Right: the tree <target>/prism-<run_id>/streams/w000000/ with the manifest, the sealed segments 000000.seg and on, the open segment, and done. Setup (untimed): every rank probes the mount, rank 0 makes the stream directory, an empty manifest, and 000000.open. In the window of phase append, rank 0 appends one record each millisecond through its held fd, and after the append that brings the open segment to 4 MiB it seals it: fsync, close, rename to .seg, one 53-byte manifest line, and the next .open. Every 100 ms rank 1 stats the manifest, reads the new lines, and reads each new segment whole. After the window rank 0 seals the rest and writes done, and rank 1 reads the last seal untimed. Verify: rank 0 reads its stream back and rank 0 records close_to_open and visible_within_timeout. Teardown removes streams/.",
+ "title": {
+  "text": "swarm.eventlog: a writer seals a log, node 1 reads it",
+  "cite": [
+   "facts:title",
+   "facts:one_liner"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 1,
+  "job_src": [
+   "facts:runs_on.requirements[2]"
+  ],
+  "follows": "The figure follows rank 0 on node 0, the one writer, which writes stream w000000, and rank 1 on node 1, the one consumer (consumers=1), which reads that stream.",
+  "follows_src": [
+   "computed:evaluator_ranks(2, 1, 1, 'cross_node') gives [1]: rank 1 on node 1 consumes and rank 0 on node 0 writes stream 0"
+  ],
+  "notes": [
+   {
+    "text": "Every caller is a CPU process: the rank makes its own writev, fsync, rename, stat, open, and read calls from Python. swarm.eventlog needs no GPU or torch (requires is empty). At writers_per_rank=1, the default, the writer rank is the writer itself and forks no process.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "Roles: consumers, by default 1 on nodes of 1 rank and 2 on larger nodes, take the last rank of each node in turn from the last node, here rank 1, and every other rank writes one stream. Under placement=cross_node the consumer reads only streams of writers on other nodes. The barrier of teardown is a TCP message through rank 0, not a file call.",
+    "src": [
+     "computed:evaluator_ranks(2, 1, 1, 'cross_node') gives [1]: rank 1 on node 1 consumes and rank 0 on node 0 writes stream 0"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r1",
+    "kind": "cpu",
+    "rank": 1,
+    "follow": true
+   }
+  ]
+ },
+ "nodes": [
+  {
+   "node": 0,
+   "callers": [
+    {
+     "caller": "r0",
+     "stopwatch": true,
+     "note": {
+      "text": "appends, seals: timed"
+     }
+    }
+   ]
+  },
+  {
+   "node": 1,
+   "callers": [
+    {
+     "caller": "r1",
+     "note": {
+      "text": "looks, reads: timed"
+     }
+    }
+   ]
+  }
+ ],
+ "nodesNote": {
+  "text": "The writer and the consumer share one window, that of phase append.",
+  "cite": [
+   "facts:phases[2].outside"
+  ]
+ },
+ "windowText": {
+  "text": "phase window open"
+ },
+ "mount": {
+  "lines": [
+   "shared mount",
+   "seen by every node",
+   "(such as NFS or Lustre)",
+   "at <target>"
+  ],
+  "cite": [
+   "facts:runs_on.requirements[3]"
+  ]
+ },
+ "storage": {
+  "title": "shared FS, such as NFS or Lustre",
+  "root": [
+   "<target>/"
+  ],
+  "rows": [
+   {
+    "id": "probe",
+    "depth": 1,
+    "kind": "temp",
+    "text": ".prism-direct-probe-*",
+    "note": "setup only",
+    "cite": [
+     "facts:phases[0].span"
+    ]
+   },
+   {
+    "id": "run",
+    "depth": 1,
+    "kind": "dir",
+    "text": "prism-<run_id>/",
+    "note": "run directory"
+   },
+   {
+    "id": "streams",
+    "depth": 2,
+    "kind": "dir",
+    "text": "streams/w000000/",
+    "note": "rank 0 makes it"
+   },
+   {
+    "id": "manifest",
+    "depth": 3,
+    "text": "manifest",
+    "note": "53 B per seal"
+   },
+   {
+    "id": "seg",
+    "depth": 3,
+    "text": "<k>.seg",
+    "note": "sealed, 4 MiB",
+    "cite": [
+     "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    ]
+   },
+   {
+    "id": "open",
+    "depth": 3,
+    "kind": "temp",
+    "text": "<k>.open",
+    "note": "the open segment"
+   },
+   {
+    "id": "done",
+    "depth": 3,
+    "text": "done",
+    "note": "after the window"
+   }
+  ]
+ },
+ "phases": [
+  {
+   "id": "setup",
+   "label": "setup",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[0]"
+   ]
+  },
+  {
+   "id": "append",
+   "label": "append",
+   "note": "timed",
+   "timed": true,
+   "short": "append",
+   "cite": [
+    "facts:phases[1]"
+   ]
+  },
+  {
+   "id": "seal",
+   "label": "seal",
+   "note": "timed",
+   "timed": true,
+   "short": "seal",
+   "cite": [
+    "facts:phases[2]"
+   ]
+  },
+  {
+   "id": "poll",
+   "label": "poll",
+   "note": "timed",
+   "timed": true,
+   "short": "poll",
+   "cite": [
+    "facts:phases[3]"
+   ]
+  },
+  {
+   "id": "query",
+   "label": "query",
+   "note": "timed",
+   "timed": true,
+   "short": "query",
+   "cite": [
+    "facts:phases[4]"
+   ]
+  },
+  {
+   "id": "verify",
+   "label": "verify",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[5]"
+   ]
+  },
+  {
+   "id": "teardown",
+   "label": "teardown",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[6]"
+   ]
+  },
+  {
+   "id": "record",
+   "label": "record",
+   "note": "the numbers",
+   "cite": [
+    "facts:metrics"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "phase": "setup",
+   "dur": 3.5,
+   "timed": false,
+   "list": "probe, then rank 0 makes the stream",
+   "caption": "Untimed. Every rank writes, reads back, and unlinks a 4 KiB O_DIRECT probe file in <target>/. Rank 0 makes streams/w000000/, creates an empty manifest with O_EXCL, and creates 000000.open, whose fd it holds (writer_fd=held). It plans every record's length and header in memory; rank 1 plans the lengths too.",
+   "timer": "Setup is never timed.",
+   "cite": [
+    "facts:phases[0].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "probe"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.35
+     ],
+     "faint": true
+    },
+    {
+     "from": "r1",
+     "to": [
+      "probe"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.35
+     ],
+     "label": [
+      "every rank probes:",
+      "O_DIRECT write 4 KiB,",
+      "read back, unlink"
+     ],
+     "cite": [
+      "facts:phases[0].span"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "streams",
+      "manifest",
+      "open"
+     ],
+     "dir": "out",
+     "at": [
+      0.4,
+      1
+     ],
+     "label": [
+      "mkdir the stream",
+      "create manifest, 0 B",
+      "create 000000.open"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "append",
+   "dur": 4,
+   "timed": true,
+   "list": "append: one writev per record",
+   "caption": "Timed: one op per record. Rank 0 sleeps until the record is due, one every 1 ms (records_per_s=1000), outside the span, then writes the record, header, payload, and newline, with one writev through its held fd. No flush (flush=none). The op's bytes are the record's length, about 1.7 KB on average.",
+   "timer": "Span: one append.",
+   "cite": [
+    "facts:phases[1].span",
+    "facts:phases[1].outside",
+    "computed:stream 0's first 300,000 planned records hold 508,751,705 B, a mean of 1,696 B"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "open"
+     ],
+     "dir": "out",
+     "label": [
+      "writev: 1 record",
+      "header, payload, \\n",
+      "held fd, no flush"
+     ],
+     "reps": 3
+    }
+   ]
+  },
+  {
+   "phase": "seal",
+   "dur": 4.5,
+   "timed": true,
+   "list": "seal at 4 MiB: rename, manifest line",
+   "caption": "Timed: one op per seal. After the append that brings the open segment to 4 MiB, rank 0 fsyncs and closes it, renames <k>.open to <k>.seg, opens the manifest with O_APPEND, writes one 53-byte seal line, closes it, and creates <k+1>.open. About every 2.5 s here: 121 seals in the window.",
+   "timer": "Span: one seal.",
+   "cite": [
+    "facts:phases[2].span",
+    "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "open",
+      "seg"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.4
+     ],
+     "label": [
+      "fsync, close",
+      "rename .open",
+      "to .seg"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "manifest"
+     ],
+     "dir": "out",
+     "at": [
+      0.4,
+      0.75
+     ],
+     "label": [
+      "append 53-B line",
+      "O_APPEND, close"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "open"
+     ],
+     "dir": "out",
+     "at": [
+      0.75,
+      1
+     ],
+     "label": [
+      "create next .open"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "poll",
+   "dur": 4,
+   "timed": true,
+   "list": "consumer looks at the manifest",
+   "caption": "Timed: one op per look. Every 100 ms (poll_interval_ms) rank 1 stats the manifest (poll=stat). When the size grew it opens it, reads the new bytes with pread, and closes it, all in the span. On NFS the stat may come from node 1's cached attributes, so a new line can show late. It takes only whole 53-byte seal lines.",
+   "timer": "Span: one look.",
+   "cite": [
+    "facts:phases[3].span"
+   ],
+   "packets": [
+    {
+     "from": "r1",
+     "to": [
+      "manifest"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.4
+     ],
+     "label": [
+      "stat(manifest)",
+      "may be node 1's cache"
+     ]
+    },
+    {
+     "from": "r1",
+     "to": [
+      "manifest"
+     ],
+     "dir": "in",
+     "at": [
+      0.45,
+      1
+     ],
+     "label": [
+      "grew: open, pread",
+      "the new bytes, close"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "query",
+   "dur": 4,
+   "timed": true,
+   "list": "consumer reads the new segment whole",
+   "caption": "Timed: one op per new seal line. Rank 1 opens <k>.seg, reads it to end of file with readv into a buffer of 4 MiB plus 1 MiB, and closes it. Node 1 never wrote it, so on NFS the bytes come from the server. An open that raises ENOENT fails the op and the line waits for the next pass.",
+   "timer": "Span: one read.",
+   "cite": [
+    "facts:phases[4].span"
+   ],
+   "packets": [
+    {
+     "from": "r1",
+     "to": [
+      "seg"
+     ],
+     "dir": "in",
+     "label": [
+      "open, readv to EOF,",
+      "close: about 4 MiB",
+      "span ends"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "query",
+   "dur": 3,
+   "timed": false,
+   "window": true,
+   "list": "judge, sleep (window, no span)",
+   "caption": "Untimed, in the window. Rank 1 compares the read with the records its line names, outside every span, and sleeps until 100 ms after the pass began. The window lasts 300 s (duration_s): in this example about 300,000 appends, 121 seals, about 3,000 looks, and 121 segment reads.",
+   "timer": "Window open, no span.",
+   "cite": [
+    "facts:phases[4].outside",
+    "computed:1000 records/s * 300 s = 300,000 appends; 300 s / 100 ms = 3,000 passes of one look each",
+    "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+   ]
+  },
+  {
+   "phase": "query",
+   "dur": 3,
+   "timed": false,
+   "list": "after the window: last seal, done",
+   "caption": "Untimed, after the window. Rank 0 seals the last 973,243 bytes as 000121.seg and writes the seal count, 122, to done.tmp and renames it to done. Rank 1 keeps polling and reading, untimed, until it has read every seal done counts, or 120 s (timeout_s) have passed.",
+   "timer": "No window, no span.",
+   "cite": [
+    "facts:phases[1].outside",
+    "facts:phases[4].outside",
+    "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "open",
+      "seg",
+      "manifest"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.5
+     ],
+     "label": [
+      "last seal: 000121",
+      "rename, 53-B line"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "done"
+     ],
+     "dir": "out",
+     "at": [
+      0.5,
+      1
+     ],
+     "label": [
+      "done.tmp: \"122\\n\"",
+      "rename to done"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "verify",
+   "dur": 3,
+   "timed": false,
+   "list": "rank 0 reads its stream back, then checks",
+   "caption": "Untimed. Rank 0 reads its manifest and done, lists the directory, and reads all 122 segments back whole on node 0, maybe from its page cache; a defect fails the run (verify_mismatch). Then it gathers rank 1's reads over TCP and records close_to_open and visible_within_timeout.",
+   "timer": "Verify is never timed.",
+   "cite": [
+    "facts:phases[5].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "manifest",
+      "done",
+      "seg"
+     ],
+     "dir": "in",
+     "label": [
+      "read manifest, done",
+      "list the directory",
+      "read 122 segments"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "teardown",
+   "dur": 2.5,
+   "timed": false,
+   "list": "rank 0 removes streams/",
+   "caption": "Untimed. Both ranks meet at a barrier, then rank 0 removes streams/ with everything in it.",
+   "timer": "Teardown is never timed.",
+   "cite": [
+    "facts:phases[6].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "streams"
+     ],
+     "dir": "out",
+     "label": [
+      "remove streams/",
+      "and every file"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "record",
+   "dur": 3.5,
+   "timed": false,
+   "list": "what is reported",
+   "caption": "The record holds four timed phases that share one window: append (one sample per record), seal, poll, and query. The seal-to-consume delay is in hazards.segments of phase append. Teardown has removed the files by now; the tree shows where they were.",
+   "timer": "Latency: each op of its phase.",
+   "cite": [
+    "facts:metrics[0]",
+    "facts:metrics[1]",
+    "facts:metrics[2]",
+    "facts:metrics[4]"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "text": "append latency p50 / p99: one sample is one record's writev; the seal is not in it.",
+   "cite": [
+    "facts:metrics[0]"
+   ]
+  },
+  {
+   "text": "seal latency: fsync, close, rename, the manifest line, and the next create. Poll and query latency: one look, one whole segment read.",
+   "cite": [
+    "facts:metrics[1]",
+    "facts:metrics[2]"
+   ]
+  },
+  {
+   "text": "hazards.segments delay: an upper bound from the start of a seal's manifest line to the end of the look that first read it.",
+   "cite": [
+    "facts:metrics[4]"
+   ]
+  },
+  {
+   "text": "semantics: close_to_open (a segment read was short, zero-filled, or mismatched) and visible_within_timeout (a seal not read by the consumer's deadline).",
+   "cite": [
+    "facts:metrics[6]"
+   ]
+  }
+ ]
+}

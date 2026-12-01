@@ -1,0 +1,30 @@
+schema: prism.plan/v1
+name: fsspec-ab
+intent: >-
+  Compare native POSIX calls with fsspec for listing a 5,000-file directory and
+  stating every entry, as a Python data loader lists a dataset.
+# A criterion compares one job on two targets through baseline_target, not two
+# params of one job, so this plan has no criteria. The api matrix gives one cell
+# per access path on the same target and rank count. prism report --out DIR writes
+# them to csv/cells.csv as "metadata.list api=posix ..." and "metadata.list
+# api=fsspec ...". Compare latency.p50_ns, the time of one listing, then
+# ops_per_s. The fsspec cell needs the fsspec extra on every node. duration_s:
+# null runs all 20 listings with no stonewall, because a phase in which some ranks
+# but not all run out of listings before the stonewall marks the point hollow
+# (work exhausted).
+targets:
+  scratch: /mnt/scratch/prism
+defaults:
+  repeat: 3
+jobs:
+  - name: list
+    scenario: metadata.list
+    target: scratch
+    ranks: 16
+    params:
+      files_per_rank: 5000
+      listings: 20
+      stat_entries: true
+      duration_s: null
+    matrix:
+      api: [posix, fsspec]

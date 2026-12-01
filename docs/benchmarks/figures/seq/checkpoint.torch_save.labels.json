@@ -1,0 +1,890 @@
+{
+ "name": "checkpoint.torch_save",
+ "style": "seq",
+ "inputs_sha256": "fb6c89fc412dd5f670658f01d848dcfe3b9257964cb8a802a2a72e7f1cc10609",
+ "loop_s": 39.6,
+ "checkpoints": [
+  6.6,
+  11.8,
+  26.3,
+  31.4,
+  34.6,
+  37.4
+ ],
+ "timeline": [
+  {
+   "t0": 0.6,
+   "t1": 1.9,
+   "phase": "setup",
+   "step": "intro"
+  },
+  {
+   "t0": 1.9,
+   "t1": 3.8,
+   "phase": "setup",
+   "step": "1/3"
+  },
+  {
+   "t0": 3.8,
+   "t1": 5.7,
+   "phase": "setup",
+   "step": "2/3"
+  },
+  {
+   "t0": 5.7,
+   "t1": 7.6,
+   "phase": "setup",
+   "step": "3/3"
+  },
+  {
+   "t0": 7.6,
+   "t1": 8.9,
+   "phase": "prepare",
+   "step": "intro"
+  },
+  {
+   "t0": 8.9,
+   "t1": 10.8,
+   "phase": "prepare",
+   "step": "1/2"
+  },
+  {
+   "t0": 10.8,
+   "t1": 12.7,
+   "phase": "prepare",
+   "step": "2/2"
+  },
+  {
+   "t0": 12.7,
+   "t1": 14,
+   "phase": "save",
+   "step": "intro"
+  },
+  {
+   "t0": 14,
+   "t1": 15.9,
+   "phase": "save",
+   "step": "1/7"
+  },
+  {
+   "t0": 15.9,
+   "t1": 17.8,
+   "phase": "save",
+   "step": "2/7"
+  },
+  {
+   "t0": 17.8,
+   "t1": 19.7,
+   "phase": "save",
+   "step": "3/7"
+  },
+  {
+   "t0": 19.7,
+   "t1": 21.6,
+   "phase": "save",
+   "step": "4/7"
+  },
+  {
+   "t0": 21.6,
+   "t1": 23.5,
+   "phase": "save",
+   "step": "5/7"
+  },
+  {
+   "t0": 23.5,
+   "t1": 25.4,
+   "phase": "save",
+   "step": "6/7"
+  },
+  {
+   "t0": 25.4,
+   "t1": 27.3,
+   "phase": "save",
+   "step": "7/7"
+  },
+  {
+   "t0": 27.3,
+   "t1": 28.6,
+   "phase": "verify",
+   "step": "intro"
+  },
+  {
+   "t0": 28.6,
+   "t1": 30.5,
+   "phase": "verify",
+   "step": "1/2"
+  },
+  {
+   "t0": 30.5,
+   "t1": 32.4,
+   "phase": "verify",
+   "step": "2/2"
+  },
+  {
+   "t0": 32.4,
+   "t1": 33.7,
+   "phase": "teardown",
+   "step": "intro"
+  },
+  {
+   "t0": 33.7,
+   "t1": 35.6,
+   "phase": "teardown",
+   "step": "1/1"
+  }
+ ],
+ "labels": [
+  {
+   "text": "checkpoint.torch_save: rank 0 saves whole checkpoints",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0, the only rank that saves at writer=rank0 (default). Ranks 1 to 7 finish setup, then make no file call in the save phase, so their windows hold no ops. Rank 4 is drawn where it calls: in prepare and teardown.",
+   "where": "who strip"
+  },
+  {
+   "text": "device=cuda (default): every rank makes cuda:<local rank % GPUs torch sees> current in setup, so rank 0 uses cuda:0 and holds the state dict there. torch.save copies each tensor to host memory inside the timed op. A rank that sees no GPU fails the run (exit 3), saver or not.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:device_for(0, n) gives \"cuda:0\" for any n >= 1, and rank 0 is local rank 0 of node 0"
+    }
+   ]
+  },
+  {
+   "text": "In the save phase, rank 0 makes every file call itself, from its one calling thread: no child process, no forked process, and no torch.distributed group.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Prepare: rank 4, node 1's lead rank, also lists and stats the files of the shared workdir <target>/prism-<run_id>/, as rank 0 does for node 0. Teardown: ranks 1 to 7 save no file, but each still tries rmdir of <run_id>/ and prism-checkpoint/.",
+   "where": "who strip"
+  },
+  {
+   "text": "GPU process: a rank whose tensors sit on a CUDA device",
+   "where": "who strip legend"
+  },
+  {
+   "text": "Paths are under <target>/prism-checkpoint/<run_id>/. Sizes and counts are defaults: target_bytes=1 GiB, events=5, writer=rank0, device=cuda.",
+   "where": "subtitle"
+  },
+  {
+   "text": "every rank bounds its torch threads and selects its GPU; only rank 0 goes on (writer=rank0).",
+   "where": "caption setup step 1"
+  },
+  {
+   "text": "rank 0 makes one directory per event under the run directory.",
+   "where": "caption setup step 2"
+  },
+  {
+   "text": "rank 0 builds the seeded state dict, keeps a digest per tensor, and moves it to cuda:0.",
+   "where": "caption setup step 3",
+   "sources": [
+    {
+     "src": "computed:synthetic_model.sizes(1073741824, torch.bfloat16, \"lognormal\", 0, 0.05) gives 57 element counts summing to 536870912 (1 GiB of bfloat16), the largest 26843545 elements = 53687090 bytes"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 and rank 4 list and stat the workdir; no checkpoint file is touched.",
+   "where": "caption prepare step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "after a barrier each rank reads its clock (t0).",
+   "where": "caption prepare step 2"
+  },
+  {
+   "text": "op 1: rank 0 creates event 0's file; the stopwatch starts before the open.",
+   "where": "caption save step 1"
+  },
+  {
+   "text": "torch.save does CPU and GPU work inside the span: the device-to-host copy and a CRC-32 of every record.",
+   "where": "caption save step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "the archive goes out in many write calls through Python's buffered file and lands in node 0's page cache.",
+   "where": "caption save step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 calls fsync: node 0's page cache sends the file's remaining dirty pages to the server, and fsync waits for the commit; then the fd is closed.",
+   "where": "caption save step 4"
+  },
+  {
+   "text": "stat reads the file size, which the op counts as its bytes; the stopwatch stops here.",
+   "where": "caption save step 5",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].formula"
+    }
+   ]
+  },
+  {
+   "text": "ops 2 to 5 repeat it on the next event's file; the loop work between ops is in the window but in no span.",
+   "where": "caption save step 6",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 records the tensor bytes and reads its clock (t1); the idle ranks' windows hold no op.",
+   "where": "caption save step 7"
+  },
+  {
+   "text": "each file is loaded to the CPU and checked; the pages may still be in node 0's page cache, so this mostly checks what the client wrote.",
+   "where": "caption verify step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 stats its first file to bound the distinct bytes the record reports.",
+   "where": "caption verify step 2"
+  },
+  {
+   "text": "rank 0 unlinks its 5 files and removes the ckpt-<i>/ directories; ranks 1 to 7 (rank 4 drawn) each try rmdir of <run_id>/ and prism-checkpoint/, and the last rank there removes them.",
+   "where": "caption teardown step 1"
+  },
+  {
+   "text": "All stages shown. One timed op = one whole save: open, torch.save, fsync, close, stat. Setup, prepare, verify, and teardown are untimed.",
+   "where": "caption final",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "now",
+   "where": "legend"
+  },
+  {
+   "text": "metadata call",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "write",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "read: may come from node 0's page cache",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 · GPU process (cuda:0) · node 0",
+   "where": "lane r0 caller",
+   "sources": [
+    {
+     "src": "computed:device_for(0, n) gives \"cuda:0\" for any n >= 1, and rank 0 is local rank 0 of node 0"
+    }
+   ]
+  },
+  {
+   "text": "page cache of node 0",
+   "where": "lane pc",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "ranks 1-3 save nothing",
+   "where": "node 0 note"
+  },
+  {
+   "text": "rank 4 · GPU process (cuda:0) · node 1",
+   "where": "lane r4 caller",
+   "sources": [
+    {
+     "src": "computed:device_for(0, n) gives \"cuda:0\" for any n >= 1, and rank 4 is local rank 0 of node 1"
+    }
+   ]
+  },
+  {
+   "text": "ranks 4-7 save nothing",
+   "where": "node 1 note"
+  },
+  {
+   "text": "node 0",
+   "where": "node box"
+  },
+  {
+   "text": "node 1",
+   "where": "node box"
+  },
+  {
+   "text": "storage under test",
+   "where": "server box"
+  },
+  {
+   "text": "the --target mount, such as NFS or Lustre",
+   "where": "server box"
+  },
+  {
+   "text": "SETUP · untimed · only rank 0 builds the state dict",
+   "where": "phase band setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "before any clock runs, rank 0 makes the event directories and builds the state dict on its GPU.",
+   "where": "caption setup intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Every rank: torch thread counts set to its share of the node's CPUs; cuda:<local rank % GPUs> made current (device=cuda). Ranks 1 to 7 stop here.",
+   "where": "row setup 1"
+  },
+  {
+   "text": "one directory per event (events=5)",
+   "where": "row note setup 2"
+  },
+  {
+   "text": "mkdir ckpt-0/ ... ckpt-4/  (os.makedirs, exist_ok=True)",
+   "where": "row setup 2"
+  },
+  {
+   "text": "Build 57 bfloat16 tensors, 1 GiB in all, on the CPU; blake2b of each; copy all to cuda:0.",
+   "where": "row setup 3",
+   "sources": [
+    {
+     "src": "computed:synthetic_model.sizes(1073741824, torch.bfloat16, \"lognormal\", 0, 0.05) gives 57 element counts summing to 536870912 (1 GiB of bfloat16), the largest 26843545 elements = 53687090 bytes"
+    }
+   ]
+  },
+  {
+   "text": "PREPARE · untimed · cache=as-is touches no checkpoint file",
+   "where": "phase band prepare",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "each node's lead rank walks the workdir, then all ranks start the phase together.",
+   "where": "caption prepare intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "cache=as-is (default): each node's lead rank walks the workdir; the checkpoints sit outside it",
+   "where": "row note prepare 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "scandir + stat: <target>/prism-<run_id>/",
+   "where": "row prepare 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "same walk, node 1",
+   "where": "row prepare 1 (concurrent)"
+  },
+  {
+   "text": "Barrier, agreement across all 8 ranks, then each rank reads its clock: t0.",
+   "where": "row prepare 2"
+  },
+  {
+   "text": "SAVE · timed · 1 op = open, torch.save, fsync, close, stat",
+   "where": "phase band save",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 saves the state dict once per event into a new file; one whole save is one timed op.",
+   "where": "caption save intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "the stopwatch starts just before; creates the file",
+   "where": "row note save 1"
+  },
+  {
+   "text": "open(ckpt-0/rank0.pt, O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC)",
+   "where": "row save 1"
+  },
+  {
+   "text": "torch.save: copy each tensor cuda:0 to host, pickle, zip records with a CRC-32 each, on rank 0's calling thread.",
+   "where": "row save 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "about 1 GiB of file bytes, buffered: dirty pages in node 0's page cache",
+   "where": "row note save 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "write(fd, ...) x many, via a buffered file; flush",
+   "where": "row save 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "durability=fsync (default), inside the span; rank 0 calls it, node 0's page cache sends what is still dirty",
+   "where": "row note save 4"
+  },
+  {
+   "text": "fsync(fd): remaining dirty pages to the server; close(fd)",
+   "where": "row save 4"
+  },
+  {
+   "text": "the stopwatch stops after the stat",
+   "where": "row note save 5",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].formula"
+    }
+   ]
+  },
+  {
+   "text": "stat(ckpt-0/rank0.pt): st_size = the op's bytes",
+   "where": "row save 5",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].formula"
+    }
+   ]
+  },
+  {
+   "text": "each: open, torch.save, fsync to the server, close, stat; back to back, no barrier; same bytes",
+   "where": "row note save 6",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "same for ckpt-1 ... ckpt-4  (ops 2-5)",
+   "where": "row save 6",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "After op 5: logical bytes = 5 x the tensor bytes, then t1. Ranks 1 to 7 ran no op.",
+   "where": "row save 7"
+  },
+  {
+   "text": "VERIFY · untimed · load back and compare digests",
+   "where": "phase band verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "after the clocks stop, rank 0 loads each file and compares it with the state dict it built.",
+   "where": "caption verify intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "weights_only=True, through an fd verify opens and closes; blake2b of each tensor must match; the bytes may come from node 0's page cache",
+   "where": "row note verify 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "open, torch.load(f, map_location='cpu'), close: ckpt-<i>/rank0.pt x5",
+   "where": "row verify 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 only",
+   "where": "row note verify 2"
+  },
+  {
+   "text": "stat(ckpt-0/rank0.pt): data_pattern distinct<=st_size",
+   "where": "row verify 2"
+  },
+  {
+   "text": "TEARDOWN · untimed · remove the checkpoints",
+   "where": "phase band teardown",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 removes its files; every rank tries the empty directories.",
+   "where": "caption teardown intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "keep=false (default); rank 0 removes ckpt-<i>/; ranks 1 to 7 (rank 4 drawn) each try <run_id>/ and prism-checkpoint/; ENOENT and ENOTEMPTY are ignored",
+   "where": "row note teardown 1"
+  },
+  {
+   "text": "unlink ckpt-<i>/rank0.pt x5; rmdir empty dirs",
+   "where": "row teardown 1"
+  },
+  {
+   "text": "rmdir <run_id>/ and its parent",
+   "where": "row teardown 1 (concurrent)"
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "server tree"
+  },
+  {
+   "text": "workdir",
+   "where": "server tree"
+  },
+  {
+   "text": "<target>/prism-checkpoint/",
+   "where": "server tree"
+  },
+  {
+   "text": "└ <run_id>/",
+   "where": "server tree"
+  },
+  {
+   "text": "  ├ ckpt-0/rank0.pt",
+   "where": "server tree"
+  },
+  {
+   "text": "save 1",
+   "where": "server tree"
+  },
+  {
+   "text": "  ├ ckpt-1/rank0.pt",
+   "where": "server tree"
+  },
+  {
+   "text": "save 2",
+   "where": "server tree"
+  },
+  {
+   "text": "  ├ ckpt-2/rank0.pt",
+   "where": "server tree"
+  },
+  {
+   "text": "save 3",
+   "where": "server tree"
+  },
+  {
+   "text": "  ├ ckpt-3/rank0.pt",
+   "where": "server tree"
+  },
+  {
+   "text": "save 4",
+   "where": "server tree"
+  },
+  {
+   "text": "  └ ckpt-4/rank0.pt",
+   "where": "server tree"
+  },
+  {
+   "text": "save 5",
+   "where": "server tree"
+  },
+  {
+   "text": "each about 1 GiB",
+   "where": "server tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "same bytes in all 5",
+   "where": "server tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket prepare",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED",
+   "where": "stopwatch save",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "1 op = 1 whole save",
+   "where": "stopwatch save",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket teardown",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "latency p50_ns, max_ns",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "one sample = one whole save, commit included. 5 saves give p50 and max only.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "throughput_bps",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "file bytes (st_size) of all saves / the longest rank window (t0 to t1). At writer=rank0, one rank's rate.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "logical_bytes",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  },
+  {
+   "text": "tensor bytes saved, 5 x 1 GiB in this example; bytes minus logical_bytes is the format's overhead.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  },
+  {
+   "text": "data_pattern",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[7]"
+    }
+   ]
+  },
+  {
+   "text": "seeded:0; distinct<=n, with n the size of rank 0's first file: every save writes the same bytes.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[7]"
+    }
+   ]
+  },
+  {
+   "text": "The graphs page headline reads latency_max_ns at writer=all_ranks and device=cpu; this figure shows the defaults, writer=rank0 and device=cuda. Not shown: durability=close or none.",
+   "where": "footer",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].read"
+    }
+   ]
+  }
+ ]
+}

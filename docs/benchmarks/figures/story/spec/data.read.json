@@ -1,0 +1,1258 @@
+{
+ "name": "data.read",
+ "period": 32,
+ "title": {
+  "t": "data.read: what one run does, panel by panel",
+  "c": [
+   "facts:title"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 2,
+  "follows": "The figure follows rank 0 on node 0 and rank 2 on node 1. Ranks 1 and 3 make the same calls on their own share of the files at the same time.",
+  "notes": [
+   {
+    "text": "Every caller is a CPU process: the rank opens, reads, and closes each file itself with os.open, os.readv, and os.close. data.read has no GPU or torch code and requires nothing. It starts no threads. Only a site cache_drop hook, when one is set, runs as a child process of the node's lowest rank, in prepare before the fadvise pass, untimed.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "In this example the 4 ranks own 16 files, 4 each (files_per_rank=4). Rank r writes files 4r to 4r+3 and reads 4 files of one seed-0 shuffle of all 16."
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r1",
+    "kind": "cpu",
+    "rank": 1
+   },
+   {
+    "id": "r2",
+    "kind": "cpu",
+    "rank": 2,
+    "follow": true
+   },
+   {
+    "id": "r3",
+    "kind": "cpu",
+    "rank": 3
+   }
+  ]
+ },
+ "subtitle": {
+  "t": "Ranks read whole 64 MiB files in one shuffled order, as a data loader does. Panels play in order. The blue bar says what is happening now. All values are defaults.",
+  "c": [
+   "facts:one_liner",
+   "facts:measures.details[3]",
+   "facts:measures.details[5]"
+  ]
+ },
+ "mount": {
+  "t": "one mount, shared by all nodes: NFS, Lustre",
+  "c": [
+   "facts:runs_on.requirements[4]"
+  ]
+ },
+ "staticCaption": "All panels at once (motion reduced). Numbers follow the phase table: 1 setup, 2 prepare, 4 timed reads, 5 verify, 6 teardown, 7 the numbers. Phase 3, list, is off and not drawn.",
+ "md": {
+  "t": "The figure is a storyboard of one data.read run at its defaults, drawn for 4 ranks on 2 nodes, 2 ranks per node. Each numbered panel is one phase, numbered as in the explainer's phase table. Phase 3, list, is off by default and not drawn. On the left are the callers it follows, rank 0 on node 0 (blue) and rank 2 on node 1 (purple), each one PRISM process making system calls. On the right is the shared mount under test, which every node sees, with the dataset's real names: d0/ to d3/ hold files f0 to f15, each f<index>-s67108864.bin, and rank r writes d<r>/. The arrows are the system calls with their flags and sizes. A call or a write points at the mount, and a read points back at the rank, where its data goes. Panel 1 is setup (untimed): each rank creates its directory and its own 4 files on the server through a temp name, writes them, buffered into its node's page cache (a client may already send them to the server at close), then calls syncfs, which flushes what is still dirty to storage. Panel 2 is cache preparation (untimed): with cache=cold, the ranks of each node split the files that node will read and drop them from its client page cache (a server cache may still hold them), and the node's lowest rank checks that at most 1 percent stays cached. The opens name files on the mount. The drop and the count act on the node's page cache, not on storage. Panel 4 is the timed phase read-67108864: each rank reads its share of one shuffled order of all 16 files, so most reads are of files another rank wrote. Each green box on the timeline is one timed span, from open to close. Panel 5 is verify (untimed): reopen (the open goes to the server), reread, buffered, and compare blake2b digests with the seeded payload. The bytes come from the client page cache the timed reads left, not from the server. Panel 6 is teardown (untimed): each rank unlinks its own files and removes the empty directories, and the last rank removes the root. The last panel says how throughput and latency come from those spans.",
+  "c": [
+   "facts:phases[0].span",
+   "facts:phases[1].span",
+   "facts:phases[3].span",
+   "facts:phases[4].span",
+   "facts:phases[5].span"
+  ]
+ },
+ "footer": {
+  "t": "Drawn at defaults: file_size=64 MiB, files_per_rank=4, block_size=1 MiB, io_mode=buffered, cache=cold, assign=global, seed=0. The read order is what random.Random(0).shuffle gives for 4 ranks. Off by default and not drawn: phase 3 (list), O_DIRECT, fsspec.",
+  "c": [
+   "facts:measures.details[3]",
+   "facts:measures.details[4]",
+   "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+  ]
+ },
+ "beats": [
+  {
+   "id": "w1",
+   "t0": 0,
+   "t1": 3,
+   "caption": {
+    "t": "1 Setup, untimed. Each rank lstats its 4 files of 64 MiB and makes its directory. It creates, writes and closes each <name>.<run_id>.tmp. It links it to <name>, lstats <name>, then unlinks the .tmp.",
+    "c": [
+     "facts:phases[0].span"
+    ]
+   }
+  },
+  {
+   "id": "w2",
+   "t0": 3,
+   "t1": 5,
+   "caption": {
+    "t": "1 Setup, untimed. durability=fsync (default): each rank then calls syncfs once per filesystem it wrote to, which flushes what is still dirty to storage.",
+    "c": [
+     "facts:phases[0].span"
+    ]
+   }
+  },
+  {
+   "id": "p1",
+   "t0": 5,
+   "t1": 8,
+   "caption": {
+    "t": "2 Prepare, untimed. cache=cold (default): syncfs, then each rank evicts its share of the files its node will read, from the client page cache only. A server cache may still hold them.",
+    "c": [
+     "facts:phases[1].span"
+    ]
+   }
+  },
+  {
+   "id": "p2",
+   "t0": 8,
+   "t1": 10,
+   "caption": {
+    "t": "2 Prepare, untimed. The node's lowest rank runs mincore over the node's read files and workdir: above 1 percent cached, cache_not_cold. Barrier, t0.",
+    "c": [
+     "facts:phases[1].span",
+     "facts:measures.details[7]"
+    ]
+   }
+  },
+  {
+   "id": "r1",
+   "t0": 10,
+   "t1": 13,
+   "caption": {
+    "t": "4 read-67108864, op 1 of 4, timed: rank 0 reads d2/f10, which rank 2 wrote on node 1. At the same time rank 2 reads d1/f5.",
+    "c": [
+     "facts:phases[3].name",
+     "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+    ]
+   }
+  },
+  {
+   "id": "r2",
+   "t0": 13,
+   "t1": 16,
+   "caption": {
+    "t": "4 read-67108864, op 2 of 4, timed: rank 0 reads d2/f9. Rank 2 reads d0/f3. Each op: open, readv until end of file, close.",
+    "c": [
+     "facts:measures.details[0]",
+     "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+    ]
+   }
+  },
+  {
+   "id": "r3",
+   "t0": 16,
+   "t1": 19,
+   "caption": {
+    "t": "4 read-67108864, op 3 of 4, timed: rank 0 reads d3/f13. Rank 2 reads d2/f8. The ranks do not wait for each other between ops.",
+    "c": [
+     "facts:measures.details[7]",
+     "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+    ]
+   }
+  },
+  {
+   "id": "r4",
+   "t0": 19,
+   "t1": 22,
+   "caption": {
+    "t": "4 read-67108864, op 4 of 4, timed: rank 0 reads d0/f0. Rank 2 reads d3/f15. 64 MiB per op, checked: bytes read must equal 67108864.",
+    "c": [
+     "facts:measures.details[1]",
+     "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+    ]
+   }
+  },
+  {
+   "id": "r5",
+   "t0": 22,
+   "t1": 23.5,
+   "caption": {
+    "t": "4 read-67108864: one pass, then t1. With cache=cold and buffered IO each file is read once. A second pass would come from the page cache.",
+    "c": [
+     "facts:measures.details[6]"
+    ]
+   }
+  },
+  {
+   "id": "v1",
+   "t0": 23.5,
+   "t1": 26,
+   "caption": {
+    "t": "5 Verify, untimed. Each rank rereads the files it read (up to 1,024 per size) from its node's page cache and compares each blake2b with the seeded payload.",
+    "c": [
+     "facts:phases[4].span"
+    ]
+   }
+  },
+  {
+   "id": "td",
+   "t0": 26,
+   "t1": 28.5,
+   "caption": {
+    "t": "6 Teardown, untimed. Each rank unlinks its own 4 files, then tries rmdir of d<r>/ and the root. The last rank there removes the root.",
+    "c": [
+     "facts:phases[5].span"
+    ]
+   }
+  },
+  {
+   "id": "m",
+   "t0": 28.5,
+   "t1": 32,
+   "caption": {
+    "t": "7 What the numbers mean: throughput = all bytes read / the longest rank window. Latency = one span, open to close, per file.",
+    "c": [
+     "facts:metrics[0].formula",
+     "facts:metrics[3].read"
+    ]
+   }
+  }
+ ],
+ "panels": [
+  {
+   "num": 1,
+   "phase": 0,
+   "timed": false,
+   "beats": [
+    "w1",
+    "w2"
+   ],
+   "title": {
+    "t": "Setup",
+    "c": [
+     "facts:phases[0].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "color": 0,
+     "lanes": [
+      {
+       "op": "mkdir; lstat; open(O_CREAT|O_TRUNC)",
+       "sub": "to the server: root, then lstat, d0/ once, .tmp",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "w1",
+         "from": 0,
+         "to": 0.3,
+         "rows": [
+          "d0",
+          "f0",
+          "f1",
+          "f2",
+          "f3"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "write 64 MiB, close",
+       "sub": "buffered into node 0's page cache",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "w1",
+         "from": 0.3,
+         "to": 0.75,
+         "rows": [
+          "f0",
+          "f1",
+          "f2",
+          "f3"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "link(<name>.<run_id>.tmp, <name>)",
+       "sub": "a reader never sees part of a file",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "w1",
+         "from": 0.75,
+         "to": 1,
+         "rows": [
+          "f0",
+          "f1",
+          "f2",
+          "f3"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "syncfs",
+       "sub": "what is still dirty to storage (fsync default)",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "w2",
+         "rows": [
+          "d0"
+         ]
+        }
+       ]
+      }
+     ],
+     "caller": "r0",
+     "lines": [
+      "writes indices 0 to 3"
+     ]
+    },
+    {
+     "color": 1,
+     "lanes": [
+      {
+       "op": "the same 4 steps for f8 … f11",
+       "sub": {
+        "t": "each rank writes only its own files",
+        "c": [
+         "facts:measures.details[5]"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "w1",
+         "rows": [
+          "f8",
+          "f9",
+          "f10",
+          "f11"
+         ]
+        },
+        {
+         "beat": "w2",
+         "rows": [
+          "d2"
+         ]
+        }
+       ]
+      }
+     ],
+     "caller": "r2"
+    }
+   ],
+   "note": "Also untimed: each rank names the files it will read, so the runner can prepare their cache. A client may already send the written bytes to the server at close. A file that already exists, which the manifest does not count, fails setup and is never replaced."
+  },
+  {
+   "num": 2,
+   "phase": 1,
+   "timed": false,
+   "beats": [
+    "p1",
+    "p2"
+   ],
+   "title": {
+    "t": "Prepare the client page cache",
+    "c": [
+     "facts:phases[1].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[1].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[1].timed"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "color": 0,
+     "lanes": [
+      {
+       "op": {
+        "t": "syncfs",
+        "c": [
+         "facts:phases[1].span"
+        ]
+       },
+       "sub": {
+        "t": "node 0's dirty pages, if any, to storage",
+        "c": [
+         "facts:phases[1].span"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "from": 0,
+         "to": 0.3,
+         "rows": []
+        }
+       ]
+      },
+      {
+       "op": {
+        "t": "fadvise(DONTNEED) ×4 + workdir files",
+        "c": [
+         "facts:phases[1].span"
+        ]
+       },
+       "sub": {
+        "t": "opens and drops f0, f10, f9, f13 in node 0",
+        "c": [
+         "computed:node 0 union in rank order of the sorted read lists: rank 0 [f0, f10, f9, f13] + rank 1 [f2, f6, f7, f14]; split in 2 contiguous shares: rank 0 f0, f10, f9, f13; rank 1 f2, f6, f7, f14 (node 1: rank 2 f3, f5, f8, f15; rank 3 f1, f4, f11, f12)"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "from": 0.3,
+         "to": 1,
+         "rows": [
+          "f0",
+          "f10",
+          "f9",
+          "f13"
+         ]
+        }
+       ]
+      },
+      {
+       "op": {
+        "t": "mmap, mincore ×8 + workdir files",
+        "c": [
+         "computed:node 0 union in rank order of the sorted read lists: rank 0 [f0, f10, f9, f13] + rank 1 [f2, f6, f7, f14]; split in 2 contiguous shares: rank 0 f0, f10, f9, f13; rank 1 f2, f6, f7, f14 (node 1: rank 2 f3, f5, f8, f15; rank 3 f1, f4, f11, f12)"
+        ]
+       },
+       "sub": "after stat, open: cached pages ≤ 1 percent",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p2",
+         "rows": [
+          "f0",
+          "f2",
+          "f6",
+          "f7",
+          "f9",
+          "f10",
+          "f13",
+          "f14"
+         ]
+        }
+       ]
+      }
+     ],
+     "caller": "r0",
+     "lines": [
+      {
+       "t": "share f0, f10, f9, f13 + workdir files. Rank 1 takes f2, f6, f7, f14",
+       "c": [
+        "computed:node 0 union in rank order of the sorted read lists: rank 0 [f0, f10, f9, f13] + rank 1 [f2, f6, f7, f14]; split in 2 contiguous shares: rank 0 f0, f10, f9, f13; rank 1 f2, f6, f7, f14 (node 1: rank 2 f3, f5, f8, f15; rank 3 f1, f4, f11, f12)"
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "The opens name files on the mount. The drop and the count act on node 0's page cache only, and rank 0 also drops and counts its workdir files. fadvise is retried with backoff while more than 1 percent stays cached, but no retry starts 30 s or more after the first fadvise pass ended. If the site sets a cache_drop hook, the node's lowest rank runs it first. tmpfs cannot pass this step. A barrier and an agreement between ranks come right before t0.",
+    "c": [
+     "facts:runs_on.requirements[3]",
+     "facts:measures.details[7]",
+     "facts:phases[1].span"
+    ]
+   }
+  },
+  {
+   "num": 4,
+   "phase": 3,
+   "timed": true,
+   "beats": [
+    "r1",
+    "r2",
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "title": {
+    "t": "Timed reads: phase read-67108864",
+    "c": [
+     "facts:phases[3].name"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: one span per file",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "inside one op's span",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "color": 0,
+     "lanes": [
+      {
+       "op": "open(O_RDONLY|O_CLOEXEC)",
+       "sub": "the next file of its list",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "r1",
+         "from": 0,
+         "to": 0.2,
+         "rows": [
+          "f10"
+         ]
+        },
+        {
+         "beat": "r2",
+         "from": 0,
+         "to": 0.2,
+         "rows": [
+          "f9"
+         ]
+        },
+        {
+         "beat": "r3",
+         "from": 0,
+         "to": 0.2,
+         "rows": [
+          "f13"
+         ]
+        },
+        {
+         "beat": "r4",
+         "from": 0,
+         "to": 0.2,
+         "rows": [
+          "f0"
+         ]
+        }
+       ]
+      },
+      {
+       "op": {
+        "t": "readv ×64 into one 1 MiB buffer",
+        "c": [
+         "facts:measures.details[0]"
+        ]
+       },
+       "sub": {
+        "t": "64 MiB of file data to the rank",
+        "c": [
+         "facts:measures.details[0]"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "r1",
+         "from": 0.2,
+         "to": 0.85,
+         "rows": [
+          "f10"
+         ]
+        },
+        {
+         "beat": "r2",
+         "from": 0.2,
+         "to": 0.85,
+         "rows": [
+          "f9"
+         ]
+        },
+        {
+         "beat": "r3",
+         "from": 0.2,
+         "to": 0.85,
+         "rows": [
+          "f13"
+         ]
+        },
+        {
+         "beat": "r4",
+         "from": 0.2,
+         "to": 0.85,
+         "rows": [
+          "f0"
+         ]
+        }
+       ]
+      },
+      {
+       "op": {
+        "t": "readv returns 0, close",
+        "c": [
+         "facts:measures.details[0]"
+        ]
+       },
+       "sub": "end of file, and bytes must be 67108864",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "r1",
+         "from": 0.85,
+         "to": 1,
+         "rows": [
+          "f10"
+         ]
+        },
+        {
+         "beat": "r2",
+         "from": 0.85,
+         "to": 1,
+         "rows": [
+          "f9"
+         ]
+        },
+        {
+         "beat": "r3",
+         "from": 0.85,
+         "to": 1,
+         "rows": [
+          "f13"
+         ]
+        },
+        {
+         "beat": "r4",
+         "from": 0.85,
+         "to": 1,
+         "rows": [
+          "f0"
+         ]
+        }
+       ]
+      }
+     ],
+     "caller": "r0",
+     "lines": [
+      {
+       "t": "reads list positions 0, 4, 8, 12 of the shuffled order",
+       "c": [
+        "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+       ]
+      }
+     ]
+    },
+    {
+     "color": 1,
+     "lanes": [
+      {
+       "op": {
+        "t": "the same calls, on its own clock",
+        "c": [
+         "facts:measures.details[7]"
+        ]
+       },
+       "sub": {
+        "t": "positions 2, 6, 10, 14: f5, f3, f8, f15",
+        "c": [
+         "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "r1",
+         "rows": [
+          "f5"
+         ]
+        },
+        {
+         "beat": "r2",
+         "rows": [
+          "f3"
+         ]
+        },
+        {
+         "beat": "r3",
+         "rows": [
+          "f8"
+         ]
+        },
+        {
+         "beat": "r4",
+         "rows": [
+          "f15"
+         ]
+        }
+       ]
+      }
+     ],
+     "caller": "r2"
+    }
+   ],
+   "strip": {
+    "leadW": 70,
+    "rows": [
+     {
+      "color": 0,
+      "lead": {
+       "t": "rank 0:",
+       "c": [
+        "facts:phases[3].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0",
+        "c": [
+         "facts:phases[3].span"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "d2/f10",
+        "mono": true,
+        "w": 104,
+        "c": [
+         "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+        ],
+        "beats": [
+         "r1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "d2/f9",
+        "mono": true,
+        "w": 96,
+        "c": [
+         "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+        ],
+        "beats": [
+         "r2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "d3/f13",
+        "mono": true,
+        "w": 112,
+        "c": [
+         "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+        ],
+        "beats": [
+         "r3"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "d0/f0",
+        "mono": true,
+        "w": 100,
+        "c": [
+         "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+        ],
+        "beats": [
+         "r4"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t1: one pass done",
+        "c": [
+         "facts:measures.details[6]"
+        ]
+       }
+      ]
+     },
+     {
+      "color": 1,
+      "lead": {
+       "t": "rank 2:",
+       "c": [
+        "facts:phases[3].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0",
+        "c": [
+         "facts:phases[3].span"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "d1/f5",
+        "mono": true,
+        "w": 92,
+        "c": [
+         "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+        ],
+        "beats": [
+         "r1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "d0/f3",
+        "mono": true,
+        "w": 110,
+        "c": [
+         "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+        ],
+        "beats": [
+         "r2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "d2/f8",
+        "mono": true,
+        "w": 100,
+        "c": [
+         "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+        ],
+        "beats": [
+         "r3"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "d3/f15",
+        "mono": true,
+        "w": 124,
+        "c": [
+         "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+        ],
+        "beats": [
+         "r4"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t1: rank 2's own",
+        "c": [
+         "facts:phases[3].span"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "note": {
+    "t": "Each green box is one timed span: open, every readv, close. Box widths only show that spans differ. Each rank ends at its own t1. The small gaps between boxes are loop work: in the window t0 to t1, so in throughput, but in no latency. duration_s=300 (default) is only a stop limit here.",
+    "c": [
+     "facts:phases[3].span",
+     "facts:phases[3].outside",
+     "facts:measures.details[6]"
+    ]
+   }
+  },
+  {
+   "num": 5,
+   "phase": 4,
+   "timed": false,
+   "beats": [
+    "v1"
+   ],
+   "title": {
+    "t": "Verify",
+    "c": [
+     "facts:phases[4].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: checks, not in rate",
+    "c": [
+     "facts:phases[4].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[4].timed"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "color": 0,
+     "lanes": [
+      {
+       "op": "open(O_RDONLY|O_CLOEXEC) ×4",
+       "sub": "f10, f9, f13, f0: calls to the server",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "v1",
+         "from": 0,
+         "to": 0.35,
+         "rows": [
+          "f10",
+          "f9",
+          "f13",
+          "f0"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "readv 1 MiB chunks, close; blake2b",
+       "sub": "bytes from node 0's page cache, not storage",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "from": 0.35,
+         "to": 1,
+         "rows": []
+        }
+       ]
+      }
+     ],
+     "caller": "r0"
+    },
+    {
+     "color": 1,
+     "lanes": [
+      {
+       "op": "the same for f5, f3, f8, f15",
+       "sub": "open to the server, bytes from node 1's cache",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "v1",
+         "rows": [
+          "f5",
+          "f3",
+          "f8",
+          "f15"
+         ]
+        }
+       ]
+      }
+     ],
+     "caller": "r2"
+    }
+   ],
+   "note": {
+    "t": "Verify reopens each file, a call to the server, and reads it buffered right after the timed reads left its pages in the client page cache, so its bytes come from there, not from storage, unless the kernel dropped them. It compares each blake2b with the seeded payload. A file that differs fails the run with verify_mismatch (exit 4).",
+    "c": [
+     "facts:measures.details[8]"
+    ]
+   }
+  },
+  {
+   "num": 6,
+   "phase": 5,
+   "timed": false,
+   "beats": [
+    "td"
+   ],
+   "title": {
+    "t": "Teardown",
+    "c": [
+     "facts:phases[5].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[5].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[5].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-data-<run_id>/",
+    "rows": [
+     {
+      "id": "t0",
+      "text": "d0/  f0 … f3  rank 0's, removed",
+      "dim": true
+     },
+     {
+      "id": "t1",
+      "text": "d1/  f4 … f7  rank 1's, removed",
+      "dim": true
+     },
+     {
+      "id": "t2",
+      "text": "d2/  f8 … f11  rank 2's, removed",
+      "dim": true
+     },
+     {
+      "id": "t3",
+      "text": "d3/  f12 … f15  rank 3's, removed",
+      "dim": true
+     },
+     {
+      "id": "troot",
+      "text": "the root: rmdir by the last rank",
+      "dim": true
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "unlink ×4: d0/f0 … f3-s67108864.bin",
+       "sub": "its own files only, by name",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "td",
+         "from": 0,
+         "to": 0.6,
+         "rows": [
+          "t0"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "rmdir(d0/), rmdir(<root>)",
+       "sub": "each only if empty, no listing",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "td",
+         "from": 0.6,
+         "to": 1,
+         "rows": [
+          "t0",
+          "troot"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r2",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "the same for f8 … f11 and d2/",
+       "sub": "ranks 1 and 3 do the same",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "td",
+         "rows": [
+          "t2"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "keep=false and no dataset_dir (defaults): the dataset goes, and the last rank to try removes the root. With keep or dataset_dir the files stay once every rank's verify has passed. If the run ends sooner, each rank removes the files its setup published in this pass whose names still hold those files. Ranks other than 0 remove the markers they made when setup changed the manifest.",
+    "c": [
+     "facts:phases[5].span"
+    ]
+   }
+  },
+  {
+   "num": 7,
+   "kind": "meaning",
+   "beats": [
+    "m"
+   ],
+   "title": "What the reported numbers mean",
+   "rows": [
+    {
+     "lead": {
+      "t": "throughput_bps",
+      "c": [
+       "facts:metrics[0].name"
+      ]
+     },
+     "text": {
+      "t": "all bytes read by all ranks / the longest rank window (t1 − t0). Each rank has its own t1. Higher is better. Drawn here: buffered, one pass. The dashboard headline uses io_mode=direct, where each rank rereads its files until duration_s=300 s, so later passes may hit a server cache.",
+      "c": [
+       "facts:metrics[0].formula",
+       "facts:metrics[1].formula"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "latency p50 / p99",
+      "c": [
+       "facts:metrics[3].name"
+      ]
+     },
+     "text": {
+      "t": "nearest-rank percentiles of the spans (green boxes) of all ranks: one whole file, open to close. Compare only at equal file_size.",
+      "c": [
+       "facts:metrics[3].formula",
+       "facts:metrics[3].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "ops_per_s",
+      "c": [
+       "facts:metrics[2].name"
+      ]
+     },
+     "text": {
+      "t": "whole files read per second over all ranks.",
+      "c": [
+       "facts:metrics[2].read"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "root": "<target>/prism-data-<run_id>/",
+  "rows": [
+   {
+    "id": "d0",
+    "text": "d0/  rank 0 wrote"
+   },
+   {
+    "id": "f0",
+    "indent": 1,
+    "text": "f0-s67108864.bin"
+   },
+   {
+    "id": "f1",
+    "indent": 1,
+    "text": "f1-s67108864.bin"
+   },
+   {
+    "id": "f2",
+    "indent": 1,
+    "text": "f2-s67108864.bin"
+   },
+   {
+    "id": "f3",
+    "indent": 1,
+    "text": "f3-s67108864.bin"
+   },
+   {
+    "id": "d1",
+    "text": "d1/  rank 1 wrote"
+   },
+   {
+    "id": "f4",
+    "indent": 1,
+    "text": "f4-s67108864.bin"
+   },
+   {
+    "id": "f5",
+    "indent": 1,
+    "text": "f5-s67108864.bin"
+   },
+   {
+    "id": "f6",
+    "indent": 1,
+    "text": "f6-s67108864.bin"
+   },
+   {
+    "id": "f7",
+    "indent": 1,
+    "text": "f7-s67108864.bin"
+   },
+   {
+    "id": "d2",
+    "text": "d2/  rank 2 wrote",
+    "col": 1
+   },
+   {
+    "id": "f8",
+    "indent": 1,
+    "text": "f8-s67108864.bin",
+    "col": 1
+   },
+   {
+    "id": "f9",
+    "indent": 1,
+    "text": "f9-s67108864.bin",
+    "col": 1
+   },
+   {
+    "id": "f10",
+    "indent": 1,
+    "text": "f10-s67108864.bin",
+    "col": 1
+   },
+   {
+    "id": "f11",
+    "indent": 1,
+    "text": "f11-s67108864.bin",
+    "col": 1
+   },
+   {
+    "id": "d3",
+    "text": "d3/  rank 3 wrote",
+    "col": 1
+   },
+   {
+    "id": "f12",
+    "indent": 1,
+    "text": "f12-s67108864.bin",
+    "col": 1
+   },
+   {
+    "id": "f13",
+    "indent": 1,
+    "text": "f13-s67108864.bin",
+    "col": 1
+   },
+   {
+    "id": "f14",
+    "indent": 1,
+    "text": "f14-s67108864.bin",
+    "col": 1
+   },
+   {
+    "id": "f15",
+    "indent": 1,
+    "text": "f15-s67108864.bin",
+    "col": 1
+   }
+  ]
+ }
+}

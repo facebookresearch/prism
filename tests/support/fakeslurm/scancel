@@ -1,0 +1,18 @@
+#!/bin/sh
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+# SPDX-License-Identifier: MIT
+# Fake scancel: for each job id, drops a pending job and sends SIGTERM to a
+# running job's process group, as scancel signals every process of the job. It
+# logs its args to $FAKE/state/scancel.argv.
+set -eu
+
+S=$FAKE/state
+printf '%s\n' "$*" >>"$S/scancel.argv"
+for arg in "$@"; do
+  case $arg in
+    -M) skip=1; continue ;;
+  esac
+  if [ "${skip:-0}" = 1 ]; then skip=0; continue; fi
+  rm -f "$S/jobs/$arg"
+  if [ -f "$S/$arg.pgid" ]; then kill -TERM -- "-$(cat "$S/$arg.pgid")" 2>/dev/null || true; fi
+done

@@ -1,0 +1,1402 @@
+{
+ "name": "checkpoint.dcp_save",
+ "period": 38.5,
+ "title": {
+  "t": "checkpoint.dcp_save: what one run does, panel by panel",
+  "c": [
+   "facts:title"
+  ]
+ },
+ "subtitle": {
+  "t": "Every rank saves its shard of one checkpoint at the same moment, as sharded training does. Panels play in order; the blue bar says what is happening now. All values are defaults.",
+  "c": [
+   "facts:one_liner",
+   "facts:measures.details[2]"
+  ]
+ },
+ "mount": {
+  "t": "one mount, shared by all nodes: NFS, Lustre",
+  "c": [
+   "facts:runs_on.requirements[4]"
+  ]
+ },
+ "staticCaption": "All panels at once (motion reduced). Read them in order: 1 setup, 2 cache prepare, 3 timed saves, 4 verify, 5 teardown, 6 the numbers.",
+ "md": {
+  "t": "The figure is a storyboard of one checkpoint.dcp_save run at its defaults, drawn for 8 ranks on 2 nodes, 4 ranks per node. Each numbered panel is one phase. On the left are the callers it follows, rank 0 on node 0 (blue) and rank 4 on node 1 (purple), each one PRISM process whose shard sits on its GPU, cuda:0. On the right is the shared mount under test, which every node sees, with the checkpoint tree's real names: ckpt-0/ to ckpt-4/, one directory per save, each holding one shard file __<rank>_0.distcp per rank and rank 0's .metadata. The arrows are the system calls. A call or a write points at the mount, and a read points back at the rank. Panel 1 is setup (untimed): every rank sets its torch thread counts, creates the five directories, still empty, joins one NCCL group, and builds its own 1 GiB slice of the 57 tensors on its GPU. Panel 2 is cache preparation (untimed): cache=as-is changes nothing, then a barrier and t0. Panel 3 is the timed phase save: each op is one rank's dcp.save into one directory: a local plan that calls mkdir and stats .metadata, the shard file's create, write, fsync and close, rank 0's .metadata.tmp write and rename, then a stat of the rank's own files, with the shard names from the metadata dcp.save returned, and an agreement across ranks over PRISM's hub, so every rank's op ends together, at that agreement. Panel 4 is verify (untimed): every rank loads each checkpoint back and compares blake2b digests; its own shard may come from its node's page cache. Rank 0 wrote .metadata on node 0, so node 1's first reader of it, rank 4 or one of ranks 5 to 7, gets it from the server, and later readers on node 1 may get it from its page cache. After the last load rank 0 lists ckpt-0/ and stats its shards and every .metadata for the record's byte bound. Panel 5 is teardown (untimed): each rank lists each checkpoint for its own files, unlinks them, and removes the empty directories. The last panel says what each number means.",
+  "c": [
+   "facts:phases[0].span",
+   "facts:phases[1].span",
+   "facts:phases[2].span",
+   "facts:phases[3].span",
+   "facts:measures.details[1]",
+   "facts:phases[4].span",
+   "facts:phases[3].outside"
+  ]
+ },
+ "footer": {
+  "t": "Drawn at defaults: target_bytes=1 GiB per rank, dtype=bfloat16, tensor_size_distribution=lognormal, max_tensor_share=0.05, seed=0, device=cuda, events=5, durability=fsync, cache=as-is, keep=false. Not drawn: device=cpu, which uses gloo and makes the ranks CPU processes.",
+  "c": [
+   "facts:at_32_nodes.assumptions[1]",
+   "facts:runs_on.requirements[3]"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls on their own shard files at the same time; only rank 0 also writes .metadata.",
+  "follows_src": [
+   "facts:phases[2].span"
+  ],
+  "notes": [
+   {
+    "text": "At the default device=cuda each rank is a GPU process: its shard sits on cuda:<LOCAL_RANK % device_count>, so the first rank of each node uses cuda:0, and no two ranks may share a GPU. With device=cpu the ranks are CPU processes."
+   },
+   {
+    "text": "Each rank makes the file calls of its saves itself, in its main thread: DCP keeps the torch default of 1 IO thread, which is the calling thread, and starts no child process. Under device=cuda, DCP copies each tensor from the GPU to host memory as it writes it.",
+    "src": [
+     "facts:measures.details[4]",
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "In this example the state dict is 8 GiB in 57 tensors (target_bytes=1 GiB per rank times 8 ranks), so each rank's shard is about 1 GiB.",
+    "src": [
+     "computed:synthetic_model.sizes(8 * 2**30, torch.bfloat16, 'lognormal', 0, 0.05) gives 57 tensors; with ceil(n / 8) elements per rank, ranks 0 to 6 hold 1,073,741,876 B and rank 7 holds 1,073,741,460 B"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "gpu",
+    "rank": 0,
+    "device": "cuda:0",
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "gpu",
+    "rank": 4,
+    "device": "cuda:0",
+    "follow": true
+   }
+  ]
+ },
+ "beats": [
+  {
+   "id": "s1",
+   "t0": 0,
+   "t1": 3,
+   "caption": {
+    "t": "1 Setup, untimed. Every rank creates ckpt-0 to ckpt-4 with os.makedirs (exist_ok) and agrees over the hub that all creates worked.",
+    "c": [
+     "facts:phases[0].span"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "t0": 3,
+   "t1": 6,
+   "caption": {
+    "t": "1 Setup, untimed. The ranks join one NCCL group; each builds its own 1 GiB slice of the 57 tensors on its GPU and hashes it.",
+    "c": [
+     "facts:phases[0].span",
+     "computed:synthetic_model.sizes(8 * 2**30, torch.bfloat16, 'lognormal', 0, 0.05) gives 57 tensors; with ceil(n / 8) elements per rank, ranks 0 to 6 hold 1,073,741,876 B and rank 7 holds 1,073,741,460 B"
+    ]
+   }
+  },
+  {
+   "id": "p1",
+   "t0": 6,
+   "t1": 8.5,
+   "caption": {
+    "t": "2 Prepare, untimed. cache=as-is (default) evicts nothing. A barrier and an agreement across ranks, then each rank reads its clock: t0.",
+    "c": [
+     "facts:phases[1].span"
+    ]
+   }
+  },
+  {
+   "id": "o1a",
+   "t0": 8.5,
+   "t1": 12,
+   "caption": {
+    "t": "3 save, op 1 of 5, timed: dcp.save into ckpt-0. Each rank's local plan calls mkdir ckpt-0 (EEXIST) and stats .metadata. Rank 0 builds the global plan.",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   }
+  },
+  {
+   "id": "o1b",
+   "t0": 12,
+   "t1": 17,
+   "caption": {
+    "t": "3 save, op 1, timed: each rank creates its own shard file, writes about 1 GiB from its GPU, fsyncs and closes it.",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   }
+  },
+  {
+   "id": "o1c",
+   "t0": 17,
+   "t1": 20.5,
+   "caption": {
+    "t": "3 save, op 1, timed: rank 0 alone writes .metadata.tmp, fsyncs it, and renames it to .metadata. The other ranks wait.",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   }
+  },
+  {
+   "id": "o1d",
+   "t0": 20.5,
+   "t1": 23.5,
+   "caption": "3 save, op 1, timed: each rank stats its own files in ckpt-0/ with the shard names from the metadata dcp.save returned, then all ranks agree, and op 1 ends on every rank together."
+  },
+  {
+   "id": "o2",
+   "t0": 23.5,
+   "t1": 27.5,
+   "caption": "3 save, ops 2 to 5, timed: the same calls into ckpt-1 to ckpt-4, back to back. After op 5 each rank reads its clock: t1."
+  },
+  {
+   "id": "v1",
+   "t0": 27.5,
+   "t1": 31.5,
+   "caption": {
+    "t": "4 Verify, untimed. Every rank loads each checkpoint back and compares blake2b. Own shards may come from the page cache; node 1's first reader of .metadata gets it from the server.",
+    "c": [
+     "facts:phases[3].span",
+     "facts:phases[3].outside"
+    ]
+   }
+  },
+  {
+   "id": "t1",
+   "t0": 31.5,
+   "t1": 34,
+   "caption": {
+    "t": "5 Teardown, untimed. Each rank unlinks its own files in every ckpt-<i>, rank 0 also .metadata, and removes the directories once empty.",
+    "c": [
+     "facts:phases[4].span"
+    ]
+   }
+  },
+  {
+   "id": "m",
+   "t0": 34,
+   "t1": 38.5,
+   "caption": {
+    "t": "6 What the numbers mean: latency = one rank's save span; throughput = all ranks' file bytes / the longest window.",
+    "c": [
+     "facts:metrics[0].formula",
+     "facts:metrics[1].formula"
+    ]
+   }
+  }
+ ],
+ "rows": {
+  "root": "<target>/prism-checkpoint/<run_id>/",
+  "rows": [
+   {
+    "id": "ck0",
+    "text": "ckpt-0/  save 1"
+   },
+   {
+    "id": "s0",
+    "indent": 1,
+    "text": "__0_0.distcp  rank 0"
+   },
+   {
+    "id": "s13",
+    "indent": 1,
+    "text": "__1_0 … __3_0.distcp",
+    "dim": true
+   },
+   {
+    "id": "s4",
+    "indent": 1,
+    "text": "__4_0.distcp  rank 4"
+   },
+   {
+    "id": "s57",
+    "indent": 1,
+    "text": "__5_0 … __7_0.distcp",
+    "dim": true
+   },
+   {
+    "id": "mtmp",
+    "indent": 1,
+    "text": {
+     "t": ".metadata.tmp  rank 0, renamed",
+     "c": [
+      "facts:phases[2].span"
+     ]
+    },
+    "dim": true
+   },
+   {
+    "id": "meta",
+    "indent": 1,
+    "text": ".metadata  rank 0"
+   },
+   {
+    "id": "ck1",
+    "text": "ckpt-1/  save 2"
+   },
+   {
+    "id": "ck2",
+    "text": "ckpt-2/  save 3"
+   },
+   {
+    "id": "ck3",
+    "text": "ckpt-3/  save 4"
+   },
+   {
+    "id": "ck4",
+    "text": "ckpt-4/  save 5"
+   },
+   {
+    "id": "same",
+    "indent": 1,
+    "text": "each: 8 shards, .metadata",
+    "dim": true
+   }
+  ]
+ },
+ "panels": [
+  {
+   "num": 1,
+   "phase": 0,
+   "timed": false,
+   "beats": [
+    "s1",
+    "s2"
+   ],
+   "title": {
+    "t": "Setup",
+    "c": [
+     "facts:phases[0].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-checkpoint/<run_id>/",
+    "rows": [
+     {
+      "id": "ck0",
+      "text": "ckpt-0/  empty until save 1"
+     },
+     {
+      "id": "ck1",
+      "text": "ckpt-1/  empty until save 2"
+     },
+     {
+      "id": "ck2",
+      "text": "ckpt-2/  empty until save 3"
+     },
+     {
+      "id": "ck3",
+      "text": "ckpt-3/  empty until save 4"
+     },
+     {
+      "id": "ck4",
+      "text": "ckpt-4/  empty until save 5"
+     },
+     {
+      "id": "later",
+      "indent": 1,
+      "dim": true,
+      "text": "shards, .metadata: made by save"
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "os.makedirs(ckpt-0, exist_ok=True)",
+       "sub": "also makes prism-checkpoint/<run_id>/",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "from": 0,
+         "to": 0.4,
+         "rows": [
+          "ck0"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "os.makedirs ckpt-1 … ckpt-4",
+       "sub": "then a hub agreement that all worked",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "from": 0.4,
+         "to": 1,
+         "rows": [
+          "ck1",
+          "ck2",
+          "ck3",
+          "ck4"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "First each rank sets its torch thread counts to its share of the node's CPUs. Then every rank, rank 4 too, makes the same 5 makedirs; the directories stay empty until the saves. Then, with no file call, each rank joins the NCCL group of all 8 ranks, builds its own slice of the 57 tensors, about 1 GiB, on its GPU, and hashes it with blake2b.",
+    "c": [
+     "computed:synthetic_model.sizes(8 * 2**30, torch.bfloat16, 'lognormal', 0, 0.05) gives 57 tensors; with ceil(n / 8) elements per rank, ranks 0 to 6 hold 1,073,741,876 B and rank 7 holds 1,073,741,460 B"
+    ]
+   }
+  },
+  {
+   "num": 2,
+   "phase": 1,
+   "timed": false,
+   "beats": [
+    "p1"
+   ],
+   "title": {
+    "t": "Cache prepare (as-is)",
+    "c": [
+     "facts:phases[1].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[1].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[1].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-checkpoint/<run_id>/",
+    "rows": [
+     {
+      "id": "ck0",
+      "text": "ckpt-0/  empty until save 1"
+     },
+     {
+      "id": "ck1",
+      "text": "ckpt-1/  empty until save 2"
+     },
+     {
+      "id": "ck2",
+      "text": "ckpt-2/  empty until save 3"
+     },
+     {
+      "id": "ck3",
+      "text": "ckpt-3/  empty until save 4"
+     },
+     {
+      "id": "ck4",
+      "text": "ckpt-4/  empty until save 5"
+     },
+     {
+      "id": "later",
+      "indent": 1,
+      "dim": true,
+      "text": "shards, .metadata: made by save"
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "walk <target>/prism-<run_id>/",
+       "sub": "the run's workdir; rank 4 does it on node 1",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "from": 0,
+         "to": 0.5,
+         "rows": []
+        }
+       ]
+      },
+      {
+       "op": "stat each regular file it finds",
+       "sub": {
+        "t": "no checkpoint file is under the workdir",
+        "c": [
+         "facts:phases[1].span"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "from": 0.5,
+         "to": 1,
+         "rows": []
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "cache=as-is (default) evicts and warms nothing. The lowest rank of each node only walks the run's workdir; the checkpoint tree is not under it and the scenario names no file to prepare. A barrier and an agreement across all ranks come right before each rank reads t0.",
+    "c": [
+     "facts:phases[1].span"
+    ]
+   }
+  },
+  {
+   "num": 3,
+   "phase": 2,
+   "timed": true,
+   "beats": [
+    "o1a",
+    "o1b",
+    "o1c",
+    "o1d",
+    "o2"
+   ],
+   "title": {
+    "t": "Timed saves: phase save",
+    "c": [
+     "facts:phases[2].name"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: one span per save",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "inside one op's span",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": {
+        "t": "mkdir ckpt-0 (EEXIST), stat .metadata",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       },
+       "sub": {
+        "t": "DCP's local plan; rank 0 then plans alone",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "o1a",
+         "rows": [
+          "ck0"
+         ]
+        },
+        {
+         "beat": "o2",
+         "from": 0,
+         "to": 0.2,
+         "rows": [
+          "ck1",
+          "ck2",
+          "ck3",
+          "ck4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": {
+        "t": "open(O_WRONLY|O_CREAT|O_TRUNC)",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       },
+       "sub": {
+        "t": "its own shard file __0_0.distcp",
+        "c": [
+         "facts:measures.details[4]"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "o1b",
+         "from": 0,
+         "to": 0.2,
+         "rows": [
+          "s0"
+         ]
+        },
+        {
+         "beat": "o2",
+         "from": 0.2,
+         "to": 0.3,
+         "rows": [
+          "ck1",
+          "ck2",
+          "ck3",
+          "ck4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": {
+        "t": "write about 1 GiB, fsync, close",
+        "c": [
+         "facts:phases[2].span",
+         "computed:synthetic_model.sizes(8 * 2**30, torch.bfloat16, 'lognormal', 0, 0.05) gives 57 tensors; with ceil(n / 8) elements per rank, ranks 0 to 6 hold 1,073,741,876 B and rank 7 holds 1,073,741,460 B"
+        ]
+       },
+       "sub": {
+        "t": "each tensor copied from cuda:0 as it goes",
+        "c": [
+         "facts:runs_on.summary"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "o1b",
+         "from": 0.2,
+         "to": 1,
+         "rows": [
+          "s0"
+         ]
+        },
+        {
+         "beat": "o2",
+         "from": 0.3,
+         "to": 0.6,
+         "rows": [
+          "ck1",
+          "ck2",
+          "ck3",
+          "ck4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": {
+        "t": ".metadata.tmp: write, fsync, close",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       },
+       "sub": {
+        "t": "rank 0 only, after every rank's write",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "o1c",
+         "from": 0,
+         "to": 0.6,
+         "rows": [
+          "mtmp"
+         ]
+        },
+        {
+         "beat": "o2",
+         "from": 0.6,
+         "to": 0.7,
+         "rows": [
+          "ck1",
+          "ck2",
+          "ck3",
+          "ck4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": {
+        "t": "rename(.metadata.tmp, .metadata)",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       },
+       "sub": {
+        "t": "rank 0 only, after a stat; then it tells all",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "o1c",
+         "from": 0.6,
+         "to": 1,
+         "rows": [
+          "mtmp",
+          "meta"
+         ]
+        },
+        {
+         "beat": "o2",
+         "from": 0.7,
+         "to": 0.8,
+         "rows": [
+          "ck1",
+          "ck2",
+          "ck3",
+          "ck4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "stat __0_0.distcp, .metadata",
+       "sub": "sizes back; then the hub agreement",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "o1d",
+         "rows": [
+          "s0",
+          "meta"
+         ]
+        },
+        {
+         "beat": "o2",
+         "from": 0.8,
+         "to": 1,
+         "rows": [
+          "ck1",
+          "ck2",
+          "ck3",
+          "ck4"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": {
+        "t": "the same plan calls, then",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       },
+       "sub": "its own __4_0.distcp; no .metadata",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "o1a",
+         "rows": [
+          "ck0"
+         ]
+        },
+        {
+         "beat": "o1b",
+         "rows": [
+          "s4"
+         ]
+        },
+        {
+         "beat": "o2",
+         "from": 0,
+         "to": 0.6,
+         "rows": [
+          "ck1",
+          "ck2",
+          "ck3",
+          "ck4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "stat __4_0.distcp",
+       "sub": {
+        "t": "after rank 0's .metadata is in place",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "o1d",
+         "rows": [
+          "s4"
+         ]
+        },
+        {
+         "beat": "o2",
+         "from": 0.8,
+         "to": 1,
+         "rows": [
+          "ck1",
+          "ck2",
+          "ck3",
+          "ck4"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "strip": {
+    "leadW": 70,
+    "rows": [
+     {
+      "color": 0,
+      "lead": {
+       "t": "rank 0:",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0",
+        "c": [
+         "facts:phases[1].span"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-0",
+        "mono": true,
+        "w": 104,
+        "beats": [
+         "o1a",
+         "o1b",
+         "o1c",
+         "o1d"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-1",
+        "mono": true,
+        "w": 86,
+        "beats": [
+         "o2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-2",
+        "mono": true,
+        "w": 94,
+        "beats": [
+         "o2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-3",
+        "mono": true,
+        "w": 82,
+        "beats": [
+         "o2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-4",
+        "mono": true,
+        "w": 90,
+        "beats": [
+         "o2"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t1"
+       }
+      ]
+     },
+     {
+      "color": 1,
+      "lead": {
+       "t": "rank 4:",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0",
+        "c": [
+         "facts:phases[1].span"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-0",
+        "mono": true,
+        "w": 104,
+        "beats": [
+         "o1a",
+         "o1b",
+         "o1c",
+         "o1d"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-1",
+        "mono": true,
+        "w": 86,
+        "beats": [
+         "o2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-2",
+        "mono": true,
+        "w": 94,
+        "beats": [
+         "o2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-3",
+        "mono": true,
+        "w": 82,
+        "beats": [
+         "o2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-4",
+        "mono": true,
+        "w": 90,
+        "beats": [
+         "o2"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t1"
+       }
+      ]
+     }
+    ]
+   },
+   "note": {
+    "t": "Each green box is one timed span: dcp.save, the byte count, the agreement. Every rank's span of one save ends together, at the hub agreement that closes each op (synchronized ops), so the two rows match; widths differ between saves only to show that save times differ. The gaps are loop work: in the window, not in any latency.",
+    "c": [
+     "facts:measures.details[1]",
+     "facts:phases[2].span",
+     "facts:phases[2].outside"
+    ]
+   }
+  },
+  {
+   "num": 4,
+   "phase": 3,
+   "timed": false,
+   "beats": [
+    "v1"
+   ],
+   "title": {
+    "t": "Verify",
+    "c": [
+     "facts:phases[3].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: checks, not in rate",
+    "c": [
+     "facts:phases[3].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[3].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-checkpoint/<run_id>/",
+    "rows": [
+     {
+      "id": "ck0",
+      "text": "ckpt-0/  save 1"
+     },
+     {
+      "id": "s0",
+      "indent": 1,
+      "text": "__0_0.distcp  rank 0"
+     },
+     {
+      "id": "s13",
+      "indent": 1,
+      "text": "__1_0 … __3_0.distcp",
+      "dim": true
+     },
+     {
+      "id": "s4",
+      "indent": 1,
+      "text": "__4_0.distcp  rank 4"
+     },
+     {
+      "id": "s57",
+      "indent": 1,
+      "text": "__5_0 … __7_0.distcp",
+      "dim": true
+     },
+     {
+      "id": "meta",
+      "indent": 1,
+      "text": ".metadata  rank 0"
+     },
+     {
+      "id": "ck1",
+      "text": "ckpt-1/  save 2"
+     },
+     {
+      "id": "ck2",
+      "text": "ckpt-2/  save 3"
+     },
+     {
+      "id": "ck3",
+      "text": "ckpt-3/  save 4"
+     },
+     {
+      "id": "ck4",
+      "text": "ckpt-4/  save 5"
+     },
+     {
+      "id": "same",
+      "indent": 1,
+      "text": "each: 8 shards, .metadata",
+      "dim": true
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": {
+        "t": "dcp.load: read ckpt-<i>/.metadata",
+        "c": [
+         "facts:phases[3].span"
+        ]
+       },
+       "sub": {
+        "t": "rank 0 wrote it here: may be node 0's cache",
+        "c": [
+         "facts:phases[3].outside"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "from": 0,
+         "to": 0.3,
+         "rows": [
+          "meta",
+          "ck1",
+          "ck2",
+          "ck3",
+          "ck4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": {
+        "t": "read __0_0.distcp, blake2b",
+        "c": [
+         "facts:phases[3].span"
+        ]
+       },
+       "sub": {
+        "t": "own shard: may be node 0's page cache",
+        "c": [
+         "facts:phases[3].outside"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "from": 0.3,
+         "to": 1,
+         "rows": [
+          "s0",
+          "ck1",
+          "ck2",
+          "ck3",
+          "ck4"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": {
+        "t": "dcp.load: read ckpt-<i>/.metadata",
+        "c": [
+         "facts:phases[3].span"
+        ]
+       },
+       "sub": {
+        "t": "server if first on node 1, else maybe cache",
+        "c": [
+         "facts:phases[3].outside"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "from": 0,
+         "to": 0.3,
+         "rows": [
+          "meta",
+          "ck1",
+          "ck2",
+          "ck3",
+          "ck4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": {
+        "t": "read __4_0.distcp, blake2b",
+        "c": [
+         "facts:phases[3].span"
+        ]
+       },
+       "sub": {
+        "t": "own shard: may be node 1's page cache",
+        "c": [
+         "facts:phases[3].outside"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "from": 0.3,
+         "to": 1,
+         "rows": [
+          "s4",
+          "ck1",
+          "ck2",
+          "ck3",
+          "ck4"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "Each rank wrote its own shard on its own node during the save, so that read may come from the node's page cache. Rank 0 alone wrote each .metadata, on node 0, so on node 1 its first reader, rank 4 or one of ranks 5 to 7, gets it from the server, and later readers may get it from node 1's page cache. Each load needs all ranks. After the last load rank 0 lists ckpt-0/ and stats its shards and every .metadata for the record's byte bound. A mismatch fails the run with verify_mismatch (exit 4) after the last load.",
+    "c": [
+     "facts:phases[3].outside",
+     "facts:phases[3].span"
+    ]
+   }
+  },
+  {
+   "num": 5,
+   "phase": 4,
+   "timed": false,
+   "beats": [
+    "t1"
+   ],
+   "title": {
+    "t": "Teardown",
+    "c": [
+     "facts:phases[4].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[4].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[4].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-checkpoint/<run_id>/",
+    "rows": [
+     {
+      "id": "ck0",
+      "text": "ckpt-0/  save 1"
+     },
+     {
+      "id": "s0",
+      "indent": 1,
+      "text": "__0_0.distcp  rank 0"
+     },
+     {
+      "id": "s13",
+      "indent": 1,
+      "text": "__1_0 … __3_0.distcp",
+      "dim": true
+     },
+     {
+      "id": "s4",
+      "indent": 1,
+      "text": "__4_0.distcp  rank 4"
+     },
+     {
+      "id": "s57",
+      "indent": 1,
+      "text": "__5_0 … __7_0.distcp",
+      "dim": true
+     },
+     {
+      "id": "meta",
+      "indent": 1,
+      "text": ".metadata  rank 0"
+     },
+     {
+      "id": "ck1",
+      "text": "ckpt-1/  save 2"
+     },
+     {
+      "id": "ck2",
+      "text": "ckpt-2/  save 3"
+     },
+     {
+      "id": "ck3",
+      "text": "ckpt-3/  save 4"
+     },
+     {
+      "id": "ck4",
+      "text": "ckpt-4/  save 5"
+     },
+     {
+      "id": "same",
+      "indent": 1,
+      "text": "each: 8 shards, .metadata",
+      "dim": true
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "unlink __0_0.distcp, .metadata",
+       "sub": "listed in each ckpt-<i>; any .metadata.tmp too",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t1",
+         "from": 0,
+         "to": 0.6,
+         "rows": [
+          "s0",
+          "meta",
+          "ck1",
+          "ck2",
+          "ck3",
+          "ck4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "rmdir ckpt-<i>, <run_id>/, ...",
+       "sub": "ENOENT and ENOTEMPTY are ignored",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t1",
+         "from": 0.6,
+         "to": 1,
+         "rows": [
+          "ck0",
+          "ck1",
+          "ck2",
+          "ck3",
+          "ck4"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "unlink __4_0.distcp",
+       "sub": "its own shard, listed in each ckpt-<i>",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t1",
+         "from": 0,
+         "to": 0.6,
+         "rows": [
+          "s4",
+          "ck1",
+          "ck2",
+          "ck3",
+          "ck4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "the same rmdir tries",
+       "sub": "whichever rank is last removes each",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t1",
+         "from": 0.6,
+         "to": 1,
+         "rows": [
+          "ck0",
+          "ck1",
+          "ck2",
+          "ck3",
+          "ck4"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "Each rank first leaves the process group, then lists each ckpt-<i> for its own files. keep=false (default): each rank removes only its own files, then tries each directory bottom up; the last rank to get there finds it empty and removes it.",
+    "c": [
+     "facts:phases[4].span"
+    ]
+   }
+  },
+  {
+   "num": 6,
+   "kind": "meaning",
+   "beats": [
+    "m"
+   ],
+   "title": "What the reported numbers mean",
+   "rows": [
+    {
+     "lead": {
+      "t": "latency max / p50",
+      "c": [
+       "facts:metrics[0].name"
+      ]
+     },
+     "text": {
+      "t": "over the spans (green boxes) of all ranks and saves: one rank's whole save. p50_ns is the headline and max_ns the slowest save; the dashboard's headline tile uses device=cpu runs. Lower is better.",
+      "c": [
+       "facts:metrics[0].formula",
+       "facts:metrics[0].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "throughput_bps",
+      "c": [
+       "facts:metrics[1].name"
+      ]
+     },
+     "text": {
+      "t": "on-disk bytes of every rank's files over all saves / the longest rank window (t1 - t0). It includes DCP planning, collectives and each rank's file stats using the shard names in the metadata dcp.save returned.",
+      "c": [
+       "facts:metrics[1].formula",
+       "facts:metrics[1].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "ops_per_s",
+      "c": [
+       "facts:metrics[4].name"
+      ]
+     },
+     "text": {
+      "t": "rank saves per second; divide by the rank count for checkpoints per second.",
+      "c": [
+       "facts:metrics[4].read"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

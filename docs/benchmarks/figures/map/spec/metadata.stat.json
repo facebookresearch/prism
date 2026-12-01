@@ -1,0 +1,643 @@
+{
+ "name": "metadata.stat",
+ "alt": "System map of metadata.stat with an example of 8 ranks on 2 nodes, 4 per node. Left: rank 0 on node 0 (followed, with a stopwatch) and rank 4 on node 1, each a CPU process. Middle: the --target mount under test, drawn as one mount that both nodes see. Right: the work directory <target>/prism-<run_id>/ with one directory per rank, rank-00000/ to rank-00007/, each holding 10,000 empty files f0000000 to f0009999. Setup creates each rank's files (untimed). Before the phase the lowest rank of each node lists its 4 rank directories and stats their 40,000 files (untimed). Replies may come from that node's attribute cache and can stay in it. In the timed stat phase each rank stats its own 10,000 files in order, one op span per stat; the reply can come from the node's attribute cache, as the mount options allow, else from the server. Verify lists the rank's directory and stats each file; teardown unlinks them.",
+ "title": {
+  "text": "metadata.stat: each rank stats the files it created",
+  "cite": [
+   "facts:title",
+   "facts:measures.details[5]"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls on their own files at the same time.",
+  "notes": [
+   {
+    "text": "Every caller is a CPU process: the rank makes each call itself with Python's os module. metadata.stat has no GPU or torch code, starts no thread or child process, and requires nothing.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "In this example the 8 ranks own 80,000 empty files, 10,000 each (files_per_rank=10000, file_size=0, defaults). With stat_peer=0 (default) each rank stats only its own files. Rank 0 and rank 4 are the lowest rank of their node, so they also run the untimed walk before the phase.",
+    "src": [
+     "computed:8 ranks x 10,000 files_per_rank = 80,000 files"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "nodes": [
+  {
+   "node": 0,
+   "note": {
+    "text": "ranks 1-3 too"
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "stopwatch": true,
+     "note": {
+      "text": "node 0 keeps an attribute cache",
+      "src": [
+       "facts:measures.details[5]"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "node": 1,
+   "note": {
+    "text": "ranks 5-7 too"
+   },
+   "callers": [
+    {
+     "caller": "r4",
+     "note": {
+      "text": "node 1 has its own attribute cache",
+      "src": [
+       "facts:measures.details[5]"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "nodesNote": {
+  "text": "Ranks do not wait for each other per op.",
+  "cite": [
+   "facts:measures.details[7]"
+  ]
+ },
+ "windowText": {
+  "text": "phase window open"
+ },
+ "mount": {
+  "lines": [
+   "--target mount",
+   "under test, here",
+   "seen by both nodes",
+   "(NFS or Lustre)"
+  ],
+  "cite": [
+   "facts:runs_on.requirements[1]"
+  ]
+ },
+ "storage": {
+  "title": "work directory on the target",
+  "root": [
+   "<target>/",
+   "  prism-<run_id>/"
+  ],
+  "rows": [
+   {
+    "id": "d0",
+    "depth": 0,
+    "text": "rank-00000/",
+    "kind": "dir",
+    "note": "rank 0's files"
+   },
+   {
+    "id": "f0a",
+    "depth": 1,
+    "text": "f0000000",
+    "note": "empty"
+   },
+   {
+    "id": "f0b",
+    "depth": 1,
+    "text": "f0000001"
+   },
+   {
+    "id": "f0z",
+    "depth": 1,
+    "text": "… f0009999",
+    "note": "10,000 in all"
+   },
+   {
+    "id": "d1",
+    "depth": 0,
+    "text": "rank-00001/",
+    "kind": "dir",
+    "note": "rank 1's"
+   },
+   {
+    "id": "d2",
+    "depth": 0,
+    "text": "rank-00002/",
+    "kind": "dir",
+    "note": "rank 2's"
+   },
+   {
+    "id": "d3",
+    "depth": 0,
+    "text": "rank-00003/",
+    "kind": "dir",
+    "note": "rank 3's"
+   },
+   {
+    "id": "d4",
+    "depth": 0,
+    "text": "rank-00004/",
+    "kind": "dir",
+    "note": "rank 4's files"
+   },
+   {
+    "id": "f4a",
+    "depth": 1,
+    "text": "f0000000",
+    "note": "empty"
+   },
+   {
+    "id": "f4b",
+    "depth": 1,
+    "text": "f0000001"
+   },
+   {
+    "id": "f4z",
+    "depth": 1,
+    "text": "… f0009999",
+    "note": "10,000 in all"
+   },
+   {
+    "id": "d5",
+    "depth": 0,
+    "text": "rank-00005/",
+    "kind": "dir",
+    "note": "rank 5's"
+   },
+   {
+    "id": "d6",
+    "depth": 0,
+    "text": "rank-00006/",
+    "kind": "dir",
+    "note": "rank 6's"
+   },
+   {
+    "id": "d7",
+    "depth": 0,
+    "text": "rank-00007/",
+    "kind": "dir",
+    "note": "rank 7's"
+   }
+  ]
+ },
+ "phases": [
+  {
+   "id": "setup",
+   "label": "setup",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[0]"
+   ]
+  },
+  {
+   "id": "prepare",
+   "label": "prepare",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[1]"
+   ]
+  },
+  {
+   "id": "stat",
+   "label": "stat",
+   "note": "timed",
+   "timed": true,
+   "cite": [
+    "facts:phases[2]"
+   ]
+  },
+  {
+   "id": "verify",
+   "label": "verify",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[3]"
+   ]
+  },
+  {
+   "id": "teardown",
+   "label": "teardown",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[4]"
+   ]
+  },
+  {
+   "id": "record",
+   "label": "record",
+   "note": "not a phase",
+   "cite": [
+    "facts:metrics",
+    "facts:phases"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "phase": "setup",
+   "dur": 4,
+   "timed": false,
+   "list": "each rank creates 10,000 empty files",
+   "caption": "Untimed. Each rank makes its own directory rank-<r>/ in the work directory, then creates its 10,000 files (files_per_rank=10000, default) with open(O_WRONLY|O_CREAT|O_EXCL, 0644) and close. file_size=0 (default), so nothing is written. Its own node's client made these files.",
+   "timer": "Setup is never timed.",
+   "cite": [
+    "facts:phases[0].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d0",
+      "f0a",
+      "f0b",
+      "f0z"
+     ],
+     "dir": "out",
+     "label": [
+      "create ×10,000",
+      "open O_CREAT|O_EXCL",
+      "then close, 0 bytes"
+     ],
+     "reps": 2
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4",
+      "f4a",
+      "f4b",
+      "f4z"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 4.5,
+   "timed": false,
+   "list": "lowest rank per node stats its ranks' files",
+   "caption": "Untimed. cache=as-is: nothing is evicted. Rank 0, the lowest rank of node 0, lists its 4 rank directories, then stats their 40,000 files in path order. Rank 4 does the same on node 1. The node that created the files may already have their attributes cached.",
+   "timer": "Prepare is never timed.",
+   "cite": [
+    "facts:phases[1].span",
+    "facts:measures.details[6]",
+    "facts:measures.details[9]",
+    "computed:4 ranks per node = 4 rank directories listed per node",
+    "computed:4 ranks per node x 10,000 files per rank = 40,000 files stat'ed for size per node"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d0",
+      "f0a",
+      "f0b",
+      "f0z",
+      "d1",
+      "d2",
+      "d3"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.55
+     ],
+     "label": [
+      "walk: scandir,",
+      "stat node 0's files",
+      "40,000, untimed"
+     ],
+     "cite": [
+      "computed:4 ranks per node x 10,000 files per rank = 40,000 files stat'ed for size per node"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "d0",
+      "d1",
+      "d2",
+      "d3"
+     ],
+     "dir": "in",
+     "at": [
+      0.05,
+      1
+     ],
+     "label": [
+      "ranks 0-3's files:",
+      "attributes may come",
+      "from node 0's cache"
+     ],
+     "cite": [
+      "facts:measures.details[6]"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4",
+      "f4a",
+      "f4b",
+      "f4z",
+      "d5",
+      "d6",
+      "d7"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.55
+     ],
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 2,
+   "timed": false,
+   "list": "barrier, agreement, then t0",
+   "caption": "The files are empty, so the page-cache measure samples none. A barrier and an agreement across all ranks, then each rank reads its own clock: t0. The stat phase has no aligned start, so each rank starts as it leaves the agreement.",
+   "timer": "Waiting for t0.",
+   "cite": [
+    "facts:measures.details[7]",
+    "facts:metrics[6].read"
+   ]
+  },
+  {
+   "phase": "stat",
+   "dur": 5,
+   "timed": true,
+   "list": "op 1: stat rank-00000/f0000000",
+   "caption": "Op span: one os.stat of rank-00000/f0000000, the first of rank 0's own files (stat_peer=0, default). The path is built before the span starts. The attributes can come from node 0's attribute cache while its entry is valid, as the mount options allow; else the client asks the server.",
+   "timer": "Span: one os.stat.",
+   "cite": [
+    "facts:measures.op",
+    "facts:measures.details[0]"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "f0a"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.4
+     ],
+     "label": [
+      "stat(f0000000)",
+      "one op span"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "f0a"
+     ],
+     "dir": "in",
+     "at": [
+      0.4,
+      1
+     ],
+     "label": [
+      "attributes back,",
+      "may come from node",
+      "0's attribute cache"
+     ],
+     "cite": [
+      "facts:measures.details[5]"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "f4a"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "stat",
+   "dur": 5,
+   "timed": true,
+   "list": "ops 2 to 10,000: f0000001 … f0009999",
+   "caption": "Ops 2 to 10,000, one span each, in index order. Rank 4 stats rank-00004/ in the same way on its own clock. No stonewall (duration_s=null, default): each rank runs all 10,000 ops.",
+   "timer": "Span: one os.stat.",
+   "cite": [
+    "facts:measures.details[2]"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "f0b",
+      "f0z"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.6
+     ],
+     "label": [
+      "stat ×9,999",
+      "one span per stat"
+     ],
+     "reps": 4
+    },
+    {
+     "from": "r0",
+     "to": [
+      "f0b",
+      "f0z"
+     ],
+     "dir": "in",
+     "at": [
+      0.3,
+      1
+     ],
+     "label": [
+      "attributes back",
+      "for each stat"
+     ],
+     "reps": 4,
+     "cite": [
+      "facts:measures.details[5]"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "f4b",
+      "f4z"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "stat",
+   "dur": 2.5,
+   "timed": false,
+   "window": true,
+   "list": "between spans, then t1",
+   "caption": "After op 10,000 rank 0 reads its clock: t1, which closes its window. Each rank has its own t1. Building each path between spans is in the window t0 to t1, so in ops_per_s, but in no latency.",
+   "timer": "Between spans: not in latency.",
+   "cite": [
+    "facts:phases[2].span",
+    "facts:phases[2].outside"
+   ]
+  },
+  {
+   "phase": "verify",
+   "dur": 3,
+   "timed": false,
+   "list": "list own directory, stat each file",
+   "caption": "Untimed. Each rank checks its own files: one scandir of rank-<r>/, then a stat of each file, which must be a regular file of 0 bytes. With file_size=0 nothing is read. A mismatch fails the run (verify_mismatch, exit 4).",
+   "timer": "Verify is never timed.",
+   "cite": [
+    "facts:phases[3].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d0",
+      "f0a",
+      "f0b",
+      "f0z"
+     ],
+     "dir": "out",
+     "label": [
+      "scandir rank-00000/",
+      "stat ×10,000:",
+      "size must be 0"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4",
+      "f4a",
+      "f4b",
+      "f4z"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "teardown",
+   "dur": 2.5,
+   "timed": false,
+   "list": "unlink own files, rmdir",
+   "caption": "Untimed. Each rank unlinks its 10,000 files by name, without listing, and removes its directory. The runner then removes prism-<run_id>.",
+   "timer": "Teardown is never timed.",
+   "cite": [
+    "facts:phases[4].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d0",
+      "f0a",
+      "f0b",
+      "f0z"
+     ],
+     "dir": "out",
+     "label": [
+      "unlink ×10,000",
+      "rmdir rank-00000/"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4",
+      "f4a",
+      "f4b",
+      "f4z"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "record",
+   "dur": 3,
+   "timed": false,
+   "list": "summary of the run",
+   "caption": "Setup made the files and the walk stat'ed them, both untimed. The stat phase timed one os.stat per op, each rank from its own t0 to t1. Verify and teardown are untimed; teardown has removed every file and prism-<run_id>/, which the tree still lists to show where they were.",
+   "timer": "Latency: each stat span. Rate: t0 to t1.",
+   "cite": [
+    "facts:phases",
+    "facts:phases[2].span",
+    "facts:metrics[0]",
+    "facts:metrics[1]"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "text": "ops_per_s = stats by all ranks (80,000 in this example) / the longest rank window (t0 to t1), shown as lookups/s. Without stat_peer each stat can be served by the client attribute cache, as the mount options allow, so the rate can reflect that cache and PRISM's cost per op more than the server; on NFS, see node_facts[].mounts[].effective_options.",
+   "cite": [
+    "facts:metrics[0]",
+    "computed:8 ranks x 10,000 files_per_rank = 80,000 files"
+   ]
+  },
+  {
+   "text": "latency.p50_ns / p99_ns: one sample is one os.stat, pooled over all ranks; 80,000 samples here, so exact (up to 1,000,000).",
+   "cite": [
+    "facts:metrics[1]",
+    "computed:8 ranks x 10,000 files_per_rank = 80,000 files"
+   ]
+  },
+  {
+   "text": "herd_ratio = median first-op latency / median latency. The stat phase starts the ranks apart, so here it shows first-op warm-up, not a herd.",
+   "cite": [
+    "facts:metrics[2]"
+   ]
+  },
+  {
+   "text": "timing_quality: good unless skew_bound_ns is over 1 percent of the phase window. bytes is 0: a stat moves no file data.",
+   "cite": [
+    "facts:metrics[4]",
+    "facts:measures.details[1]"
+   ]
+  },
+  {
+   "text": "Not drawn: stat_peer=k (rank r stats rank (r+k) mod 8's files, kept in <target>/prism-stat-<run_id>) and hot=true (phase open: every rank opens and closes shared/hot, all starting at one instant).",
+   "cite": [
+    "facts:measures.op",
+    "facts:measures.details[8]"
+   ]
+  }
+ ]
+}

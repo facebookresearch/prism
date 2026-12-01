@@ -1,0 +1,42 @@
+{
+  "scenarios": [
+    "data.read",
+    "data.write",
+    "metadata.create",
+    "metadata.list"
+  ],
+  "targets": [
+    null,
+    null
+  ],
+  "ranks": {
+    "min": 16,
+    "max": 16
+  },
+  "criteria": [
+    {
+      "metric": "neighbor_effect.slowdown_p99",
+      "op": "<="
+    }
+  ],
+  "params": {
+    "metadata.create": {
+      "duration_s": {
+        "min": 30,
+        "max": 30
+      }
+    },
+    "metadata.list": {
+      "duration_s": {
+        "min": 30,
+        "max": 30
+      }
+    },
+    "data.write": {
+      "file_size": {
+        "min": 1073741824,
+        "max": 1073741824
+      }
+    }
+  }
+}

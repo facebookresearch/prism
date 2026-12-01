@@ -1,0 +1,1267 @@
+{
+ "name": "swarm.publish",
+ "style": "story",
+ "inputs_sha256": "a97f25516bdbbc0a9bdc5764e9fef8f044c949b6aba7a46b00029e1cc9eff6ba",
+ "loop_s": 35.5,
+ "checkpoints": [
+  1.8,
+  5.5,
+  9.3,
+  12.5,
+  15,
+  17.5,
+  20.5,
+  23.8,
+  27,
+  30,
+  33.5
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 3.5,
+   "beat": "s1"
+  },
+  {
+   "t0": 3.5,
+   "t1": 7.5,
+   "beat": "p1"
+  },
+  {
+   "t0": 7.5,
+   "t1": 11,
+   "beat": "p2"
+  },
+  {
+   "t0": 11,
+   "t1": 14,
+   "beat": "p3"
+  },
+  {
+   "t0": 14,
+   "t1": 16,
+   "beat": "p4"
+  },
+  {
+   "t0": 16,
+   "t1": 19,
+   "beat": "a1"
+  },
+  {
+   "t0": 19,
+   "t1": 22,
+   "beat": "a2"
+  },
+  {
+   "t0": 22,
+   "t1": 25.5,
+   "beat": "e1"
+  },
+  {
+   "t0": 25.5,
+   "t1": 28.5,
+   "beat": "e2"
+  },
+  {
+   "t0": 28.5,
+   "t1": 31.5,
+   "beat": "t1"
+  },
+  {
+   "t0": 31.5,
+   "t1": 35.5,
+   "beat": "m"
+  }
+ ],
+ "labels": [
+  {
+   "text": "swarm.publish: what one run does, panel by panel",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Publishers copy a tree onto the shared mount and write a receipt last; evaluators on another node wait for the receipt and read the attempt. Panels play in order; the blue bar says what happens now. All values are defaults.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0, a publisher on node 0, and rank 7, the evaluator on node 1 that judges ranks 0, 1, 2. Ranks 1, 2, 4, 5, 6 publish the same way, and rank 3 on node 0 judges ranks 4, 5, 6.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    },
+    {
+     "src": "explain.json:measures.details[6]"
+    }
+   ]
+  },
+  {
+   "text": "Roles at the defaults: evaluators=null gives 2 evaluators on nodes of 2 or more ranks, the highest rank of each of the last 2 nodes (ranks 3 and 7 in this example). The other 6 ranks publish.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "Each rank plays one agent of a research swarm, a publisher or an evaluator, in its own process. It is a plain CPU process: no agent model, thread, fork, or child process, and swarm.publish requires nothing (no torch, no GPU).",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "caller box",
+   "where": "legend"
+  },
+  {
+   "text": "storage under test (--target)",
+   "where": "legend"
+  },
+  {
+   "text": "call or write",
+   "where": "legend"
+  },
+  {
+   "text": "read: data back",
+   "where": "legend"
+  },
+  {
+   "text": "timed span",
+   "where": "legend"
+  },
+  {
+   "text": "untimed",
+   "where": "legend"
+  },
+  {
+   "text": "1 Setup, untimed. Each publisher builds its seeded tree, 1000 files of 64 MiB in total, in its node's temp dir, then makes attempts/p<rank>/ on the mount.",
+   "where": "caption s1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "2 Publish, rank 0's op 1, timed: copy the tree into a0.staging/, file by file. 3 Meanwhile rank 7 looks for the receipt, untimed.",
+   "where": "caption p1",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "2 Publish, op 1 continues: rename to a0/, write MANIFEST.tmp, rename it to MANIFEST. The span ends. 3 Rank 7's next look sees the receipt.",
+   "where": "caption p2"
+  },
+  {
+   "text": "2 Publish, ops 2 to 4: a1, a2, a3, one span each. 3 Rank 7 keeps looking, with no op span, while ranks 1, 2, 4, 5, 6 publish too.",
+   "where": "caption p3"
+  },
+  {
+   "text": "3 Rank 7 has seen all 12 receipts it awaits and its window ends; the publish phase's wall time includes that wait.",
+   "where": "caption p4",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].read"
+    }
+   ]
+  },
+  {
+   "text": "4 Publish, after each rank's window, untimed: rank 0 writes its count to published/p0; rank 7 rereads its 12 attempts and checks blake2b.",
+   "where": "caption a1"
+  },
+  {
+   "text": "5 Prepare, untimed. On node 0, rank 0 drops the attempts of ranks 4, 5, 6 before evaluate.",
+   "where": "caption a2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "6 Evaluate, rank 7's op 1, timed: read p0/a0's MANIFEST and read all 1000 files into one attempt buffer. Compare sizes and bytes after the op. No hash in the span.",
+   "where": "caption e1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "6 Evaluate, ops 2 to 12: p0/a1 to p2/a3. Rank 3 reads ranks 4, 5, 6's attempts on its own clock; publishers have no op.",
+   "where": "caption e2",
+   "sources": [
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    }
+   ]
+  },
+  {
+   "text": "7 Verify, untimed: rank 7 rereads its 12 attempts with blake2b. Teardown, untimed: after a barrier rank 0 removes attempts/ and published/.",
+   "where": "caption t1",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    },
+    {
+     "src": "explain.json:phases[7].span"
+    }
+   ]
+  },
+  {
+   "text": "8 What the numbers mean: one publish sample per attempt published, one evaluate sample per attempt read.",
+   "where": "caption m",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "All panels at once (motion reduced). In order: 1 setup, 2 timed publish with 3 rank 7's untimed looks, 4 count and reread, 5 prepare, 6 timed evaluate, 7 verify and teardown.",
+   "where": "caption (reduced motion)"
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 1 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 1 root"
+  },
+  {
+   "text": "attempts/  one dir, all ranks",
+   "where": "panel 1 row att"
+  },
+  {
+   "text": "p0/  rank 0, node 0",
+   "where": "panel 1 row p0"
+  },
+  {
+   "text": "p1/ p2/  node 0",
+   "where": "panel 1 row p12",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "p4/ p5/ p6/  node 1",
+   "where": "panel 1 row p456",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 1 caller 0"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 1 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "mkdir(attempts/p0)",
+   "where": "panel 1 lane 0 syscalls"
+  },
+  {
+   "text": "its own directory on the mount",
+   "where": "panel 1 lane 0 target"
+  },
+  {
+   "text": "Before that mkdir, rank 0 writes its source tree in its node's temp dir, which is not on this mount: every publisher builds the same seeded tree. Rank 0 then sends the receipt to every rank, and rank 7 works out in memory the 12 attempts it judges, 4 each of ranks 0, 1, 2. Rank 7 also builds the tree's bytes from seed and allocates an attempt buffer, two copies of total_bytes in memory. The tree shows only what setup makes on the mount, attempts/p<rank>/; the attempts appear in panel 2.",
+   "where": "panel 1 note",
+   "sources": [
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    },
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Setup",
+   "where": "panel 1 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[0]"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 1 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 2 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 2 root"
+  },
+  {
+   "text": "attempts/  one dir, all ranks",
+   "where": "panel 2 row att"
+  },
+  {
+   "text": "p0/  rank 0, node 0",
+   "where": "panel 2 row p0"
+  },
+  {
+   "text": "a0.staging/  in op, renamed",
+   "where": "panel 2 row stg"
+  },
+  {
+   "text": "a0/  op 1",
+   "where": "panel 2 row a0"
+  },
+  {
+   "text": "d0000/  1000 files",
+   "where": "panel 2 row files"
+  },
+  {
+   "text": "MANIFEST.tmp  in op, renamed",
+   "where": "panel 2 row mtmp"
+  },
+  {
+   "text": "MANIFEST  the receipt",
+   "where": "panel 2 row man"
+  },
+  {
+   "text": "a1/ a2/ a3/  ops 2 to 4",
+   "where": "panel 2 row a13"
+  },
+  {
+   "text": "p1/ p2/  node 0",
+   "where": "panel 2 row p12",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "p4/ p5/ p6/  node 1",
+   "where": "panel 2 row p456",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 2 caller 0"
+  },
+  {
+   "text": "publisher",
+   "where": "panel 2 caller 0 line 0",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "rank 0: one op span per attempt",
+   "where": "panel 2 span label",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "mkdir a0.staging/, d0000/",
+   "where": "panel 2 lane 0 syscalls"
+  },
+  {
+   "text": "copy_tree starts a new attempt",
+   "where": "panel 2 lane 0 target"
+  },
+  {
+   "text": "open both, readv, write, close both",
+   "where": "panel 2 lane 1 syscalls"
+  },
+  {
+   "text": "source in the node temp dir, copy here",
+   "where": "panel 2 lane 1 target"
+  },
+  {
+   "text": "rename(a0.staging, a0)",
+   "where": "panel 2 lane 2 syscalls"
+  },
+  {
+   "text": "the tree moves to its final name",
+   "where": "panel 2 lane 2 target"
+  },
+  {
+   "text": "open(MANIFEST.tmp, O_EXCL), write",
+   "where": "panel 2 lane 3 syscalls"
+  },
+  {
+   "text": "151,105-byte receipt, then close",
+   "where": "panel 2 lane 3 target",
+   "sources": [
+    {
+     "src": "computed:sum over tree_sizes(1000, 67108864, 'lognormal', 0) of len('d0000/f%08d' % k) + len(str(size)) + 128 + 3 gives 151105"
+    }
+   ]
+  },
+  {
+   "text": "rename(MANIFEST.tmp, MANIFEST)",
+   "where": "panel 2 lane 4 syscalls"
+  },
+  {
+   "text": "receipt last: the op span ends",
+   "where": "panel 2 lane 4 target"
+  },
+  {
+   "text": "rank 0:",
+   "where": "panel 2 strip 0 lead"
+  },
+  {
+   "text": "t0",
+   "where": "panel 2 strip 0 seg 0"
+  },
+  {
+   "text": "a0",
+   "where": "panel 2 strip 0 seg 1"
+  },
+  {
+   "text": "a1",
+   "where": "panel 2 strip 0 seg 2"
+  },
+  {
+   "text": "a2",
+   "where": "panel 2 strip 0 seg 3"
+  },
+  {
+   "text": "a3",
+   "where": "panel 2 strip 0 seg 4"
+  },
+  {
+   "text": "t1: 4 ops",
+   "where": "panel 2 strip 0 seg 5"
+  },
+  {
+   "text": "rank 7:",
+   "where": "panel 2 strip 1 lead"
+  },
+  {
+   "text": "t0",
+   "where": "panel 2 strip 1 seg 0"
+  },
+  {
+   "text": "looks, no op span, until all 12 receipts are seen, so it waits past a3 of ranks 0, 1, 2",
+   "where": "panel 2 strip 1 seg 1"
+  },
+  {
+   "text": "t1",
+   "where": "panel 2 strip 1 seg 2"
+  },
+  {
+   "text": "Each green box is one of rank 0's op spans; widths only show that spans differ. Ranks 1, 2, 4, 5, 6 publish at the same time. Rank 7 records no op (panel 3), but its window stays open until it has seen every receipt, so the phase's wall time holds its wait. a<n>.staging/ and MANIFEST.tmp exist only inside the op, which renames them; published/ comes after the window (panel 4).",
+   "where": "panel 2 note",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].read"
+    }
+   ]
+  },
+  {
+   "text": "Publish: phase publish",
+   "where": "panel 2 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[2]"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: rank 0's spans",
+   "where": "panel 2 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 3 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 3 root"
+  },
+  {
+   "text": "attempts/  one dir, all ranks",
+   "where": "panel 3 row att"
+  },
+  {
+   "text": "p0/  rank 0, node 0",
+   "where": "panel 3 row p0"
+  },
+  {
+   "text": "a0.staging/  in op, renamed",
+   "where": "panel 3 row stg"
+  },
+  {
+   "text": "a0/  op 1",
+   "where": "panel 3 row a0"
+  },
+  {
+   "text": "d0000/  1000 files",
+   "where": "panel 3 row files"
+  },
+  {
+   "text": "MANIFEST.tmp  in op, renamed",
+   "where": "panel 3 row mtmp"
+  },
+  {
+   "text": "MANIFEST  the receipt",
+   "where": "panel 3 row man"
+  },
+  {
+   "text": "a1/ a2/ a3/  ops 2 to 4",
+   "where": "panel 3 row a13"
+  },
+  {
+   "text": "p1/ p2/  node 0",
+   "where": "panel 3 row p12",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "p4/ p5/ p6/  node 1",
+   "where": "panel 3 row p456",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "published/  after each window",
+   "where": "panel 3 row pub"
+  },
+  {
+   "text": "rank 7 · CPU process · node 1",
+   "where": "panel 3 caller 0"
+  },
+  {
+   "text": "judges ranks 0, 1, 2",
+   "where": "panel 3 caller 0 line 0",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "untimed: rank 7 records no op",
+   "where": "panel 3 span label"
+  },
+  {
+   "text": "open(published/p0 ... p2)",
+   "where": "panel 3 lane 0 syscalls"
+  },
+  {
+   "text": "ENOENT until its count is written",
+   "where": "panel 3 lane 0 target"
+  },
+  {
+   "text": "open, read, close MANIFEST",
+   "where": "panel 3 lane 1 syscalls"
+  },
+  {
+   "text": "a look: no op span, untimed",
+   "where": "panel 3 lane 1 target"
+  },
+  {
+   "text": "Same time as panel 2. Each pass opens the count files first, then the receipts. It all runs inside rank 7's publish window but outside any op span: a look adds no sample. Rank 7 looks with no sleep between passes (poll_interval_ms=0) and leaves its window once it has seen all 12 receipts it awaits. Each count appears in published/ only after its publisher's own window, so until then rank 7 gets ENOENT.",
+   "where": "panel 3 note"
+  },
+  {
+   "text": "Publish, meanwhile: rank 7 looks for receipts",
+   "where": "panel 3 title"
+  },
+  {
+   "text": "UNTIMED: no op span",
+   "where": "panel 3 tag"
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 4 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 4 root"
+  },
+  {
+   "text": "attempts/  one dir, all ranks",
+   "where": "panel 4 row att"
+  },
+  {
+   "text": "p0/  rank 0, node 0",
+   "where": "panel 4 row p0"
+  },
+  {
+   "text": "a0/",
+   "where": "panel 4 row a0"
+  },
+  {
+   "text": "d0000/  1000 files",
+   "where": "panel 4 row files"
+  },
+  {
+   "text": "MANIFEST  the receipt",
+   "where": "panel 4 row man"
+  },
+  {
+   "text": "a1/ a2/ a3/",
+   "where": "panel 4 row a13"
+  },
+  {
+   "text": "p1/ p2/  node 0",
+   "where": "panel 4 row p12",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "p4/ p5/ p6/  node 1",
+   "where": "panel 4 row p456",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "published/",
+   "where": "panel 4 row pub"
+  },
+  {
+   "text": "p0 p1 p2 p4 p5 p6  counts",
+   "where": "panel 4 row cnt"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 4 caller 0"
+  },
+  {
+   "text": "rank 7 · CPU process · node 1",
+   "where": "panel 4 caller 1"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 4 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "write published/p0.tmp, rename",
+   "where": "panel 4 lane 0 syscalls"
+  },
+  {
+   "text": "its count, 4, after its window",
+   "where": "panel 4 lane 0 target"
+  },
+  {
+   "text": "open, readv, close x1000 each",
+   "where": "panel 4 lane 1 syscalls"
+  },
+  {
+   "text": "reread 12 attempts, check blake2b",
+   "where": "panel 4 lane 1 target"
+  },
+  {
+   "text": "Deferred work of the publish phase: it runs after each rank's window and before the phase's closing barrier, so no span holds it. Node 1 has read only the MANIFESTs of these attempts, so the other files come from the server. a<n>.staging/ and MANIFEST.tmp are gone: each op renamed them.",
+   "where": "panel 4 note"
+  },
+  {
+   "text": "Publish, after each rank's window: count, reread",
+   "where": "panel 4 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 4 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 5 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 5 root"
+  },
+  {
+   "text": "attempts/  one dir, all ranks",
+   "where": "panel 5 row att"
+  },
+  {
+   "text": "p0/  rank 0, node 0",
+   "where": "panel 5 row p0"
+  },
+  {
+   "text": "a0/",
+   "where": "panel 5 row a0"
+  },
+  {
+   "text": "d0000/  1000 files",
+   "where": "panel 5 row files"
+  },
+  {
+   "text": "MANIFEST  the receipt",
+   "where": "panel 5 row man"
+  },
+  {
+   "text": "a1/ a2/ a3/",
+   "where": "panel 5 row a13"
+  },
+  {
+   "text": "p1/ p2/  node 0",
+   "where": "panel 5 row p12",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "p4/ p5/ p6/  node 1",
+   "where": "panel 5 row p456",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "published/",
+   "where": "panel 5 row pub"
+  },
+  {
+   "text": "p0 p1 p2 p4 p5 p6  counts",
+   "where": "panel 5 row cnt"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 5 caller 0"
+  },
+  {
+   "text": "node 0's lowest rank",
+   "where": "panel 5 caller 0 line 0"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 5 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    }
+   ]
+  },
+  {
+   "text": "syncfs on the mount",
+   "where": "panel 5 lane 0 syscalls"
+  },
+  {
+   "text": "flushes dirty pages first",
+   "where": "panel 5 lane 0 target"
+  },
+  {
+   "text": "fadvise(DONTNEED) each file",
+   "where": "panel 5 lane 1 syscalls"
+  },
+  {
+   "text": "attempts of ranks 4, 5, 6",
+   "where": "panel 5 lane 1 target"
+  },
+  {
+   "text": "Rank 0 then checks node 0's page cache with mincore, a local check that reads no file data: at most 1% may stay cached, else cache_not_cold (exit 3). The drop reaches only the client page cache. Rank 4 prepares the attempts of ranks 0, 1, 2 for node 1. Then a barrier, and each rank reads t0.",
+   "where": "panel 5 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:runs_on.requirements[5]"
+    }
+   ]
+  },
+  {
+   "text": "Prepare before evaluate",
+   "where": "panel 5 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[1]"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 5 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 6 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 6 root"
+  },
+  {
+   "text": "attempts/  one dir, all ranks",
+   "where": "panel 6 row att"
+  },
+  {
+   "text": "p0/  rank 0, node 0",
+   "where": "panel 6 row p0"
+  },
+  {
+   "text": "a0/",
+   "where": "panel 6 row a0"
+  },
+  {
+   "text": "d0000/  1000 files",
+   "where": "panel 6 row files"
+  },
+  {
+   "text": "MANIFEST  the receipt",
+   "where": "panel 6 row man"
+  },
+  {
+   "text": "a1/ a2/ a3/",
+   "where": "panel 6 row a13"
+  },
+  {
+   "text": "p1/ p2/  node 0",
+   "where": "panel 6 row p12",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "p4/ p5/ p6/  node 1",
+   "where": "panel 6 row p456",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "published/",
+   "where": "panel 6 row pub"
+  },
+  {
+   "text": "p0 p1 p2 p4 p5 p6  counts",
+   "where": "panel 6 row cnt"
+  },
+  {
+   "text": "rank 7 · CPU process · node 1",
+   "where": "panel 6 caller 0"
+  },
+  {
+   "text": "judges ranks 0, 1, 2",
+   "where": "panel 6 caller 0 line 0",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "rank 7: one op span per attempt",
+   "where": "panel 6 span label",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "open, read, close MANIFEST",
+   "where": "panel 6 lane 0 syscalls"
+  },
+  {
+   "text": "compare with the published receipt",
+   "where": "panel 6 lane 0 target"
+  },
+  {
+   "text": "open, readv, close x1000",
+   "where": "panel 6 lane 1 syscalls"
+  },
+  {
+   "text": "one buffer, compare after the op",
+   "where": "panel 6 lane 1 target"
+  },
+  {
+   "text": "rank 7:",
+   "where": "panel 6 strip 0 lead"
+  },
+  {
+   "text": "t0",
+   "where": "panel 6 strip 0 seg 0"
+  },
+  {
+   "text": "p0/a0",
+   "where": "panel 6 strip 0 seg 1",
+   "sources": [
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    }
+   ]
+  },
+  {
+   "text": "p0/a1",
+   "where": "panel 6 strip 0 seg 2",
+   "sources": [
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    }
+   ]
+  },
+  {
+   "text": "p0/a2",
+   "where": "panel 6 strip 0 seg 3",
+   "sources": [
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    }
+   ]
+  },
+  {
+   "text": "and 9 more, to p2/a3",
+   "where": "panel 6 strip 0 seg 4",
+   "sources": [
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    }
+   ]
+  },
+  {
+   "text": "t1: 12 ops",
+   "where": "panel 6 strip 0 seg 5",
+   "sources": [
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    }
+   ]
+  },
+  {
+   "text": "Each green box is one of rank 7's op spans. Rank 3 reads the 12 attempts of ranks 4, 5, 6 on its own clock; publishers have no op here. A read that meets a storage error, a missing MANIFEST, or a failed close fails its op and adds no sample.",
+   "where": "panel 6 note",
+   "sources": [
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    },
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Evaluate: phase evaluate",
+   "where": "panel 6 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[3]"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: rank 7's spans",
+   "where": "panel 6 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 7 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 7 root"
+  },
+  {
+   "text": "attempts/  removed",
+   "where": "panel 7 row att"
+  },
+  {
+   "text": "published/  removed",
+   "where": "panel 7 row pub"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 7 caller 0"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 7 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[7].timed"
+    }
+   ]
+  },
+  {
+   "text": "rmtree attempts/, published/",
+   "where": "panel 7 lane 0 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[7].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 only, after a barrier",
+   "where": "panel 7 lane 0 target",
+   "sources": [
+    {
+     "src": "explain.json:phases[7].span"
+    }
+   ]
+  },
+  {
+   "text": "Verify comes first: rank 7 rereads by path every file of the 12 attempts it saw and checks size and blake2b; a promised violation fails the run (exit 4). Teardown: each publisher removes its source tree from its node's temp dir, then after a barrier rank 0 removes attempts/ and published/. After teardown nothing of the tree is left on the mount.",
+   "where": "panel 7 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    },
+    {
+     "src": "explain.json:phases[7].span"
+    }
+   ]
+  },
+  {
+   "text": "Verify, then teardown: the tree is removed",
+   "where": "panel 7 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[6]"
+    },
+    {
+     "src": "explain.json:phases[7]"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 7 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].timed"
+    },
+    {
+     "src": "explain.json:phases[7].timed"
+    }
+   ]
+  },
+  {
+   "text": "publish latency",
+   "where": "meaning 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].name"
+    }
+   ]
+  },
+  {
+   "text": "p50 / p99 of rank 0's kind of span: one attempt, from the first mkdir to the MANIFEST rename, pooled over publishers. Lower is better. The graphs page headline is p99, which needs 100 ops: this example has 24 (6 publishers x 4). The run page leads with p50.",
+   "where": "meaning 0 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "computed:6 publishers x attempts=4 = 24 publish ops; 2 evaluators x 12 = 24 evaluate ops"
+    }
+   ]
+  },
+  {
+   "text": "evaluate latency",
+   "where": "meaning 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].name"
+    }
+   ]
+  },
+  {
+   "text": "one sample per attempt read: MANIFEST and every file, without comparing or hashing file bytes. 24 ops here, 12 per evaluator.",
+   "where": "meaning 1 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "computed:6 publishers x attempts=4 = 24 publish ops; 2 evaluators x 12 = 24 evaluate ops"
+    }
+   ]
+  },
+  {
+   "text": "throughput_bps",
+   "where": "meaning 2 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].name"
+    }
+   ]
+  },
+  {
+   "text": "all bytes / the longest rank window. In publish that window holds the evaluators' wait, so read latency first.",
+   "where": "meaning 2 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3]"
+    },
+    {
+     "src": "explain.json:metrics[2]"
+    }
+   ]
+  },
+  {
+   "text": "semantics[]",
+   "where": "meaning 3 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[6].name"
+    }
+   ]
+  },
+  {
+   "text": "close_to_open: seen receipts with a short, missing, or changed file; promised on NFS without nocto, Lustre, and local. visible_within_timeout: receipts not seen by the deadline, never promised.",
+   "where": "meaning 3 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[6]"
+    },
+    {
+     "src": "explain.json:metrics[7]"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "panel 8 title"
+  },
+  {
+   "text": "Drawn at defaults: attempts=4, num_files=1000, total_bytes=64 MiB, files_per_dir=1000, durability=close, cache=cold, placement=cross_node, evaluators=null, poll_interval_ms=0, duration_s=300. Off by default and not drawn: browse, reap.",
+   "where": "footer"
+  }
+ ]
+}

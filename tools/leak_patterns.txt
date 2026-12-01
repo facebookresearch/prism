@@ -1,0 +1,29 @@
+# Generic leak patterns, which CI's leaks job passes to tools/leakscan.py for the
+# tree and for the commits of each push and pull request. Each line is one
+# case-insensitive Python regex, and a line that starts with # is a comment. The
+# file names no internal infrastructure name. The denylist of those names that a
+# maintainer runs stays outside the repository, because a public list would publish
+# them.
+
+# A personal directory at /home or /Users, other than a placeholder user of the docs
+# and tests: alice, bob, jdoe, me, example, or $USER, since a name cannot start with
+# $. A name that only starts with a placeholder, such as alice.smith, is personal.
+# A directory such as {tmp_path}/home or /mnt/home is not a home directory, and a
+# file URL such as file:///home/<user> names one.
+(?<![\w}.-])/(home|Users)/(?!(alice|bob|jdoe|me|example)(?![\w.-]))[\w.-]+
+# A home directory under /private, as on a cluster's shared filesystem.
+/private/home/[\w.-]
+# A path that starts at /checkpoint, where some clusters keep checkpoints, also in a
+# file URL. A source citation such as torch/distributed/checkpoint/api.py does not
+# start there.
+(?<![\w}.-])/checkpoint/[\w.-]
+# A citation of a private process record.
+\bstanding[\s_-]+orders?\s*#?\s*\d
+\buser[\s_-]+decisions?\s*#?\s*\d
+\bdecisions\.tsv\b
+\breceipts/
+# A comment or docstring that presents a test value as measured on a named shared
+# filesystem, such as a count said to come from a Lustre run, since a test value is
+# synthetic and a measured one may come from a private site.
+\b(measured|captured)\s+on\s+(an?\s+|the\s+)?(lustre|gpfs|beegfs|cephfs)\b|\breal\s+(lustre|gpfs|beegfs|cephfs)\s+(mount|cluster|run|runs)\b
+\b(one|an?|two|three|\d+|these|those)\s+(\w+\s+)?(run|runs|measurements?)\s+(on|from)\s+(an?\s+|the\s+|one\s+)?(lustre|gpfs|beegfs|cephfs)\s+(mount|cluster)\b

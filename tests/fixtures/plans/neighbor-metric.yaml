@@ -1,0 +1,20 @@
+schema: prism.plan/v1
+name: neighbor-metric
+intent: A neighbor criterion on a job without a neighbor.
+targets:
+  scratch: /tmp/prism-fixture
+jobs:
+  - name: create
+    scenario: metadata.create
+    target: scratch
+    ranks: 2
+    params:
+      duration_s: 1
+criteria:
+  - job: create
+    phase: create
+    metric: neighbor_effect.slowdown_p99
+    op: "<="
+    value: 2
+    unit: ratio
+    aggregate: median

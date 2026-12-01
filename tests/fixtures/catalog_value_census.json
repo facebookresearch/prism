@@ -1,0 +1,254 @@
+[
+  {
+    "benchmark": "agent.session",
+    "place": "left_out",
+    "value": "start_method=copy",
+    "clause": "which under start_method copy undercounts the copy",
+    "reason": "The clause limits the startup throughput caveat to start_method copy."
+  },
+  {
+    "benchmark": "agent.session",
+    "place": "question",
+    "value": "probe_root=workspace",
+    "clause": "How does a workspace-start herd affect agents",
+    "reason": "Workspace start names the startup op, independent of the probe_root setting."
+  },
+  {
+    "benchmark": "agent.tools",
+    "place": "question",
+    "value": "herd_classes=run",
+    "clause": "and did the run follow its mix",
+    "reason": "Run means the whole execution of the benchmark, not the run tool class."
+  },
+  {
+    "benchmark": "checkpoint.torch_load",
+    "place": "captions[0]",
+    "value": "writer=rank0",
+    "clause": "With writer rank0",
+    "reason": "Conditional description of the single-writer mode."
+  },
+  {
+    "benchmark": "checkpoint.torch_save",
+    "place": "lead",
+    "value": "writer=all_ranks",
+    "clause": "With writer all_ranks",
+    "reason": "Conditional description of the per-rank writer mode."
+  },
+  {
+    "benchmark": "checkpoint.torch_save",
+    "place": "lead",
+    "value": "writer=rank0",
+    "clause": "With writer rank0",
+    "reason": "Conditional description of the single-writer mode."
+  },
+  {
+    "benchmark": "coord.lock",
+    "place": "captions[0]",
+    "value": "lock_kind=excl_file",
+    "clause": "excl_file times hold its retry sleeps",
+    "reason": "The caption limits the retry-sleep claim to times under excl_file."
+  },
+  {
+    "benchmark": "coord.lock",
+    "place": "captions[0]",
+    "value": "lock_kind=excl_file",
+    "clause": "so compare them with excl_file",
+    "reason": "The caption calls for like-for-like comparisons of excl_file times."
+  },
+  {
+    "benchmark": "coord.replace",
+    "place": "left_out",
+    "value": "unit=file",
+    "clause": "and blending file and tree",
+    "reason": "The text leaves out blending the file and tree levels."
+  },
+  {
+    "benchmark": "coord.replace",
+    "place": "left_out",
+    "value": "unit=tree",
+    "clause": "and blending file and tree",
+    "reason": "The text leaves out blending the file and tree levels."
+  },
+  {
+    "benchmark": "data.read",
+    "place": "left_out",
+    "value": "cache=cold",
+    "clause": "a cold-storage claim",
+    "reason": "Cold-storage refers to storage-side caching, outside the scope of the client cache param."
+  },
+  {
+    "benchmark": "metadata.create",
+    "place": "left_out",
+    "value": "fsync_dir=false",
+    "clause": "A line through false and true",
+    "reason": "The text leaves out a line joining the two dir fsync levels."
+  },
+  {
+    "benchmark": "metadata.create",
+    "place": "left_out",
+    "value": "fsync_dir=true",
+    "clause": "A line through false and true",
+    "reason": "The text leaves out a line joining the two dir fsync levels."
+  },
+  {
+    "benchmark": "metadata.create",
+    "place": "support[3]",
+    "value": "durability=fsync",
+    "clause": "Dir fsync syncs each directory a rank's ops changed once",
+    "reason": "Dir fsync names the directory sync op rather than file durability."
+  },
+  {
+    "benchmark": "swarm.board",
+    "place": "left_out",
+    "value": "publish=append",
+    "clause": "race and append latency labelled as poll time",
+    "reason": "Append names the measured append phase rather than the publish method."
+  },
+  {
+    "benchmark": "swarm.board",
+    "place": "parts[append].lead",
+    "value": "publish=append",
+    "clause": "one append with its flush",
+    "reason": "Append names the op of the append phase rather than the publish method."
+  },
+  {
+    "benchmark": "swarm.sqlite",
+    "place": "lead",
+    "value": "share=file",
+    "clause": "and file one database for every rank",
+    "reason": "The caption defines file as one database shared by every rank."
+  },
+  {
+    "benchmark": "swarm.sqlite",
+    "place": "lead",
+    "value": "share=host",
+    "clause": "host one database per node",
+    "reason": "The caption defines host as one database per node."
+  },
+  {
+    "benchmark": "swarm.sqlite",
+    "place": "lead",
+    "value": "share=private",
+    "clause": "private gives each session its own database",
+    "reason": "The caption defines private as one database per session."
+  },
+  {
+    "benchmark": "swarm.state",
+    "place": "left_out",
+    "value": "lock_kind=flock",
+    "clause": "A made-up flock_exclusion row",
+    "reason": "Flock_exclusion names a check row that the card leaves out."
+  },
+  {
+    "benchmark": "workflow.conda",
+    "place": "captions[0]",
+    "value": "pkgs_dir=local",
+    "clause": "With pkgs_dir local",
+    "reason": "Conditional description of the package cache on a local filesystem."
+  },
+  {
+    "benchmark": "workflow.conda",
+    "place": "captions[0]",
+    "value": "pkgs_dir=target",
+    "clause": "With pkgs_dir target",
+    "reason": "Conditional description of the package cache on the target."
+  },
+  {
+    "benchmark": "workflow.conda",
+    "place": "captions[0]",
+    "value": "pkgs_dir=target",
+    "clause": "installs copy files to the target",
+    "reason": "Target names the filesystem that receives the files."
+  },
+  {
+    "benchmark": "workflow.copy_tree",
+    "place": "question",
+    "value": "method=copy",
+    "clause": "How long does a tree copy take",
+    "reason": "Copy names the tree-copy op regardless of its method."
+  },
+  {
+    "benchmark": "workflow.copy_tree",
+    "place": "support[2]",
+    "value": "method=copy",
+    "clause": "or copy_file_range on a filesystem that shares blocks",
+    "reason": "Copy is part of the conditional description of copy_file_range."
+  },
+  {
+    "benchmark": "workflow.copy_tree",
+    "place": "support[2]",
+    "value": "method=copy",
+    "clause": "the copy shares those bytes instead of moving them",
+    "reason": "Copy names the operation under the two block-sharing conditions."
+  },
+  {
+    "benchmark": "workflow.copy_tree",
+    "place": "support[2]",
+    "value": "method=copy_file_range",
+    "clause": "or copy_file_range on a filesystem that shares blocks",
+    "reason": "Conditional description of copy_file_range with block sharing."
+  },
+  {
+    "benchmark": "workflow.copy_tree",
+    "place": "support[2]",
+    "value": "method=hardlink",
+    "clause": "With method hardlink",
+    "reason": "Conditional description of the method that counts no bytes."
+  },
+  {
+    "benchmark": "workflow.copy_tree",
+    "place": "support[2]",
+    "value": "method=reflink",
+    "clause": "With method reflink",
+    "reason": "Conditional description of the method that shares blocks."
+  },
+  {
+    "benchmark": "workflow.copy_tree",
+    "place": "support[3]",
+    "value": "cache=as-is",
+    "clause": "With client cache as-is",
+    "reason": "Conditional description of when later ops can read from the client cache."
+  },
+  {
+    "benchmark": "workflow.copy_tree",
+    "place": "support[3]",
+    "value": "method=copy",
+    "clause": "The first op is each rank's first tree copy",
+    "reason": "Copy names the op shared by every method."
+  },
+  {
+    "benchmark": "workflow.copy_tree",
+    "place": "support[3]",
+    "value": "method=copy",
+    "clause": "the first copy can fetch data that later copies read from cache",
+    "reason": "Copy names an op regardless of method."
+  },
+  {
+    "benchmark": "workflow.git_clone",
+    "place": "parts[status].support[1]",
+    "value": "mode=status",
+    "clause": "The first op is each rank's first git status",
+    "reason": "The status part always measures a git status call. The caption names the op."
+  },
+  {
+    "benchmark": "workflow.python_import",
+    "place": "captions[0]",
+    "value": "env_profile=none",
+    "clause": "With env_profile none",
+    "reason": "Conditional description of imports using the interpreter's environment."
+  },
+  {
+    "benchmark": "workflow.python_import",
+    "place": "captions[0]",
+    "value": "env_profile=venv",
+    "clause": "With env_profile venv",
+    "reason": "Conditional description of imports from the generated environment."
+  },
+  {
+    "benchmark": "workflow.tar",
+    "place": "support[2]",
+    "value": "cache=as-is",
+    "clause": "With client cache as-is",
+    "reason": "Conditional description of when later ops can read from the client cache."
+  }
+]

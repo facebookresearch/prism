@@ -1,0 +1,16 @@
+schema: prism.plan/v1
+name: cold-read
+intent: read a training dataset on /mnt/datasets with a cold page cache at 8 ranks
+targets:
+  datasets: /mnt/datasets
+defaults:
+  repeat: 3
+jobs:
+  - name: read
+    scenario: data.read
+    target: datasets
+    ranks: 8
+    params:
+      files_per_rank: 16
+      file_size: 256MiB
+      cache: cold

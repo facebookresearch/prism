@@ -1,0 +1,68 @@
+schema: prism.plan/v1
+name: local-smoke
+intent: >-
+  Smoke-test one local mount end to end: create small files, write files with
+  direct IO and fsync, and read them back cold, at 1 and 4 ranks.
+targets:
+  scratch: /tmp/prism-smoke
+defaults:
+  repeat: 3
+jobs:
+  - name: create
+    scenario: metadata.create
+    target: scratch
+    params:
+      files_per_rank: 10000
+      file_size: 0
+      duration_s: null
+    matrix:
+      ranks: [1, 4]
+  - name: write
+    scenario: data.write
+    target: scratch
+    params:
+      files_per_rank: 2
+      file_size: 32MiB
+      io_mode: direct
+      durability: fsync
+      duration_s: null
+    matrix:
+      ranks: [1, 4]
+  - name: read
+    scenario: data.read
+    target: scratch
+    params:
+      files_per_rank: 2
+      file_size: 32MiB
+      cache: cold
+      duration_s: null
+    matrix:
+      ranks: [1, 4]
+# timing: any, because a smoke test checks that the jobs run, and its short phases can have degraded timing on a busy host.
+# The create job sets duration_s: null, the metadata.create default, to make explicit that it runs its 10,000 files with no stonewall. A phase in which some ranks but not all run out of files before a stonewall makes the criterion inconclusive (work exhausted).
+# The write and read jobs set duration_s: null to move each file once with no stonewall, because a phase in which some ranks but not all run out of files before the stonewall makes the criterion inconclusive (work exhausted).
+criteria:
+  - job: create
+    phase: create
+    metric: ops_per_s
+    op: ">="
+    value: 1000
+    unit: ops/s
+    aggregate: median
+    timing: any
+  - job: write
+    phase: write-33554432
+    metric: throughput_bps
+    op: ">="
+    value: 0.05
+    unit: GB/s
+    aggregate: median
+    timing: any
+  - job: read
+    phase: read-33554432
+    metric: throughput_bps
+    op: ">="
+    value: 0.05
+    unit: GB/s
+    aggregate: median
+    timing: any

@@ -1,0 +1,540 @@
+{
+ "name": "data.write",
+ "title": "data.write: many ranks write whole files to the storage under test",
+ "titleSrc": [
+  "facts:title",
+  "facts:one_liner"
+ ],
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls at the same time, each on its own 4 files in its own directory.",
+  "follows_src": [
+   "facts:measures.details[4]"
+  ],
+  "notes": [
+   {
+    "text": "Each rank makes its own system calls from Python: os.open, os.write, os.fsync, os.close. data.write starts no thread, fork, or child process, has no GPU or torch code, and requires nothing.",
+    "src": [
+     "facts:measures.details[8]"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true,
+    "src": [
+     "facts:measures.details[8]"
+    ]
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true,
+    "src": [
+     "facts:measures.details[8]"
+    ]
+   }
+  ]
+ },
+ "desc": "Sequence diagram. Rank 0 on node 0 and rank 4 on node 1 call the storage server. In this example every node mounts the target, and a node-local target also runs, with one dataset root per node. Setup makes the dataset root and each rank's own directory and builds the seeded pool in memory. Prepare drops nothing, because a write phase uses cache=as-is. In the timed phase each op opens one new 64 MiB file with O_CREAT and O_TRUNC, writes it with 64 write calls of 1 MiB into the node's page cache, calls fsync, which makes node 0 send the file's dirty pages to the server and waits until the server holds the file, and closes it. Verify opens each of the rank's own files on the server, reads it with readv, which the node's page cache may serve, closes it, and compares digests. Teardown unlinks the files and removes each rank's directory and the root when empty. The server tree has one row for the file each rank creates in op 1 (f0, f16) and one for the files of ops 2 to 4 (f1 to f3, f17 to f19). Each file exists from its op until teardown, and a row lights while a call names its files.",
+ "legend": [
+  [
+   "meta",
+   "call that moves no file data"
+  ],
+  [
+   "write",
+   "write: data goes out"
+  ],
+  [
+   "cread",
+   "read that the page cache may serve"
+  ]
+ ],
+ "legendSrc": [
+  "facts:measures.details[0]",
+  "facts:measures.details[9]"
+ ],
+ "timing": {
+  "row": 1.9,
+  "head": 1.3,
+  "hold": 4
+ },
+ "lanes": [
+  {
+   "id": "r0",
+   "x": 178,
+   "caller": "r0",
+   "w": 106
+  },
+  {
+   "id": "pc0",
+   "x": 290,
+   "cache": true,
+   "node": 0,
+   "label": "page cache of node 0",
+   "w": 96,
+   "src": [
+    "facts:measures.details[9]"
+   ]
+  },
+  {
+   "id": "r4",
+   "x": 420,
+   "caller": "r4",
+   "w": 106
+  },
+  {
+   "id": "pc1",
+   "x": 532,
+   "cache": true,
+   "node": 1,
+   "label": "page cache of node 1",
+   "w": 96,
+   "src": [
+    "facts:measures.details[9]"
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "node": 0,
+   "x0": 122,
+   "x1": 346,
+   "note": {
+    "text": "ranks 1-3 too",
+    "src": [
+     "facts:measures.details[4]"
+    ]
+   }
+  },
+  {
+   "node": 1,
+   "x0": 364,
+   "x1": 588,
+   "note": {
+    "text": "ranks 5-7 too",
+    "src": [
+     "facts:measures.details[4]"
+    ]
+   }
+  }
+ ],
+ "server": {
+  "x": 760,
+  "x0": 604,
+  "title": "storage server: the dataset",
+  "sub": "every node mounts it here, and node-local also runs",
+  "src": [
+   "facts:measures.details[7]"
+  ],
+  "tree": [
+   {
+    "id": "root",
+    "path": "<target>/prism-data-<run_id>/"
+   },
+   {
+    "id": "d0",
+    "path": "├ d0/",
+    "note": "rank 0, node 0, in setup",
+    "noteX": 764
+   },
+   {
+    "id": "f0",
+    "path": "│  f0",
+    "note": "op 1 to teardown",
+    "noteX": 764
+   },
+   {
+    "id": "f13",
+    "path": "│  f1 f2 f3",
+    "note": "ops 2-4 to teardown",
+    "noteX": 764
+   },
+   {
+    "id": "d13",
+    "path": "├ d1/ … d3/",
+    "note": "ranks 1-3, node 0",
+    "noteX": 764
+   },
+   {
+    "id": "d4",
+    "path": "├ d4/",
+    "note": "rank 4, node 1, in setup",
+    "noteX": 764
+   },
+   {
+    "id": "f16",
+    "path": "│  f16",
+    "note": "op 1 to teardown",
+    "noteX": 764
+   },
+   {
+    "id": "f1719",
+    "path": "│  f17 f18 f19",
+    "note": "ops 2-4 to teardown",
+    "noteX": 764
+   },
+   {
+    "id": "d57",
+    "path": "└ d5/ … d7/",
+    "note": "ranks 5-7, node 1",
+    "noteX": 764
+   },
+   {
+    "id": "name",
+    "path": "f<g> = f<g>-s67108864.bin",
+    "note": "64 MiB each",
+    "noteX": 834
+   }
+  ]
+ },
+ "phases": [
+  {
+   "name": "setup",
+   "timed": false,
+   "band": "SETUP · untimed · make the directories, build the pool",
+   "intro": "before any clock runs, each rank makes the dataset root and its own directory.",
+   "src": [
+    "facts:phases[0].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "root"
+     ],
+     "label": "mkdir(<target>/prism-data-<run_id>)",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: same mkdir"
+     },
+     "note": "every rank calls it. Whichever gets there first creates it, and the others get EEXIST, which is ignored",
+     "caption": "every rank calls mkdir on the dataset root. The first to get there creates it, the rest get EEXIST, and no rank waits for another.",
+     "src": [
+      "facts:measures.details[6]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "root"
+     ],
+     "label": "open(prism-dataset.json): ENOENT",
+     "note": "then its set-aside copy, also ENOENT. A manifest with other params fails setup (exit 2)",
+     "caption": "every rank looks for an earlier run's manifest and its set-aside copy, and finds neither in the new root.",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: the same, ENOENT"
+     }
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "d0",
+      "d4"
+     ],
+     "label": "mkdir(d0/)",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: mkdir(d4/)"
+     },
+     "note": "dir_files = files_per_rank = 4: one directory per rank",
+     "caption": "each rank makes its own directory: d0/ for rank 0, d4/ for rank 4."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Build the seeded pool in memory: 64 MiB of seed-0 bytes plus one 1 MiB block. No file is touched.",
+     "caption": "each rank builds the pool every file is cut from, in memory.",
+     "src": [
+      "facts:runs_on.requirements[3]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "prepare",
+   "timed": false,
+   "band": "PREPARE · untimed · cache=as-is: nothing is dropped",
+   "intro": "a write phase leaves every page cache as it is.",
+   "src": [
+    "facts:phases[1].span"
+   ],
+   "rows": [
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "cache=as-is: no drop, no warm-up. Each node's lowest rank (rank 0, rank 4) walks the run's workdir <target>/prism-<run_id>/ and stats its files for a residency reading. The dataset is not under it. Barrier, then each rank reads its clock: t0.",
+     "caption": "nothing is dropped. The node's lowest rank only reads the workdir's residency. Then a barrier, and each rank reads its clock (t0).",
+     "src": [
+      "facts:phases[1].span"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "write-67108864",
+   "timed": true,
+   "band": "WRITE-67108864 · timed · 1 op = open, 64 writes, fsync, close of one 64 MiB file",
+   "intro": "each rank writes its own 4 files in order. One whole file is one timed op.",
+   "timer": [
+    "1 op =",
+    "1 whole",
+    "file"
+   ],
+   "timerSrc": [
+    "facts:measures.op"
+   ],
+   "src": [
+    "facts:phases[2].span",
+    "facts:measures.op"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "f0",
+      "f16"
+     ],
+     "label": "open(d0/f0-s67108864.bin, O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC)",
+     "note": "creates the file (truncate=true, default)",
+     "caption": "op 1: rank 0 creates f0 in its own directory. The stopwatch starts just before the open.",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: open(d4/f16, same flags)"
+     }
+    },
+    {
+     "from": "r0",
+     "to": "pc0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "f0",
+      "f16"
+     ],
+     "label": "write(fd, 1 MiB)  x64",
+     "also": {
+      "from": "r4",
+      "to": "pc1",
+      "label": "rank 4: d4/f16, same calls"
+     },
+     "note": "buffered (default): the 64 MiB of pool bytes go into node 0's page cache",
+     "caption": "64 write calls of 1 MiB (block_size, default) put the file's bytes in node 0's page cache. Rank 4 does the same on node 1.",
+     "src": [
+      "facts:measures.details[5]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "f0"
+     ],
+     "label": "fsync(fd)",
+     "also": {
+      "from": "pc0",
+      "kind": "write",
+      "label": "node 0: f0's dirty pages to the server"
+     },
+     "note": "rank 0 calls fsync on its own fd (durability=fsync, default). It returns once the server holds all of f0",
+     "caption": "rank 0 calls fsync: node 0 sends the file's remaining dirty pages to the server, and fsync waits for that.",
+     "src": [
+      "facts:at_32_nodes.reading"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "label": "close(fd)",
+     "note": "the op's span ends after the close",
+     "caption": "close the file. The stopwatch for this op stops here.",
+     "src": [
+      "facts:measures.details[0]"
+     ],
+     "tree": [
+      "f0"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": "pc0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "f13",
+      "f1719"
+     ],
+     "label": "same for f1, f2, f3  (ops 2-4)",
+     "also": {
+      "from": "r4",
+      "to": "pc1",
+      "label": "rank 4: f17 f18 f19"
+     },
+     "note": "op_range checks the 300 s stonewall before each. No file is written twice, so 4 ops",
+     "caption": "ops 2 to 4 repeat it. The loop work between ops is in the phase window but outside every op's stopwatch.",
+     "src": [
+      "facts:phases[2].span"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "verify",
+   "timed": false,
+   "band": "VERIFY · untimed · reread own files and compare digests",
+   "intro": "after the last phase, each rank rereads what it wrote and compares it with the seeded payload.",
+   "src": [
+    "facts:phases[4].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "f0",
+      "f16"
+     ],
+     "label": "open(d0/f0-s67108864.bin, O_RDONLY)",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: open(d4/f16, O_RDONLY)"
+     },
+     "note": "a call to the server: the open names the file on the mount",
+     "caption": "each rank opens each file it wrote, read-only and buffered, starting with f0 and f16.",
+     "src": [
+      "facts:measures.details[9]"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": "pc0",
+     "kind": "cread",
+     "tree": [
+      "f0",
+      "f16"
+     ],
+     "label": "readv(fd, 1 MiB buffer) until EOF",
+     "also": {
+      "from": "r4",
+      "to": "pc1",
+      "kind": "cread",
+      "label": "rank 4: the same, from node 1's cache"
+     },
+     "note": "buffered: node 0 just wrote these pages and nothing dropped them, so its page cache may serve them",
+     "caption": "the reads may come from the node's page cache, since that node wrote the file and prepare dropped nothing.",
+     "src": [
+      "facts:measures.details[9]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "f0",
+      "f13"
+     ],
+     "label": "close(fd); then the same for f1, f2, f3",
+     "note": "blake2b of each file must match the seeded payload, or the run fails (verify_mismatch, exit 4)",
+     "caption": "each rank closes the file and compares its blake2b digest with the seeded payload. A mismatch fails the run with verify_mismatch (exit 4).",
+     "src": [
+      "facts:phases[4].span"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "teardown",
+   "timed": false,
+   "band": "TEARDOWN · untimed · remove the dataset",
+   "intro": "each rank removes the files it wrote.",
+   "src": [
+    "facts:phases[5].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "f0",
+      "f13",
+      "d0",
+      "root"
+     ],
+     "label": "unlink d0/f0 … f3, rmdir d0/, rmdir root",
+     "note": "keep=false (default): own files by name. A directory goes only if empty, so the last rank there removes it",
+     "caption": "each rank unlinks its own files and removes its directory and the root when they are empty.",
+     "src": [
+      "facts:phases[5].span"
+     ]
+    }
+   ]
+  }
+ ],
+ "finalCaption": "All stages shown. One timed op = one whole file: open, 64 writes, fsync, close. Setup, prepare, verify, and teardown are untimed.",
+ "finalCaptionSrc": [
+  "facts:phases[2].span",
+  "facts:measures.op"
+ ],
+ "numbersTitle": "What the reported numbers mean",
+ "numbersSrc": [
+  "facts:metrics"
+ ],
+ "numbers": [
+  {
+   "name": "throughput_bps",
+   "text": "all ranks' bytes / the longest rank window (t0 to t1). In this example: 8 ranks x 4 x 64 MiB = 2 GiB.",
+   "src": [
+    "facts:metrics[0]",
+    "computed:8 ranks * 4 files * 67108864 B = 2147483648 B = 2 GiB"
+   ]
+  },
+  {
+   "name": "ops_per_s",
+   "text": "whole files written per second, all ranks.",
+   "src": [
+    "facts:metrics[4]"
+   ]
+  },
+  {
+   "name": "latency p50_ns, p99_ns",
+   "text": "one sample = open + 64 writes + fsync + close of one file. 32 samples here, so p99 is null.",
+   "src": [
+    "facts:metrics[5]",
+    "computed:8 ranks * 4 ops = 32 samples; nearest_rank gives None for p=0.99 when n*1 < 100"
+   ]
+  },
+  {
+   "name": "straggler_ratio",
+   "text": "slowest rank's duration / the lower median, when every rank wrote its 4 files before 300 s.",
+   "src": [
+    "facts:metrics[6]"
+   ]
+  },
+  {
+   "name": "data_pattern",
+   "text": "seeded:0; distinct<=67108864: at most 64 MiB of the bytes are distinct.",
+   "src": [
+    "facts:metrics[9]"
+   ]
+  }
+ ],
+ "footer": "Not shown, off by default: io_mode=direct (O_DIRECT, so verify reads the storage), durability=close or none, truncate=false, layout=shared, keep=true and its manifest.",
+ "example": "32 files (8 ranks x files_per_rank=4, default) of 64 MiB, 1 MiB per write call. Paths are under <target>/prism-data-<run_id>/.",
+ "exampleSrc": [
+  "computed:8 ranks * 4 files = 32 files"
+ ]
+}

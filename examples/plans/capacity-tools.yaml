@@ -1,0 +1,67 @@
+# site: launch.ranks_per_node=1, every CPU to the rank
+# scenarios: agent.tools
+# node-hours per system: at most 39.64 at limits.max_job_minutes=20, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: capacity-tools
+intent: agents per node until real tool turns slow down, with no think time and at a tenth of a public think time profile, and the share of a turn that a harness home takes, shared storage and node-local control
+# Agents per node equals agents_per_rank. `prism report` pairs each fs level with
+# the local level of the same agents per node in its agent_cost table, and judges
+# each sweep in its agent_scaling table, one sweep per think_scale, so the plan has
+# no criteria. At think_scale 0.1 the mean pause of public-openhands@1 is about
+# 0.85 s, so a 180 s steady phase gives one agent about 200 turns, enough for a
+# turn p99. Keep the params of each job and its local twin equal; only
+# iterations may differ. Before each phase the runner lists and stats every file
+# of every workspace, outside every span. In teardown the rank removes every
+# workspace with one thread, one unlink at a time. Each job gets 20 minutes.
+# Size limits.max_job_minutes from a calibration run of the largest job on your
+# own system, whose record holds these costs in prepare_ns and teardown_ns.
+targets:
+  fs: /mnt/shared/prism
+  local: /tmp/prism-local
+defaults:
+  repeat: 3
+jobs:
+  - name: node
+    scenario: agent.tools
+    target: fs
+    params: &held
+      mix: bash-only@1
+      think_profile: public-openhands@1
+      tree_profile: repo-medium@1
+      edit_mode: inplace
+      # Set to ceil(1.5 x the 1-agent node-local turns/s at think_scale 0 x 180)
+      # from a calibration run, so that no agent runs out of turns before
+      # duration_s ends.
+      iterations: 20000
+      duration_s: 180
+    matrix: &levels
+      ranks: [1]
+      think_scale: [0.0, 0.1]
+      agents_per_rank: [1, 2, 4, 8, 16, 32, 64, 128]
+  - name: node-local
+    scenario: agent.tools
+    target: local
+    params: *held
+    matrix: *levels
+  # The same turns with a harness home on the job's target beside the workspace:
+  # transcripts, a state file, a SQLite commit per turn, and one hook per call,
+  # at a tenth of the think time profile.
+  - name: tools-home
+    scenario: agent.tools
+    target: fs
+    params: &home
+      <<: *held
+      think_scale: 0.1
+      harness: home
+      records_per_call: 2
+      state_every: 10
+      db: agent
+      hooks_per_call: 1
+    matrix: &home_levels
+      ranks: [1]
+      agents_per_rank: [1, 16, 64]
+  - name: tools-home-local
+    scenario: agent.tools
+    target: local
+    params: *home
+    matrix: *home_levels

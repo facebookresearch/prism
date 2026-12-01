@@ -1,0 +1,83 @@
+{
+  "schema_version": "prism.record/v1",
+  "run_id": "data.read-20261023T041400Z-f3308031",
+  "job_id": null,
+  "scenario": "data.read",
+  "params": {
+    "file_size": [
+      8388608
+    ],
+    "files_per_rank": 2,
+    "block_size": 1048576,
+    "io_mode": "buffered",
+    "durability": "fsync",
+    "seed": 0,
+    "layout": "per_rank",
+    "keep": false,
+    "duration_s": null,
+    "node_sweep": null,
+    "cache": "warm",
+    "dataset_dir": null,
+    "read_peer": 0,
+    "order": "index",
+    "hot": false
+  },
+  "status": "skipped",
+  "error": {
+    "kind": "cache_not_warm",
+    "message": "residency_before_pct=0.0 after reading every file once: the target dropped every cached page when the file was opened again, as FUSE does without keep_cache, so no phase can start warm here",
+    "rank": 0
+  },
+  "started_at": "2026-10-23T04:14:00.388124Z",
+  "finished_at": "2026-10-23T04:14:00.781925Z",
+  "tool": {
+    "version": "0.1.0.dev0",
+    "python": "/opt/venv/bin/python",
+    "platform": "Linux-x86_64",
+    "torch_version": "2.14.1"
+  },
+  "ranks": {
+    "world_size": 4,
+    "num_nodes": 1,
+    "ranks_per_node": 4,
+    "launcher": "env",
+    "nodes": [
+      "host-00"
+    ],
+    "node_hosts": [
+      "host-00"
+    ]
+  },
+  "target": {
+    "path_template": "/mnt/sshfs",
+    "path": "/mnt/sshfs",
+    "fs_type": "fuse.sshfs",
+    "block_size": 4096,
+    "direct_io_supported": true,
+    "mount_source": "server-0:/export",
+    "mount_options": {
+      "rw": "",
+      "nosuid": "",
+      "nodev": "",
+      "relatime": "",
+      "user_id": "1000",
+      "group_id": "1000"
+    }
+  },
+  "targets": null,
+  "neighbor": null,
+  "timing": {
+    "clock": "perf_counter_ns",
+    "barrier_spread_ns": 42715,
+    "rtt_p99_ns": 328105,
+    "skew_bound_ns": 206767,
+    "drift_err_ns": null
+  },
+  "cache": null,
+  "durability": "fsync",
+  "io_mode": "buffered",
+  "data_pattern": "seeded:0",
+  "phases": [],
+  "semantics": [],
+  "client_idle": null
+}

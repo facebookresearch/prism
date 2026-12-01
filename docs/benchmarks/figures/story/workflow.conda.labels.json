@@ -1,0 +1,2315 @@
+{
+ "name": "workflow.conda",
+ "style": "story",
+ "inputs_sha256": "96f6b8805514258eb2f0a4358d8a2a2f4cde52f4d5b37d8d402b3b34a0f46774",
+ "loop_s": 32,
+ "checkpoints": [
+  1.5,
+  3.8,
+  5.8,
+  8.8,
+  11.5,
+  14,
+  16.5,
+  19.3,
+  22,
+  24.8,
+  27.5,
+  30.3
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 3,
+   "beat": "s1"
+  },
+  {
+   "t0": 3,
+   "t1": 4.5,
+   "beat": "s2"
+  },
+  {
+   "t0": 4.5,
+   "t1": 7,
+   "beat": "p1"
+  },
+  {
+   "t0": 7,
+   "t1": 10.5,
+   "beat": "i1"
+  },
+  {
+   "t0": 10.5,
+   "t1": 12.5,
+   "beat": "i2"
+  },
+  {
+   "t0": 12.5,
+   "t1": 15.5,
+   "beat": "c1"
+  },
+  {
+   "t0": 15.5,
+   "t1": 17.5,
+   "beat": "c2"
+  },
+  {
+   "t0": 17.5,
+   "t1": 21,
+   "beat": "m1"
+  },
+  {
+   "t0": 21,
+   "t1": 23,
+   "beat": "m2"
+  },
+  {
+   "t0": 23,
+   "t1": 26.5,
+   "beat": "v1"
+  },
+  {
+   "t0": 26.5,
+   "t1": 28.5,
+   "beat": "td"
+  },
+  {
+   "t0": 28.5,
+   "t1": 32,
+   "beat": "n"
+  }
+ ],
+ "labels": [
+  {
+   "text": "workflow.conda: what one run does, panel by panel",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Each op is one conda or python child process that a rank starts and times until it exits. Panels play in order, and the blue bar says what happens now. All values are defaults.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:one_liner"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figures follow rank 0 on node 0 and rank 4 on node 1, each with the one child process it starts per op: conda in install, clone and verify, the python of rank 0's env0 in import. The map draws rank 4's child only. The storyboard and the call sequence also draw rank 4. Every other rank runs the same children at the same time, with its envs and clones in its own rank<r>/. Only rank 0 seeds pkgs/, makes conda-home/, names the files that install and import read, and removes pkgs/ and conda-home/.",
+   "where": "who strip"
+  },
+  {
+   "text": "Each op, the rank starts one child process and waits until it exits and its output closes: conda create in install and clone, the python of rank 0's env0 in import. Verify runs one conda list child per env and clone, untimed. So each figure draws one child per rank, labeled conda or python, and the step says which. Two threads of the rank read the child's output pipes and touch no file on the mount.",
+   "where": "who strip"
+  },
+  {
+   "text": "No GPU: workflow.conda requires only conda and has no device code, so every rank and every child is a CPU process.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "pkgs_dir=target (default): rank 0 alone fills the run's package cache on the mount, in setup.",
+   "where": "who strip"
+  },
+  {
+   "text": "With source_pkgs null (the default), rank 0 first runs one conda info --json child in setup, with the caller's own HOME and conda settings, to find the cache it copies from.",
+   "where": "who strip"
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "child process that a rank starts and waits for",
+   "where": "who strip legend"
+  },
+  {
+   "text": "caller box",
+   "where": "legend"
+  },
+  {
+   "text": "storage under test (--target)",
+   "where": "legend"
+  },
+  {
+   "text": "call or write",
+   "where": "legend"
+  },
+  {
+   "text": "read: data back",
+   "where": "legend"
+  },
+  {
+   "text": "timed span",
+   "where": "legend"
+  },
+  {
+   "text": "untimed",
+   "where": "legend"
+  },
+  {
+   "text": "1 Setup, untimed. Rank 0 makes conda-home/ with an empty condarc and copies every spec package into pkgs/, unpacked and as its archive, then writes urls.txt.",
+   "where": "caption s1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "1 Setup, untimed. Every rank makes its own rank<r>/ and writes the spec into it as explicit.txt.",
+   "where": "caption s2",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "2 Prepare, untimed. cache=as-is: nothing is dropped. Before install node 0 measures the files rank 0 named and node 1 named none. Before clone each node measures its env0s. t0.",
+   "where": "caption p1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "3 install, op 1 of 5, timed: conda create --file into rank0/env0 hard-links most files from pkgs/ and writes prefix files as copies (inferred). Node 1's first conda child reads pkgs/ from the server.",
+   "where": "caption i1",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "3 install, ops 2 to 5, timed: env1 to env4, one conda child and one span each, the kill and reap untimed between them. Node 1 read pkgs/ in op 1, so rank 4's conda child may now hit node 1's page cache.",
+   "where": "caption i2",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "4 clone, op 1 of 5, timed: conda create --clone rank0/env0 into rank0/clone0 reads env0's records, then links most files from pkgs/, copies prefix files and adds clone0 to environments.txt (inferred).",
+   "where": "caption c1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "4 clone, ops 2 to 5, timed: clone1 to clone4, each a clone of the same env0. Rank 4 clones its own rank4/env0.",
+   "where": "caption c2",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "5 import, op 1 of 5, timed: every rank starts rank0/env0/bin/python and imports json, sqlite3, ssl, decimal. Node 0 likely has env0 in its page cache. Node 1 reads it from the server first.",
+   "where": "caption m1",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "5 import, ops 2 to 5, timed: the same. Ranks 4 to 7 read env0 in op 1 and nothing drops it, so rank 4's python may now find it in node 1's page cache. Then each rank reads t1.",
+   "where": "caption m2",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "6 Verify, untimed. Each rank reads the conda-meta/ records of its envs and clones, runs conda list --json on its 5 envs and 5 clones, and compares them with the spec.",
+   "where": "caption v1",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "7 Teardown, untimed. Unless keep=true, each rank removes its rank<r>/, rank 0 removes pkgs/ and conda-home/, and the last rank removes the empty run directory. None of the tree remains.",
+   "where": "caption td",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "8 What the numbers mean: latency = one child span, first pipe to exit, and ops_per_s = children of all ranks / the longest rank window.",
+   "where": "caption n",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[2].formula"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "All seven panels at once (motion reduced). Read them in order: 1 setup, 2 prepare, 3 install, 4 clone, 5 import, 6 verify, 7 teardown, then what the numbers mean.",
+   "where": "caption (reduced motion)"
+  },
+  {
+   "text": "shared mount, seen by every node",
+   "where": "panel 1 mount"
+  },
+  {
+   "text": "<target>/prism-workflow/<run_id>/",
+   "where": "panel 1 root"
+  },
+  {
+   "text": "conda-home/",
+   "where": "panel 1 row home"
+  },
+  {
+   "text": "condarc  empty",
+   "where": "panel 1 row condarc"
+  },
+  {
+   "text": ".conda/",
+   "where": "panel 1 row dotconda"
+  },
+  {
+   "text": "environments.txt",
+   "where": "panel 1 row envtxt"
+  },
+  {
+   "text": "pkgs/  rank 0 fills",
+   "where": "panel 1 row pkgs"
+  },
+  {
+   "text": "<dist>/ unpacked",
+   "where": "panel 1 row pkgdirs"
+  },
+  {
+   "text": "<dist> archives",
+   "where": "panel 1 row archives"
+  },
+  {
+   "text": "urls.txt",
+   "where": "panel 1 row urls"
+  },
+  {
+   "text": "rank1-3/ rank5-7/",
+   "where": "panel 1 row others"
+  },
+  {
+   "text": "rank0/",
+   "where": "panel 1 row rank0"
+  },
+  {
+   "text": "explicit.txt",
+   "where": "panel 1 row r0explicit"
+  },
+  {
+   "text": "env0/",
+   "where": "panel 1 row r0env0"
+  },
+  {
+   "text": "env1/ … env4/",
+   "where": "panel 1 row r0envs",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone0/ … clone4/",
+   "where": "panel 1 row r0clones",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "rank4/",
+   "where": "panel 1 row rank4"
+  },
+  {
+   "text": "explicit.txt",
+   "where": "panel 1 row r4explicit"
+  },
+  {
+   "text": "env0/",
+   "where": "panel 1 row r4env0"
+  },
+  {
+   "text": "env1/ … env4/",
+   "where": "panel 1 row r4envs",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone0/ … clone4/",
+   "where": "panel 1 row r4clones",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "grey: not made yet",
+   "where": "panel 1 row later"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 1 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "seeds pkgs/ (pkgs_dir=target)",
+   "where": "panel 1 caller 0 line 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 1 caller 1",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "panel 1 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "parse the spec",
+   "where": "panel 1 lane 0 syscalls"
+  },
+  {
+   "text": "every rank, first. <spec> is outside the tree",
+   "where": "panel 1 lane 0 target"
+  },
+  {
+   "text": "mkdir, create condarc",
+   "where": "panel 1 lane 1 syscalls"
+  },
+  {
+   "text": "conda-home/ and its empty condarc",
+   "where": "panel 1 lane 1 target"
+  },
+  {
+   "text": "copytree, copy2 per package",
+   "where": "panel 1 lane 2 syscalls"
+  },
+  {
+   "text": "pkgs/<dist>/ and its archive",
+   "where": "panel 1 lane 2 target"
+  },
+  {
+   "text": "write urls.txt",
+   "where": "panel 1 lane 3 syscalls"
+  },
+  {
+   "text": "the spec's package URLs",
+   "where": "panel 1 lane 3 target"
+  },
+  {
+   "text": "mkdir rank0/",
+   "where": "panel 1 lane 4 syscalls"
+  },
+  {
+   "text": "names pkgs/ files for install",
+   "where": "panel 1 lane 4 target"
+  },
+  {
+   "text": "write explicit.txt",
+   "where": "panel 1 lane 5 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "copy of the spec",
+   "where": "panel 1 lane 5 target"
+  },
+  {
+   "text": "parse the spec",
+   "where": "panel 1 lane 6 syscalls"
+  },
+  {
+   "text": "the same, first. It copies and names nothing",
+   "where": "panel 1 lane 6 target"
+  },
+  {
+   "text": "mkdir rank4/",
+   "where": "panel 1 lane 7 syscalls"
+  },
+  {
+   "text": "",
+   "where": "panel 1 lane 7 target"
+  },
+  {
+   "text": "write explicit.txt",
+   "where": "panel 1 lane 8 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "copy of the spec",
+   "where": "panel 1 lane 8 target"
+  },
+  {
+   "text": "With source_pkgs null (default), rank 0 first runs one conda info --json child, with the caller's own HOME and conda settings, to find a cache that holds every package, extracted and as an archive. A missing one exits 3 (missing_dependency).",
+   "where": "panel 1 note"
+  },
+  {
+   "text": "Setup",
+   "where": "panel 1 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 1 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "shared mount, seen by every node",
+   "where": "panel 2 mount"
+  },
+  {
+   "text": "<target>/prism-workflow/<run_id>/",
+   "where": "panel 2 root"
+  },
+  {
+   "text": "conda-home/",
+   "where": "panel 2 row home"
+  },
+  {
+   "text": "condarc  empty",
+   "where": "panel 2 row condarc"
+  },
+  {
+   "text": ".conda/",
+   "where": "panel 2 row dotconda"
+  },
+  {
+   "text": "environments.txt",
+   "where": "panel 2 row envtxt"
+  },
+  {
+   "text": "pkgs/  rank 0 fills",
+   "where": "panel 2 row pkgs"
+  },
+  {
+   "text": "<dist>/ unpacked",
+   "where": "panel 2 row pkgdirs"
+  },
+  {
+   "text": "<dist> archives",
+   "where": "panel 2 row archives"
+  },
+  {
+   "text": "urls.txt",
+   "where": "panel 2 row urls"
+  },
+  {
+   "text": "rank1-3/ rank5-7/",
+   "where": "panel 2 row others"
+  },
+  {
+   "text": "rank0/",
+   "where": "panel 2 row rank0"
+  },
+  {
+   "text": "explicit.txt",
+   "where": "panel 2 row r0explicit"
+  },
+  {
+   "text": "env0/",
+   "where": "panel 2 row r0env0"
+  },
+  {
+   "text": "env1/ … env4/",
+   "where": "panel 2 row r0envs",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone0/ … clone4/",
+   "where": "panel 2 row r0clones",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "rank4/",
+   "where": "panel 2 row rank4"
+  },
+  {
+   "text": "explicit.txt",
+   "where": "panel 2 row r4explicit"
+  },
+  {
+   "text": "env0/",
+   "where": "panel 2 row r4env0"
+  },
+  {
+   "text": "env1/ … env4/",
+   "where": "panel 2 row r4envs",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone0/ … clone4/",
+   "where": "panel 2 row r4clones",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "grey: not made yet",
+   "where": "panel 2 row later"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 2 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 2 caller 1",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "panel 2 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    }
+   ]
+  },
+  {
+   "text": "stat each named file",
+   "where": "panel 2 lane 0 syscalls"
+  },
+  {
+   "text": "pkgs/<dist>/ files, urls.txt",
+   "where": "panel 2 lane 0 target"
+  },
+  {
+   "text": "mincore over a sample",
+   "where": "panel 2 lane 1 syscalls"
+  },
+  {
+   "text": "node 0's residency, for the record",
+   "where": "panel 2 lane 1 target"
+  },
+  {
+   "text": "stats no file before install",
+   "where": "panel 2 lane 2 syscalls"
+  },
+  {
+   "text": "named none: 0.0, in clone its env0",
+   "where": "panel 2 lane 2 target"
+  },
+  {
+   "text": "barrier, agreement, t0",
+   "where": "panel 2 lane 3 syscalls"
+  },
+  {
+   "text": "then every rank starts together",
+   "where": "panel 2 lane 3 target"
+  },
+  {
+   "text": "Every phase is as-is: no fadvise, no read, no cache_drop hook. A node stats only what one of its ranks named, so node 1 keeps no cached names of files it has not read. Before install and import node 1 names nothing. Before clone each node names its own ranks' env0.",
+   "where": "panel 2 note"
+  },
+  {
+   "text": "Prepare: cache as-is",
+   "where": "panel 2 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 2 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    }
+   ]
+  },
+  {
+   "text": "shared mount, seen by every node",
+   "where": "panel 3 mount"
+  },
+  {
+   "text": "<target>/prism-workflow/<run_id>/",
+   "where": "panel 3 root"
+  },
+  {
+   "text": "conda-home/",
+   "where": "panel 3 row home"
+  },
+  {
+   "text": "condarc  empty",
+   "where": "panel 3 row condarc"
+  },
+  {
+   "text": ".conda/",
+   "where": "panel 3 row dotconda"
+  },
+  {
+   "text": "environments.txt",
+   "where": "panel 3 row envtxt"
+  },
+  {
+   "text": "pkgs/  rank 0 fills",
+   "where": "panel 3 row pkgs"
+  },
+  {
+   "text": "<dist>/ unpacked",
+   "where": "panel 3 row pkgdirs"
+  },
+  {
+   "text": "<dist> archives",
+   "where": "panel 3 row archives"
+  },
+  {
+   "text": "urls.txt",
+   "where": "panel 3 row urls"
+  },
+  {
+   "text": "rank1-3/ rank5-7/",
+   "where": "panel 3 row others"
+  },
+  {
+   "text": "rank0/",
+   "where": "panel 3 row rank0"
+  },
+  {
+   "text": "explicit.txt",
+   "where": "panel 3 row r0explicit"
+  },
+  {
+   "text": "env0/",
+   "where": "panel 3 row r0env0"
+  },
+  {
+   "text": "env1/ … env4/",
+   "where": "panel 3 row r0envs",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone0/ … clone4/",
+   "where": "panel 3 row r0clones",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "rank4/",
+   "where": "panel 3 row rank4"
+  },
+  {
+   "text": "explicit.txt",
+   "where": "panel 3 row r4explicit"
+  },
+  {
+   "text": "env0/",
+   "where": "panel 3 row r4env0"
+  },
+  {
+   "text": "env1/ … env4/",
+   "where": "panel 3 row r4envs",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone0/ … clone4/",
+   "where": "panel 3 row r4clones",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "grey: not made yet",
+   "where": "panel 3 row later"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 3 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "conda or python (child of rank 0) · child process · node 0",
+   "where": "panel 3 caller 1"
+  },
+  {
+   "text": "here: conda create",
+   "where": "panel 3 caller 1 line 0"
+  },
+  {
+   "text": "conda or python (child of rank 4) · child process · node 1",
+   "where": "panel 3 caller 2"
+  },
+  {
+   "text": "here: conda create",
+   "where": "panel 3 caller 2 line 0"
+  },
+  {
+   "text": "inside one op's span",
+   "where": "panel 3 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "pipe x2, 2 threads, Popen",
+   "where": "panel 3 lane 0 syscalls"
+  },
+  {
+   "text": "starts conda, the span opens first",
+   "where": "panel 3 lane 0 target"
+  },
+  {
+   "text": "read pkgs/<dist>/, urls.txt",
+   "where": "panel 3 lane 1 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 wrote them: may be page cache",
+   "where": "panel 3 lane 1 target"
+  },
+  {
+   "text": "mkdir env<i>/, hard-link files",
+   "where": "panel 3 lane 2 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "prefix files written as copies (inferred)",
+   "where": "panel 3 lane 2 target"
+  },
+  {
+   "text": "write conda-meta/, env list",
+   "where": "panel 3 lane 3 syscalls"
+  },
+  {
+   "text": "shared environments.txt (conda's, inferred)",
+   "where": "panel 3 lane 3 target"
+  },
+  {
+   "text": "exit, output closes",
+   "where": "panel 3 lane 4 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 0's waitid, drain up to 1 s: span ends",
+   "where": "panel 3 lane 4 target",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "op 1: read pkgs/<dist>/",
+   "where": "panel 3 lane 5 syscalls"
+  },
+  {
+   "text": "1st conda on node 1 (rank 4-7): server",
+   "where": "panel 3 lane 5 target"
+  },
+  {
+   "text": "ops 2-5: read pkgs/<dist>/",
+   "where": "panel 3 lane 6 syscalls"
+  },
+  {
+   "text": "node 1 has read them: may be page cache",
+   "where": "panel 3 lane 6 target"
+  },
+  {
+   "text": "link, copy, record rank4/env<i>",
+   "where": "panel 3 lane 7 syscalls"
+  },
+  {
+   "text": "and environments.txt (conda's, inferred)",
+   "where": "panel 3 lane 7 target"
+  },
+  {
+   "text": "rank 0:",
+   "where": "panel 3 strip 0 lead"
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 0 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "env0",
+   "where": "panel 3 strip 0 seg 1",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "env1",
+   "where": "panel 3 strip 0 seg 2",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "env2",
+   "where": "panel 3 strip 0 seg 3",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "env3",
+   "where": "panel 3 strip 0 seg 4",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "env4",
+   "where": "panel 3 strip 0 seg 5",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "t1",
+   "where": "panel 3 strip 0 seg 6"
+  },
+  {
+   "text": "rank 4:",
+   "where": "panel 3 strip 1 lead"
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 1 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "env0",
+   "where": "panel 3 strip 1 seg 1",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "env1",
+   "where": "panel 3 strip 1 seg 2",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "env2",
+   "where": "panel 3 strip 1 seg 3",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "env3",
+   "where": "panel 3 strip 1 seg 4",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "env4",
+   "where": "panel 3 strip 1 seg 5",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "t1: rank 4's own",
+   "where": "panel 3 strip 1 seg 6"
+  },
+  {
+   "text": "Each green box is one timed span: one conda child from the rank's first pipe until it exits and its output closes. Widths only show that spans differ. Each rank ends at its own t1. Between boxes, untimed: SIGKILL of the child's process group and its reap, which count in ops_per_s but in no latency.",
+   "where": "panel 3 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Timed: install",
+   "where": "panel 3 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: one span per child",
+   "where": "panel 3 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "shared mount, seen by every node",
+   "where": "panel 4 mount"
+  },
+  {
+   "text": "<target>/prism-workflow/<run_id>/",
+   "where": "panel 4 root"
+  },
+  {
+   "text": "conda-home/",
+   "where": "panel 4 row home"
+  },
+  {
+   "text": "condarc  empty",
+   "where": "panel 4 row condarc"
+  },
+  {
+   "text": ".conda/",
+   "where": "panel 4 row dotconda"
+  },
+  {
+   "text": "environments.txt",
+   "where": "panel 4 row envtxt"
+  },
+  {
+   "text": "pkgs/  rank 0 fills",
+   "where": "panel 4 row pkgs"
+  },
+  {
+   "text": "<dist>/ unpacked",
+   "where": "panel 4 row pkgdirs"
+  },
+  {
+   "text": "<dist> archives",
+   "where": "panel 4 row archives"
+  },
+  {
+   "text": "urls.txt",
+   "where": "panel 4 row urls"
+  },
+  {
+   "text": "rank1-3/ rank5-7/",
+   "where": "panel 4 row others"
+  },
+  {
+   "text": "rank0/",
+   "where": "panel 4 row rank0"
+  },
+  {
+   "text": "explicit.txt",
+   "where": "panel 4 row r0explicit"
+  },
+  {
+   "text": "env0/",
+   "where": "panel 4 row r0env0"
+  },
+  {
+   "text": "env1/ … env4/",
+   "where": "panel 4 row r0envs",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone0/ … clone4/",
+   "where": "panel 4 row r0clones",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "rank4/",
+   "where": "panel 4 row rank4"
+  },
+  {
+   "text": "explicit.txt",
+   "where": "panel 4 row r4explicit"
+  },
+  {
+   "text": "env0/",
+   "where": "panel 4 row r4env0"
+  },
+  {
+   "text": "env1/ … env4/",
+   "where": "panel 4 row r4envs",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone0/ … clone4/",
+   "where": "panel 4 row r4clones",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 4 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "conda or python (child of rank 0) · child process · node 0",
+   "where": "panel 4 caller 1"
+  },
+  {
+   "text": "here: conda create --clone",
+   "where": "panel 4 caller 1 line 0"
+  },
+  {
+   "text": "conda or python (child of rank 4) · child process · node 1",
+   "where": "panel 4 caller 2"
+  },
+  {
+   "text": "here: conda create --clone",
+   "where": "panel 4 caller 2 line 0"
+  },
+  {
+   "text": "inside one op's span",
+   "where": "panel 4 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "pipe x2, 2 threads, Popen",
+   "where": "panel 4 lane 0 syscalls"
+  },
+  {
+   "text": "named env0 for clone after install",
+   "where": "panel 4 lane 0 target"
+  },
+  {
+   "text": "read env0/conda-meta/",
+   "where": "panel 4 lane 1 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 wrote env0 on node 0",
+   "where": "panel 4 lane 1 target"
+  },
+  {
+   "text": "read pkgs/<dist>/",
+   "where": "panel 4 lane 2 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "may be node 0's page cache (inferred)",
+   "where": "panel 4 lane 2 target"
+  },
+  {
+   "text": "hard-link files into clone<i>/",
+   "where": "panel 4 lane 3 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "prefix files written as copies (inferred)",
+   "where": "panel 4 lane 3 target"
+  },
+  {
+   "text": "write conda-meta/, env list",
+   "where": "panel 4 lane 4 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "shared environments.txt (conda's, inferred)",
+   "where": "panel 4 lane 4 target"
+  },
+  {
+   "text": "read rank4/env0/conda-meta/",
+   "where": "panel 4 lane 5 syscalls"
+  },
+  {
+   "text": "rank 4 wrote it on node 1: may be cache",
+   "where": "panel 4 lane 5 target"
+  },
+  {
+   "text": "hard-link, copy into clone<i>/",
+   "where": "panel 4 lane 6 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "from pkgs/, prefix files as copies (inferred)",
+   "where": "panel 4 lane 6 target",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "write conda-meta/, env list",
+   "where": "panel 4 lane 7 syscalls"
+  },
+  {
+   "text": "and environments.txt (conda's, inferred)",
+   "where": "panel 4 lane 7 target"
+  },
+  {
+   "text": "rank 0:",
+   "where": "panel 4 strip 0 lead"
+  },
+  {
+   "text": "t0",
+   "where": "panel 4 strip 0 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "clone0",
+   "where": "panel 4 strip 0 seg 1",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone1",
+   "where": "panel 4 strip 0 seg 2",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone2",
+   "where": "panel 4 strip 0 seg 3",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone3",
+   "where": "panel 4 strip 0 seg 4",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone4",
+   "where": "panel 4 strip 0 seg 5",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "t1",
+   "where": "panel 4 strip 0 seg 6"
+  },
+  {
+   "text": "rank 4:",
+   "where": "panel 4 strip 1 lead"
+  },
+  {
+   "text": "t0",
+   "where": "panel 4 strip 1 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "clone0",
+   "where": "panel 4 strip 1 seg 1",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone1",
+   "where": "panel 4 strip 1 seg 2",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone2",
+   "where": "panel 4 strip 1 seg 3",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone3",
+   "where": "panel 4 strip 1 seg 4",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone4",
+   "where": "panel 4 strip 1 seg 5",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "t1: rank 4's own",
+   "where": "panel 4 strip 1 seg 6"
+  },
+  {
+   "text": "Every clone of a rank copies the same env0. A conda before 25.7.0 leaves conda, conda-env and the packages that name them out of a clone, which verify allows.",
+   "where": "panel 4 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "Timed: clone",
+   "where": "panel 4 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: one span per child",
+   "where": "panel 4 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "shared mount, seen by every node",
+   "where": "panel 5 mount"
+  },
+  {
+   "text": "<target>/prism-workflow/<run_id>/",
+   "where": "panel 5 root"
+  },
+  {
+   "text": "conda-home/",
+   "where": "panel 5 row home"
+  },
+  {
+   "text": "condarc  empty",
+   "where": "panel 5 row condarc"
+  },
+  {
+   "text": ".conda/",
+   "where": "panel 5 row dotconda"
+  },
+  {
+   "text": "environments.txt",
+   "where": "panel 5 row envtxt"
+  },
+  {
+   "text": "pkgs/  rank 0 fills",
+   "where": "panel 5 row pkgs"
+  },
+  {
+   "text": "<dist>/ unpacked",
+   "where": "panel 5 row pkgdirs"
+  },
+  {
+   "text": "<dist> archives",
+   "where": "panel 5 row archives"
+  },
+  {
+   "text": "urls.txt",
+   "where": "panel 5 row urls"
+  },
+  {
+   "text": "rank1-3/ rank5-7/",
+   "where": "panel 5 row others"
+  },
+  {
+   "text": "rank0/",
+   "where": "panel 5 row rank0"
+  },
+  {
+   "text": "explicit.txt",
+   "where": "panel 5 row r0explicit"
+  },
+  {
+   "text": "env0/",
+   "where": "panel 5 row r0env0"
+  },
+  {
+   "text": "env1/ … env4/",
+   "where": "panel 5 row r0envs",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone0/ … clone4/",
+   "where": "panel 5 row r0clones",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "rank4/",
+   "where": "panel 5 row rank4"
+  },
+  {
+   "text": "explicit.txt",
+   "where": "panel 5 row r4explicit"
+  },
+  {
+   "text": "env0/",
+   "where": "panel 5 row r4env0"
+  },
+  {
+   "text": "env1/ … env4/",
+   "where": "panel 5 row r4envs",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone0/ … clone4/",
+   "where": "panel 5 row r4clones",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 5 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "conda or python (child of rank 0) · child process · node 0",
+   "where": "panel 5 caller 1"
+  },
+  {
+   "text": "here: env0's python",
+   "where": "panel 5 caller 1 line 0"
+  },
+  {
+   "text": "conda or python (child of rank 4) · child process · node 1",
+   "where": "panel 5 caller 2"
+  },
+  {
+   "text": "here: env0's python",
+   "where": "panel 5 caller 2 line 0"
+  },
+  {
+   "text": "inside one op's span",
+   "where": "panel 5 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "pipe x2, 2 threads, Popen",
+   "where": "panel 5 lane 0 syscalls"
+  },
+  {
+   "text": "cwd rank0/, no CONDA or PYTHON vars",
+   "where": "panel 5 lane 0 target"
+  },
+  {
+   "text": "execve env0/bin/python",
+   "where": "panel 5 lane 1 syscalls"
+  },
+  {
+   "text": "interpreter and libraries from env0",
+   "where": "panel 5 lane 1 target",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "stat, open, read .py .pyc .so",
+   "where": "panel 5 lane 2 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "node 0 wrote env0: likely page cache",
+   "where": "panel 5 lane 2 target"
+  },
+  {
+   "text": "exit, output closes",
+   "where": "panel 5 lane 3 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 0's waitid, drain up to 1 s: span ends",
+   "where": "panel 5 lane 3 target",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "execve rank0/env0/bin/python",
+   "where": "panel 5 lane 4 syscalls"
+  },
+  {
+   "text": "cwd rank4/, the same env0",
+   "where": "panel 5 lane 4 target"
+  },
+  {
+   "text": "op 1: stat, open, read .pyc .so",
+   "where": "panel 5 lane 5 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "node 1's first read of env0: from the server",
+   "where": "panel 5 lane 5 target",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "ops 2-5: stat, open, read",
+   "where": "panel 5 lane 6 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "read in op 1 on node 1: may be page cache",
+   "where": "panel 5 lane 6 target"
+  },
+  {
+   "text": "rank 0:",
+   "where": "panel 5 strip 0 lead"
+  },
+  {
+   "text": "t0",
+   "where": "panel 5 strip 0 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "start 1",
+   "where": "panel 5 strip 0 seg 1",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "start 2",
+   "where": "panel 5 strip 0 seg 2",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "start 3",
+   "where": "panel 5 strip 0 seg 3",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "start 4",
+   "where": "panel 5 strip 0 seg 4",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "start 5",
+   "where": "panel 5 strip 0 seg 5",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "t1",
+   "where": "panel 5 strip 0 seg 6"
+  },
+  {
+   "text": "rank 4:",
+   "where": "panel 5 strip 1 lead"
+  },
+  {
+   "text": "t0",
+   "where": "panel 5 strip 1 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "start 1",
+   "where": "panel 5 strip 1 seg 1",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "start 2",
+   "where": "panel 5 strip 1 seg 2",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "start 3",
+   "where": "panel 5 strip 1 seg 3",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "start 4",
+   "where": "panel 5 strip 1 seg 4",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "start 5",
+   "where": "panel 5 strip 1 seg 5",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "t1: rank 4's own",
+   "where": "panel 5 strip 1 seg 6"
+  },
+  {
+   "text": "All 8 ranks start the python of rank 0's env0 at the same moment, as a job start does. Only node 0 wrote and named env0, so the record's residency for import is node 0's. Node 1 measures no file, so min and max are both node 0's.",
+   "where": "panel 5 note",
+   "sources": [
+    {
+     "src": "explain.json:metrics[6].read"
+    }
+   ]
+  },
+  {
+   "text": "Timed: import",
+   "where": "panel 5 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: one span per child",
+   "where": "panel 5 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "shared mount, seen by every node",
+   "where": "panel 6 mount"
+  },
+  {
+   "text": "<target>/prism-workflow/<run_id>/",
+   "where": "panel 6 root"
+  },
+  {
+   "text": "conda-home/",
+   "where": "panel 6 row home"
+  },
+  {
+   "text": "condarc  empty",
+   "where": "panel 6 row condarc"
+  },
+  {
+   "text": ".conda/",
+   "where": "panel 6 row dotconda"
+  },
+  {
+   "text": "environments.txt",
+   "where": "panel 6 row envtxt"
+  },
+  {
+   "text": "pkgs/  rank 0 fills",
+   "where": "panel 6 row pkgs"
+  },
+  {
+   "text": "<dist>/ unpacked",
+   "where": "panel 6 row pkgdirs"
+  },
+  {
+   "text": "<dist> archives",
+   "where": "panel 6 row archives"
+  },
+  {
+   "text": "urls.txt",
+   "where": "panel 6 row urls"
+  },
+  {
+   "text": "rank1-3/ rank5-7/",
+   "where": "panel 6 row others"
+  },
+  {
+   "text": "rank0/",
+   "where": "panel 6 row rank0"
+  },
+  {
+   "text": "explicit.txt",
+   "where": "panel 6 row r0explicit"
+  },
+  {
+   "text": "env0/",
+   "where": "panel 6 row r0env0"
+  },
+  {
+   "text": "env1/ … env4/",
+   "where": "panel 6 row r0envs",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone0/ … clone4/",
+   "where": "panel 6 row r0clones",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "rank4/",
+   "where": "panel 6 row rank4"
+  },
+  {
+   "text": "explicit.txt",
+   "where": "panel 6 row r4explicit"
+  },
+  {
+   "text": "env0/",
+   "where": "panel 6 row r4env0"
+  },
+  {
+   "text": "env1/ … env4/",
+   "where": "panel 6 row r4envs",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone0/ … clone4/",
+   "where": "panel 6 row r4clones",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 6 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "conda or python (child of rank 0) · child process · node 0",
+   "where": "panel 6 caller 1"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 6 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].timed"
+    }
+   ]
+  },
+  {
+   "text": "read each conda-meta/*.json",
+   "where": "panel 6 lane 0 syscalls"
+  },
+  {
+   "text": "each must be a conda package record",
+   "where": "panel 6 lane 0 target"
+  },
+  {
+   "text": "conda list --json -p env<i>",
+   "where": "panel 6 lane 1 syscalls"
+  },
+  {
+   "text": "x5: each env must equal the spec",
+   "where": "panel 6 lane 1 target"
+  },
+  {
+   "text": "conda list --json -p clone<i>",
+   "where": "panel 6 lane 2 syscalls"
+  },
+  {
+   "text": "x5: spec, less what a clone may lack",
+   "where": "panel 6 lane 2 target"
+  },
+  {
+   "text": "Verify compares (name, version, build) sets only, read from each env's conda-meta records, not the env files. A difference fails the run (verify_mismatch, exit 4). Rank 4 checks its own envs and clones the same way.",
+   "where": "panel 6 note"
+  },
+  {
+   "text": "Verify",
+   "where": "panel 6 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: checks, not in rate",
+   "where": "panel 6 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].timed"
+    }
+   ]
+  },
+  {
+   "text": "shared mount, seen by every node",
+   "where": "panel 7 mount"
+  },
+  {
+   "text": "<target>/prism-workflow/<run_id>/",
+   "where": "panel 7 root"
+  },
+  {
+   "text": "conda-home/",
+   "where": "panel 7 row home"
+  },
+  {
+   "text": "condarc  empty",
+   "where": "panel 7 row condarc"
+  },
+  {
+   "text": ".conda/",
+   "where": "panel 7 row dotconda"
+  },
+  {
+   "text": "environments.txt",
+   "where": "panel 7 row envtxt"
+  },
+  {
+   "text": "pkgs/  rank 0 fills",
+   "where": "panel 7 row pkgs"
+  },
+  {
+   "text": "<dist>/ unpacked",
+   "where": "panel 7 row pkgdirs"
+  },
+  {
+   "text": "<dist> archives",
+   "where": "panel 7 row archives"
+  },
+  {
+   "text": "urls.txt",
+   "where": "panel 7 row urls"
+  },
+  {
+   "text": "rank1-3/ rank5-7/",
+   "where": "panel 7 row others"
+  },
+  {
+   "text": "rank0/",
+   "where": "panel 7 row rank0"
+  },
+  {
+   "text": "explicit.txt",
+   "where": "panel 7 row r0explicit"
+  },
+  {
+   "text": "env0/",
+   "where": "panel 7 row r0env0"
+  },
+  {
+   "text": "env1/ … env4/",
+   "where": "panel 7 row r0envs",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone0/ … clone4/",
+   "where": "panel 7 row r0clones",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "rank4/",
+   "where": "panel 7 row rank4"
+  },
+  {
+   "text": "explicit.txt",
+   "where": "panel 7 row r4explicit"
+  },
+  {
+   "text": "env0/",
+   "where": "panel 7 row r4env0"
+  },
+  {
+   "text": "env1/ … env4/",
+   "where": "panel 7 row r4envs",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "clone0/ … clone4/",
+   "where": "panel 7 row r4clones",
+   "sources": [
+    {
+     "src": "computed:events=5 (default) gives ops 0 to 4 per rank and phase, so env0 to env4 and clone0 to clone4"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 7 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 7 caller 1",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "panel 7 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].timed"
+    }
+   ]
+  },
+  {
+   "text": "rmtree rank0/",
+   "where": "panel 7 lane 0 syscalls"
+  },
+  {
+   "text": "its envs and clones",
+   "where": "panel 7 lane 0 target"
+  },
+  {
+   "text": "rmtree pkgs/, conda-home/",
+   "where": "panel 7 lane 1 syscalls"
+  },
+  {
+   "text": "rank 0 only: the shared directories",
+   "where": "panel 7 lane 1 target"
+  },
+  {
+   "text": "rmtree rank4/",
+   "where": "panel 7 lane 2 syscalls"
+  },
+  {
+   "text": "its own envs and clones",
+   "where": "panel 7 lane 2 target"
+  },
+  {
+   "text": "rmdir the run directory",
+   "where": "panel 7 lane 3 syscalls"
+  },
+  {
+   "text": "each rank tries, the last one out finds it empty",
+   "where": "panel 7 lane 3 target"
+  },
+  {
+   "text": "keep=false is the default. With keep=true every file stays. After teardown none of this tree remains, and no rank waits for another.",
+   "where": "panel 7 note"
+  },
+  {
+   "text": "Teardown",
+   "where": "panel 7 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 7 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].timed"
+    }
+   ]
+  },
+  {
+   "text": "latency p50 / p90 / p99",
+   "where": "meaning 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].name"
+    },
+    {
+     "src": "explain.json:metrics[1].name"
+    }
+   ]
+  },
+  {
+   "text": "nearest-rank percentiles of the green boxes of all ranks in the phase: one child from the rank's first pipe until it exits and its output closes, conda's or python's own start included. p50 needs 2 spans, p90 10, p99 100. This example's 40 per phase give no p99. Dashboard headline: install max_ns at pkgs_dir=target.",
+   "where": "meaning 0 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "explain.json:metrics[0].read"
+    },
+    {
+     "src": "computed:8 ranks x events=5 = 40 ops per phase"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s",
+   "where": "meaning 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].name"
+    }
+   ]
+  },
+  {
+   "text": "children of all ranks / the longest rank window (t0 to t1). The kill and reap between children are in the window, so ops_per_s is a little below ranks / mean latency.",
+   "where": "meaning 1 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].formula"
+    },
+    {
+     "src": "explain.json:metrics[2].read"
+    }
+   ]
+  },
+  {
+   "text": "bytes, throughput",
+   "where": "meaning 2 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].name"
+    }
+   ]
+  },
+  {
+   "text": "always 0: every op records 0 bytes.",
+   "where": "meaning 2 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].formula"
+    }
+   ]
+  },
+  {
+   "text": "cache residency",
+   "where": "meaning 3 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[6].name"
+    }
+   ]
+  },
+  {
+   "text": "residency_before_pct is node 0's. In install and import, node 1 measures no file, so min and max are both node 0's. In clone each node measures its own ranks' env0.",
+   "where": "meaning 3 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[6].read"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "panel 8 title"
+  },
+  {
+   "text": "Drawn at defaults: events=5, pkgs_dir=target, modules=json,sqlite3,ssl,decimal, keep=false. spec, the explicit package list, has no default. <dist> is <name>-<version>-<build> of each package it lists. Not drawn: pkgs_dir=local, where each node's first rank fills a cache in its temp directory and conda copies files instead of linking them.",
+   "where": "footer"
+  }
+ ]
+}

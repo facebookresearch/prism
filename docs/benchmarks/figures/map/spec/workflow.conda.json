@@ -1,0 +1,886 @@
+{
+ "name": "workflow.conda",
+ "alt": "System map of workflow.conda with an example of 8 ranks on 2 nodes. Left: rank 0 on node 0 (followed, with a stopwatch) and the one child process it starts per op, conda or python, and on node 1 the child of rank 4. Middle: the shared mount that every node sees (NFS or Lustre). Right: the run directory <target>/prism-workflow/<run_id>/ with conda-home/ (one conda home for all ranks), pkgs/ (the run's package cache, which rank 0 fills in setup) and one rank<r>/ per rank. Italic rows are made after the run starts: rank<r>/ in setup, env0 to env4 in install and clone0 to clone4 in clone, and teardown removes the whole tree. Setup copies every spec package into pkgs/ (untimed). Every rank writes the spec into its own rank<r>/ as explicit.txt. Each phase uses cache as-is (untimed). install runs conda create --file five times per rank, clone runs conda create --clone of the rank's env0 five times, and import starts the python of rank 0's env0 five times on every rank. On node 1 the first conda child of ranks 4 to 7 reads pkgs/ from the server, and the first import reads env0 from the server. Later ops may be served by node 1's page cache. Each op span is one child from its first pipe until it exits and its output closes. verify lists every env with conda list (untimed).",
+ "title": {
+  "text": "workflow.conda: create, clone and import from conda envs",
+  "cite": [
+   "facts:title",
+   "facts:one_liner"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figures follow rank 0 on node 0 and rank 4 on node 1, each with the one child process it starts per op: conda in install, clone and verify, the python of rank 0's env0 in import. The map draws rank 4's child only. The storyboard and the call sequence also draw rank 4. Every other rank runs the same children at the same time, with its envs and clones in its own rank<r>/. Only rank 0 seeds pkgs/, makes conda-home/, names the files that install and import read, and removes pkgs/ and conda-home/.",
+  "notes": [
+   {
+    "text": "Each op, the rank starts one child process and waits until it exits and its output closes: conda create in install and clone, the python of rank 0's env0 in import. Verify runs one conda list child per env and clone, untimed. So each figure draws one child per rank, labeled conda or python, and the step says which. Two threads of the rank read the child's output pipes and touch no file on the mount."
+   },
+   {
+    "text": "No GPU: workflow.conda requires only conda and has no device code, so every rank and every child is a CPU process.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "pkgs_dir=target (default): rank 0 alone fills the run's package cache on the mount, in setup."
+   },
+   {
+    "text": "With source_pkgs null (the default), rank 0 first runs one conda info --json child in setup, with the caller's own HOME and conda settings, to find the cache it copies from."
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true,
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "id": "ch0",
+    "kind": "child",
+    "parent": "r0",
+    "name": "conda or python",
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "id": "ch4",
+    "kind": "child",
+    "parent": "r4",
+    "name": "conda or python",
+    "follow": true
+   }
+  ]
+ },
+ "nodes": [
+  {
+   "node": 0,
+   "note": {
+    "text": "ranks 1-3 too"
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "stopwatch": true,
+     "note": {
+      "text": "op calls: by its child"
+     }
+    },
+    {
+     "caller": "ch0"
+    }
+   ]
+  },
+  {
+   "node": 1,
+   "note": {
+    "text": "ranks 4-7 alike"
+   },
+   "callers": [
+    {
+     "caller": "ch4"
+    }
+   ]
+  }
+ ],
+ "windowText": {
+  "text": "phase window open"
+ },
+ "mount": {
+  "lines": [
+   "shared mount",
+   "seen by every node",
+   "(NFS or Lustre)"
+  ]
+ },
+ "storage": {
+  "title": "shared FS (NFS/Lustre)",
+  "root": [
+   "<target>/prism-workflow/<run_id>/"
+  ],
+  "rows": [
+   {
+    "id": "home",
+    "depth": 0,
+    "text": "conda-home/",
+    "note": "all ranks' HOME",
+    "kind": "dir"
+   },
+   {
+    "id": "condarc",
+    "depth": 1,
+    "text": "condarc",
+    "note": "empty"
+   },
+   {
+    "id": "envtxt",
+    "depth": 1,
+    "text": ".conda/environments.txt",
+    "kind": "temp"
+   },
+   {
+    "id": "pkgs",
+    "depth": 0,
+    "text": "pkgs/",
+    "note": "rank 0 fills it",
+    "kind": "dir"
+   },
+   {
+    "id": "pkgdirs",
+    "depth": 1,
+    "text": "<dist>/",
+    "note": "unpacked, read"
+   },
+   {
+    "id": "archives",
+    "depth": 1,
+    "text": "<archive>",
+    "note": ".conda or .tar.bz2, unread"
+   },
+   {
+    "id": "urls",
+    "depth": 1,
+    "text": "urls.txt"
+   },
+   {
+    "id": "rank0",
+    "depth": 0,
+    "text": "rank0/",
+    "note": "made in setup",
+    "kind": "temp"
+   },
+   {
+    "id": "r0explicit",
+    "depth": 1,
+    "text": "explicit.txt",
+    "note": "copy of the spec",
+    "kind": "temp"
+   },
+   {
+    "id": "r0env0",
+    "depth": 1,
+    "text": "env0/",
+    "note": "made in install, all import",
+    "kind": "temp"
+   },
+   {
+    "id": "r0envs",
+    "depth": 1,
+    "text": "env1/ … env4/",
+    "kind": "temp",
+    "note": "made in install"
+   },
+   {
+    "id": "r0clones",
+    "depth": 1,
+    "text": "clone0/ … clone4/",
+    "kind": "temp",
+    "note": "made in clone"
+   },
+   {
+    "id": "rank4",
+    "depth": 0,
+    "text": "rank4/",
+    "note": "made in setup",
+    "kind": "temp"
+   },
+   {
+    "id": "r4explicit",
+    "depth": 1,
+    "text": "explicit.txt",
+    "note": "copy of the spec",
+    "kind": "temp"
+   },
+   {
+    "id": "r4env0",
+    "depth": 1,
+    "text": "env0/",
+    "kind": "temp",
+    "note": "made in install"
+   },
+   {
+    "id": "r4envs",
+    "depth": 1,
+    "text": "env1/ … env4/",
+    "kind": "temp",
+    "note": "made in install"
+   },
+   {
+    "id": "r4clones",
+    "depth": 1,
+    "text": "clone0/ … clone4/",
+    "kind": "temp",
+    "note": "made in clone"
+   },
+   {
+    "id": "others",
+    "depth": 0,
+    "text": "rank1-3/, rank5-7/",
+    "note": "same",
+    "kind": "temp"
+   }
+  ]
+ },
+ "phases": [
+  {
+   "id": "setup",
+   "label": "setup",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[0]"
+   ]
+  },
+  {
+   "id": "prepare",
+   "label": "prepare",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[1]"
+   ]
+  },
+  {
+   "id": "install",
+   "label": "install",
+   "note": "timed",
+   "timed": true,
+   "cite": [
+    "facts:phases[2]"
+   ]
+  },
+  {
+   "id": "clone",
+   "label": "clone",
+   "note": "timed",
+   "timed": true,
+   "cite": [
+    "facts:phases[3]"
+   ]
+  },
+  {
+   "id": "import",
+   "label": "import",
+   "note": "timed",
+   "timed": true,
+   "cite": [
+    "facts:phases[4]"
+   ]
+  },
+  {
+   "id": "verify",
+   "label": "verify",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[5]"
+   ]
+  },
+  {
+   "id": "teardown",
+   "label": "teardown",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[6]"
+   ]
+  },
+  {
+   "id": "record",
+   "label": "record",
+   "note": "the numbers",
+   "cite": [
+    "facts:metrics"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "phase": "setup",
+   "dur": 3.5,
+   "timed": false,
+   "list": "rank 0 fills pkgs/",
+   "caption": "Untimed. Rank 0 makes conda-home/ with an empty condarc, then copies every spec package into pkgs/, unpacked and as its archive, and writes urls.txt, from source_pkgs or else the first full cache that one conda info --json child of rank 0 lists with the caller's own settings. Italic rows are made later: rank<r>/ in the next step, the rest in install and clone.",
+   "timer": "Setup is never timed.",
+   "cite": [
+    "facts:phases[0].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "home",
+      "condarc"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.3
+     ],
+     "label": [
+      "mkdir conda-home/",
+      "create empty condarc"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "pkgdirs",
+      "archives",
+      "urls"
+     ],
+     "dir": "out",
+     "at": [
+      0.25,
+      1
+     ],
+     "label": [
+      "copy each package",
+      "unpacked + archive,",
+      "write urls.txt"
+     ],
+     "reps": 2
+    }
+   ]
+  },
+  {
+   "phase": "setup",
+   "dur": 2,
+   "timed": false,
+   "list": "own rank<r>/",
+   "caption": "Untimed. Every rank makes its own rank<r>/ (rank 4 makes rank4/) and writes the spec into it as explicit.txt. Rank 0 names the unpacked packages and urls.txt as the files install reads. No other rank names a file.",
+   "timer": "Setup is never timed.",
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "rank0",
+      "r0explicit"
+     ],
+     "dir": "out",
+     "label": [
+      "mkdir rank0/",
+      "write explicit.txt"
+     ]
+    }
+   ],
+   "cite": [
+    "facts:phases[0].span"
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 2.5,
+   "timed": false,
+   "list": "cache as-is, then t0",
+   "caption": "Untimed. Every phase keeps the page cache as it is (cache=as-is): nothing is dropped or warmed. Before install node 0 stats and measures (mincore) the files rank 0 named, and node 1 named none: 0.0. Before clone each node measures its own ranks' env0. Then t0.",
+   "timer": "Prepare is never timed.",
+   "cite": [
+    "facts:phases[1].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "pkgdirs",
+      "urls"
+     ],
+     "dir": "out",
+     "label": [
+      "stat named files,",
+      "mincore residency,",
+      "no drop (as-is)"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "install",
+   "dur": 5,
+   "timed": true,
+   "list": "op 1: create env0",
+   "caption": "Op span: rank 0 makes 2 pipes and 2 reader threads, then starts its child conda create --offline --quiet --yes -p rank0/env0 --file rank0/explicit.txt, which hard-links most files from pkgs/, writes prefix files as copies (inferred) and records the env. On node 1 the first conda child of ranks 4 to 7 reads pkgs/ from the server.",
+   "timer": "Span: from first pipe to exit and output close",
+   "cite": [
+    "facts:phases[2].span",
+    "facts:measures.details[4]"
+   ],
+   "packets": [
+    {
+     "from": "ch0",
+     "to": [
+      "pkgdirs"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.35
+     ],
+     "label": [
+      "node 0: read pkgs/,",
+      "may be page cache"
+     ]
+    },
+    {
+     "from": "ch0",
+     "to": [
+      "r0explicit"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.35
+     ],
+     "faint": true
+    },
+    {
+     "from": "ch4",
+     "to": [
+      "pkgdirs"
+     ],
+     "dir": "in",
+     "at": [
+      0.05,
+      0.45
+     ],
+     "label": [
+      "node 1: 1st conda",
+      "of ranks 4-7 reads",
+      "from the server"
+     ]
+    },
+    {
+     "from": "ch4",
+     "to": [
+      "r4explicit"
+     ],
+     "dir": "in",
+     "at": [
+      0.05,
+      0.45
+     ],
+     "faint": true
+    },
+    {
+     "from": "ch0",
+     "to": [
+      "r0env0",
+      "envtxt"
+     ],
+     "dir": "out",
+     "at": [
+      0.3,
+      1
+     ],
+     "label": [
+      "make env0/: links,",
+      "copies, env records"
+     ],
+     "cite": [
+      "facts:measures.details[4]"
+     ],
+     "reps": 3
+    },
+    {
+     "from": "ch4",
+     "to": [
+      "r4env0"
+     ],
+     "dir": "out",
+     "at": [
+      0.4,
+      1
+     ],
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "install",
+   "dur": 3.5,
+   "timed": true,
+   "list": "ops 2-5: env1-4",
+   "caption": "Ops 2 to 5, one span each: env1 to env4 the same way. Between spans, untimed: SIGKILL of the child's process group, its reap, and a wait of up to 2 s for the group to empty. Node 1 has read pkgs/ by now, so rank 4's conda child may read it from node 1's page cache.",
+   "timer": "Span: from first pipe to exit and output close",
+   "packets": [
+    {
+     "from": "ch0",
+     "to": [
+      "r0explicit"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.4
+     ],
+     "faint": true
+    },
+    {
+     "from": "ch0",
+     "to": [
+      "r0envs"
+     ],
+     "dir": "out",
+     "label": [
+      "env1/ … env4/,",
+      "one conda per op"
+     ],
+     "reps": 4
+    },
+    {
+     "from": "ch4",
+     "to": [
+      "pkgdirs"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.4
+     ],
+     "label": [
+      "node 1: pkgs/ may",
+      "be its page cache"
+     ]
+    },
+    {
+     "from": "ch4",
+     "to": [
+      "r4explicit"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.4
+     ],
+     "faint": true
+    },
+    {
+     "from": "ch4",
+     "to": [
+      "r4envs"
+     ],
+     "dir": "out",
+     "at": [
+      0.3,
+      1
+     ],
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "clone",
+   "dur": 4.5,
+   "timed": true,
+   "list": "op 1: clone env0",
+   "caption": "Op span: conda create --offline --quiet --yes --clone rank0/env0 -p rank0/clone0. conda reads env0's records, builds clone0/ from pkgs/ with hard links and prefix copies, and adds clone0 to environments.txt (inferred). Each rank named its own env0 for this phase after install's t1.",
+   "timer": "Span: from first pipe to exit and output close",
+   "cite": [
+    "facts:phases[3].span"
+   ],
+   "packets": [
+    {
+     "from": "ch0",
+     "to": [
+      "r0env0",
+      "pkgdirs"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.4
+     ],
+     "label": [
+      "read env0 records,",
+      "pkgs/: may be cache"
+     ],
+     "cite": [
+      "facts:phases[3].span"
+     ]
+    },
+    {
+     "from": "ch4",
+     "to": [
+      "r4env0"
+     ],
+     "dir": "in",
+     "at": [
+      0.05,
+      0.45
+     ],
+     "label": [
+      "node 1: rank4/env0,",
+      "may be page cache"
+     ]
+    },
+    {
+     "from": "ch0",
+     "to": [
+      "r0clones",
+      "envtxt"
+     ],
+     "dir": "out",
+     "at": [
+      0.35,
+      1
+     ],
+     "label": [
+      "make clone0/, add",
+      "environments.txt"
+     ],
+     "cite": [
+      "facts:phases[3].span"
+     ],
+     "reps": 2
+    },
+    {
+     "from": "ch4",
+     "to": [
+      "r4clones"
+     ],
+     "dir": "out",
+     "at": [
+      0.4,
+      1
+     ],
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "clone",
+   "dur": 2.5,
+   "timed": true,
+   "list": "ops 2-5: clone1-4",
+   "caption": "Ops 2 to 5: clone1 to clone4, each a clone of the same rank0/env0, one span each. Rank 4's conda child clones rank4/env0 into rank4/clone0 to clone4 the same way.",
+   "timer": "Span: from first pipe to exit and output close",
+   "packets": [
+    {
+     "from": "ch0",
+     "to": [
+      "r0clones"
+     ],
+     "dir": "out",
+     "label": [
+      "clone1/ … clone4/",
+      "one conda per op"
+     ],
+     "reps": 4
+    },
+    {
+     "from": "ch4",
+     "to": [
+      "r4clones"
+     ],
+     "dir": "out",
+     "label": [
+      "rank4/clone<i>/,",
+      "one conda per op"
+     ],
+     "reps": 2
+    }
+   ]
+  },
+  {
+   "phase": "import",
+   "dur": 5,
+   "timed": true,
+   "list": "op 1: python start",
+   "caption": "Op span: every rank's child is now rank0/env0/bin/python -c \"import json, sqlite3, ssl, decimal\", started in the rank's own rank<r>/. On node 0 env0 was written in install and may be in the page cache. Node 1 has read none of env0 before, so its first reads come from the server.",
+   "timer": "Span: from first pipe to exit and output close",
+   "cite": [
+    "facts:phases[4].span"
+   ],
+   "packets": [
+    {
+     "from": "ch0",
+     "to": [
+      "r0env0"
+     ],
+     "dir": "in",
+     "label": [
+      "node 0: env0 files,",
+      "may be page cache"
+     ],
+     "cite": [
+      "facts:phases[4].span"
+     ],
+     "reps": 3
+    },
+    {
+     "from": "ch4",
+     "to": [
+      "r0env0"
+     ],
+     "dir": "in",
+     "label": [
+      "node 1: 1st read of",
+      "env0, from server"
+     ],
+     "cite": [
+      "facts:phases[4].span"
+     ],
+     "reps": 3
+    }
+   ]
+  },
+  {
+   "phase": "import",
+   "dur": 2.5,
+   "timed": true,
+   "list": "ops 2-5, then t1",
+   "caption": "Ops 2 to 5 the same, one span each. Ranks 4 to 7 read env0 in op 1, so rank 4's python child may now find it in node 1's page cache, since no step between ops drops it. After its fifth child each rank reads its clock: t1.",
+   "timer": "Span: from first pipe to exit and output close",
+   "cite": [
+    "facts:phases[4].span"
+   ],
+   "packets": [
+    {
+     "from": "ch4",
+     "to": [
+      "r0env0"
+     ],
+     "dir": "in",
+     "label": [
+      "node 1: env0 may be",
+      "its page cache now"
+     ],
+     "cite": [
+      "facts:phases[4].span"
+     ],
+     "reps": 4
+    },
+    {
+     "from": "ch0",
+     "to": [
+      "r0env0"
+     ],
+     "dir": "in",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "verify",
+   "dur": 3,
+   "timed": false,
+   "list": "conda list every env",
+   "caption": "Untimed. Each rank reads the conda-meta/ records of its envs and clones itself, runs one conda list --json -p child on each of its 5 envs and 5 clones, and compares (name, version, build) with the spec. A difference fails the run (verify_mismatch, exit 4).",
+   "timer": "Verify is never timed.",
+   "cite": [
+    "facts:phases[5].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "r0env0",
+      "r0envs",
+      "r0clones"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.3
+     ],
+     "label": [
+      "read conda-meta/"
+     ]
+    },
+    {
+     "from": "ch0",
+     "to": [
+      "r0env0",
+      "r0envs",
+      "r0clones"
+     ],
+     "dir": "in",
+     "at": [
+      0.25,
+      1
+     ],
+     "label": [
+      "conda list --json,",
+      "x10, compare with",
+      "the spec"
+     ],
+     "reps": 2
+    }
+   ]
+  },
+  {
+   "phase": "teardown",
+   "dur": 2,
+   "timed": false,
+   "list": "rmtree run files",
+   "caption": "Untimed. Unless keep=true, each rank removes its rank<r>/, rank 0 removes pkgs/ and conda-home/, and the last rank out removes the empty run directories. After teardown none of the tree at right exists.",
+   "timer": "Teardown is never timed.",
+   "cite": [
+    "facts:phases[6].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "rank0",
+      "pkgs",
+      "home"
+     ],
+     "dir": "out",
+     "label": [
+      "rmtree rank0/,",
+      "pkgs/, conda-home/"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "record",
+   "dur": 3,
+   "timed": false,
+   "list": "what is reported",
+   "caption": "The tree at right no longer exists. Only the record remains. It holds 3 timed phases of 5 ops per rank, 40 ops each in this example. Each sample is one child, from its first pipe until it exits and its output closes. Setup, prepare, the kill and reap, verify and teardown are in no sample.",
+   "timer": "Latency: each child span. ops/s: t0 to t1.",
+   "cite": [
+    "facts:measures.op",
+    "facts:phases[2].outside",
+    "computed:8 ranks x events=5 = 40 ops per phase"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "text": "latency.p50_ns / p90_ns / p99_ns: nearest-rank percentiles of every child span of every rank in the phase, pooled. p50 needs 2 spans, p90 10, p99 100, so this example's 40 spans per phase give p50 and p90, not p99. Dashboard headline: install max_ns at pkgs_dir=target.",
+   "cite": [
+    "facts:metrics[0]",
+    "facts:metrics[1]",
+    "computed:8 ranks x events=5 = 40 ops per phase; 40 >= 10 and 40 < 100"
+   ]
+  },
+  {
+   "text": "ops_per_s: children of all ranks / the longest rank window (t0 to t1). The kill and reap between children fall in the window, so they lower ops_per_s but no latency.",
+   "cite": [
+    "facts:metrics[2]"
+   ]
+  },
+  {
+   "text": "bytes and throughput_bps are always 0: every op records 0 bytes.",
+   "cite": [
+    "facts:metrics[3]"
+   ]
+  },
+  {
+   "text": "cache.residency_before_pct is node 0's, where rank 0 wrote what install and import read. In those phases, node 1 measures no file, so min and max are both node 0's. In clone each node measures its own ranks' env0.",
+   "cite": [
+    "facts:metrics[6]"
+   ]
+  }
+ ]
+}

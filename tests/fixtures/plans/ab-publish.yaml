@@ -1,0 +1,59 @@
+schema: prism.plan/v1
+name: ab-publish
+intent: >-
+  Compare swarm publish on btrfs against sshfs: publish ops/s varying only the
+  filesystem type and user_id, and publish p50 latency accepting any mount change.
+  Compare publish on btrfs2 against the same sshfs baseline, also naming the
+  client key tool.platform, which a vary list cannot exempt.
+targets:
+  btrfs: /mnt/btrfs
+  sshfs: /mnt/sshfs
+  btrfs2: /mnt/btrfs2
+defaults:
+  repeat: 3
+jobs:
+  - name: publish
+    scenario: swarm.publish
+    target: btrfs
+    params:
+      num_files: 100
+    matrix:
+      ranks: [4]
+  - name: publish2
+    scenario: swarm.publish
+    target: btrfs2
+    params:
+      num_files: 100
+    matrix:
+      ranks: [4]
+criteria:
+  - job: publish
+    phase: publish
+    metric: ops_per_s
+    op: ">="
+    value: 1.0
+    unit: ratio
+    aggregate: median
+    timing: any
+    baseline_target: sshfs
+    vary: [fs_type, user_id]
+  - job: publish
+    phase: publish
+    metric: latency.p50_ns
+    op: "<="
+    value: 1.0
+    unit: ratio
+    aggregate: median
+    timing: any
+    baseline_target: sshfs
+    vary: ["*"]
+  - job: publish2
+    phase: publish
+    metric: ops_per_s
+    op: ">="
+    value: 1.0
+    unit: ratio
+    aggregate: median
+    timing: any
+    baseline_target: sshfs
+    vary: [fs_type, user_id, tool.platform]

@@ -1,0 +1,1047 @@
+{
+ "name": "metadata.mkdir_tree",
+ "style": "seq",
+ "inputs_sha256": "422fa6ea8475811c92c4fe9488fb8a59ba5ec301e20e713fb9e35c61acc05ce6",
+ "loop_s": 50.4,
+ "checkpoints": [
+  12.4,
+  17.4,
+  22.5,
+  35.2,
+  38.4,
+  45.4,
+  48.2
+ ],
+ "timeline": [
+  {
+   "t0": 0.6,
+   "t1": 1.9,
+   "phase": "start",
+   "step": "intro"
+  },
+  {
+   "t0": 1.9,
+   "t1": 3.8,
+   "phase": "start",
+   "step": "1/6"
+  },
+  {
+   "t0": 3.8,
+   "t1": 5.7,
+   "phase": "start",
+   "step": "2/6"
+  },
+  {
+   "t0": 5.7,
+   "t1": 7.6,
+   "phase": "start",
+   "step": "3/6"
+  },
+  {
+   "t0": 7.6,
+   "t1": 9.5,
+   "phase": "start",
+   "step": "4/6"
+  },
+  {
+   "t0": 9.5,
+   "t1": 11.4,
+   "phase": "start",
+   "step": "5/6"
+  },
+  {
+   "t0": 11.4,
+   "t1": 13.3,
+   "phase": "start",
+   "step": "6/6"
+  },
+  {
+   "t0": 13.3,
+   "t1": 14.6,
+   "phase": "setup",
+   "step": "intro"
+  },
+  {
+   "t0": 14.6,
+   "t1": 16.5,
+   "phase": "setup",
+   "step": "1/2"
+  },
+  {
+   "t0": 16.5,
+   "t1": 18.4,
+   "phase": "setup",
+   "step": "2/2"
+  },
+  {
+   "t0": 18.4,
+   "t1": 19.7,
+   "phase": "prepare",
+   "step": "intro"
+  },
+  {
+   "t0": 19.7,
+   "t1": 21.6,
+   "phase": "prepare",
+   "step": "1/2"
+  },
+  {
+   "t0": 21.6,
+   "t1": 23.5,
+   "phase": "prepare",
+   "step": "2/2"
+  },
+  {
+   "t0": 23.5,
+   "t1": 24.8,
+   "phase": "mkdir_tree",
+   "step": "intro"
+  },
+  {
+   "t0": 24.8,
+   "t1": 26.7,
+   "phase": "mkdir_tree",
+   "step": "1/6"
+  },
+  {
+   "t0": 26.7,
+   "t1": 28.6,
+   "phase": "mkdir_tree",
+   "step": "2/6"
+  },
+  {
+   "t0": 28.6,
+   "t1": 30.5,
+   "phase": "mkdir_tree",
+   "step": "3/6"
+  },
+  {
+   "t0": 30.5,
+   "t1": 32.4,
+   "phase": "mkdir_tree",
+   "step": "4/6"
+  },
+  {
+   "t0": 32.4,
+   "t1": 34.3,
+   "phase": "mkdir_tree",
+   "step": "5/6"
+  },
+  {
+   "t0": 34.3,
+   "t1": 36.2,
+   "phase": "mkdir_tree",
+   "step": "6/6"
+  },
+  {
+   "t0": 36.2,
+   "t1": 37.5,
+   "phase": "verify",
+   "step": "intro"
+  },
+  {
+   "t0": 37.5,
+   "t1": 39.4,
+   "phase": "verify",
+   "step": "1/1"
+  },
+  {
+   "t0": 39.4,
+   "t1": 40.7,
+   "phase": "teardown",
+   "step": "intro"
+  },
+  {
+   "t0": 40.7,
+   "t1": 42.6,
+   "phase": "teardown",
+   "step": "1/3"
+  },
+  {
+   "t0": 42.6,
+   "t1": 44.5,
+   "phase": "teardown",
+   "step": "2/3"
+  },
+  {
+   "t0": 44.5,
+   "t1": 46.4,
+   "phase": "teardown",
+   "step": "3/3"
+  }
+ ],
+ "labels": [
+  {
+   "text": "metadata.mkdir_tree: every call on the mount under test, in order",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 build the same tree in their own top directory at the same time.",
+   "where": "who strip"
+  },
+  {
+   "text": "Each rank calls os.mkdir from Python in its own process, one call at a time. metadata.mkdir_tree has no GPU or torch code and requires nothing.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "<w> is <target>/prism-<run_id>. tree_depth=3, fanout=4, layout=per_rank: the defaults.",
+   "where": "subtitle"
+  },
+  {
+   "text": "all 8 ranks leave one barrier; rank 0 measures each other clock domain's offset.",
+   "where": "caption start step 1"
+  },
+  {
+   "text": "rank 0, the lead, creates a probe file with O_DIRECT and checks that the target is not tmpfs.",
+   "where": "caption start step 2"
+  },
+  {
+   "text": "rank 0 writes one 4096-byte block with O_DIRECT and closes the file.",
+   "where": "caption start step 3"
+  },
+  {
+   "text": "it reads the block back with O_DIRECT.",
+   "where": "caption start step 4"
+  },
+  {
+   "text": "rank 0 unlinks the probe file and reads the target's block size with statvfs.",
+   "where": "caption start step 5"
+  },
+  {
+   "text": "rank 0 makes the workdir; rank 4, first on node 1, tries too and gets EEXIST on this shared mount.",
+   "where": "caption start step 6"
+  },
+  {
+   "text": "each rank makes its own top directory; rank 4 does the same at the same time.",
+   "where": "caption setup step 1"
+  },
+  {
+   "text": "the paths are built here, so no path string is built inside the timed phase.",
+   "where": "caption setup step 2",
+   "sources": [
+    {
+     "src": "computed:sum(4**d for d in range(1, 4)) = 4 + 16 + 64 = 84"
+    },
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "each node's lowest rank lists its 4 empty top directories.",
+   "where": "caption prepare step 1",
+   "sources": [
+    {
+     "src": "computed:4 ranks per node = 4 rank directories listed per node"
+    }
+   ]
+  },
+  {
+   "text": "then a barrier, and each rank reads its clock (t0).",
+   "where": "caption prepare step 2"
+  },
+  {
+   "text": "op 1: rank 0 makes d0 in its top directory; the span holds this one mkdir.",
+   "where": "caption mkdir_tree step 1",
+   "sources": [
+    {
+     "src": "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    }
+   ]
+  },
+  {
+   "text": "ops 2 to 4 finish level 1.",
+   "where": "caption mkdir_tree step 2",
+   "sources": [
+    {
+     "src": "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    }
+   ]
+  },
+  {
+   "text": "level 2: 16 mkdirs, each into a level-1 directory this rank made; rank 4 runs on its own clock.",
+   "where": "caption mkdir_tree step 3",
+   "sources": [
+    {
+     "src": "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    }
+   ]
+  },
+  {
+   "text": "level 3: 64 more mkdirs, one span each.",
+   "where": "caption mkdir_tree step 4",
+   "sources": [
+    {
+     "src": "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    },
+    {
+     "src": "explain.json:measures.summary"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 reads t1 after its last op; rank 4 reads its own t1.",
+   "where": "caption mkdir_tree step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "after its t1 each rank waits at a barrier until the slowest rank is done.",
+   "where": "caption mkdir_tree step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 lists its top directory, then each directory below it, parents before children (85 scandirs), and compares the names with the 84 it made.",
+   "where": "caption verify step 1",
+   "sources": [
+    {
+     "src": "computed:1 top directory + 4 + 16 = 21 directories with children, plus 64 leaves = 85 scandirs per rank"
+    }
+   ]
+  },
+  {
+   "text": "each rank removes its 84 directories in reverse order, then its top directory.",
+   "where": "caption teardown step 1"
+  },
+  {
+   "text": "after a meeting of all ranks, rank 0, which created the workdir, lists it, now empty.",
+   "where": "caption teardown step 2"
+  },
+  {
+   "text": "then rank 0 removes the workdir.",
+   "where": "caption teardown step 3"
+  },
+  {
+   "text": "All stages shown. One timed op = one mkdir. Setup, prepare, verify, and teardown are untimed.",
+   "where": "caption final",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "now",
+   "where": "legend"
+  },
+  {
+   "text": "metadata call: mkdir, rmdir, unlink",
+   "where": "legend"
+  },
+  {
+   "text": "write: bytes to the file",
+   "where": "legend"
+  },
+  {
+   "text": "read or scandir: bytes or names come back",
+   "where": "legend"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "lane r0 caller",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "ranks 1-3 too",
+   "where": "node 0 note"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "lane r4 caller",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "ranks 5-7 too",
+   "where": "node 1 note"
+  },
+  {
+   "text": "node 0",
+   "where": "node box"
+  },
+  {
+   "text": "node 1",
+   "where": "node box"
+  },
+  {
+   "text": "mount under test: the workdir",
+   "where": "server box"
+  },
+  {
+   "text": "shared by every node in this example",
+   "where": "server box"
+  },
+  {
+   "text": "START · untimed · before setup: clocks, the target, the workdir",
+   "where": "phase band start"
+  },
+  {
+   "text": "before setup, the runner calibrates the clocks, rank 0 describes the target, and the workdir is made.",
+   "where": "caption start intro"
+  },
+  {
+   "text": "One barrier, then rank 0 runs 32 ping-pong exchanges with the lowest rank of each other clock domain, over the network and not the mount: each domain's clock offset. No file on the mount is touched.",
+   "where": "row start 1"
+  },
+  {
+   "text": "rank 0 only; the name holds host, pid, 8 hex digits",
+   "where": "row note start 2"
+  },
+  {
+   "text": "open(probe, O_WRONLY|O_CREAT|O_TRUNC|O_DIRECT); statfs(<target>)",
+   "where": "row start 2"
+  },
+  {
+   "text": "one aligned block, O_DIRECT",
+   "where": "row note start 3"
+  },
+  {
+   "text": "write(probe, 4096 B); close",
+   "where": "row start 3"
+  },
+  {
+   "text": "O_DIRECT: the bytes bypass the page cache",
+   "where": "row note start 4"
+  },
+  {
+   "text": "open(probe, O_RDONLY|O_DIRECT); read 4096 B; close",
+   "where": "row start 4"
+  },
+  {
+   "text": "statvfs: the block size for the record",
+   "where": "row note start 5"
+  },
+  {
+   "text": "unlink(probe); statvfs(<target>)",
+   "where": "row start 5"
+  },
+  {
+   "text": "rank 0 makes the workdir and owns it",
+   "where": "row note start 6"
+  },
+  {
+   "text": "mkdir(<w>)",
+   "where": "row start 6"
+  },
+  {
+   "text": "rank 4: mkdir(<w>): EEXIST, ignored",
+   "where": "row start 6 (concurrent)"
+  },
+  {
+   "text": "SETUP · untimed · each rank makes its top directory",
+   "where": "phase band setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "before the phase window opens, each rank makes its own top directory and lists its tree paths.",
+   "where": "caption setup intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "layout=per_rank (default): one top dir per rank",
+   "where": "row note setup 1"
+  },
+  {
+   "text": "mkdir(<w>/rank-00000)",
+   "where": "row setup 1"
+  },
+  {
+   "text": "rank 4: mkdir(<w>/rank-00004)",
+   "where": "row setup 1 (concurrent)"
+  },
+  {
+   "text": "Lists its 84 tree paths in memory, breadth first: 4 + 16 + 64 (tree_depth=3, fanout=4). No call: the timed loop only indexes the list.",
+   "where": "row setup 2",
+   "sources": [
+    {
+     "src": "computed:sum(4**d for d in range(1, 4)) = 4 + 16 + 64 = 84"
+    },
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "PREPARE · untimed · cache policy as-is: nothing dropped",
+   "where": "phase band prepare",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "the runner prepares the phase; a metadata phase has no page cache to drop.",
+   "where": "caption prepare intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "the lowest rank of each node; no files to stat",
+   "where": "row note prepare 1",
+   "sources": [
+    {
+     "src": "computed:4 ranks per node = 4 rank directories listed per node"
+    }
+   ]
+  },
+  {
+   "text": "scandir node 0's 4 top dirs",
+   "where": "row prepare 1",
+   "sources": [
+    {
+     "src": "computed:4 ranks per node = 4 rank directories listed per node"
+    }
+   ]
+  },
+  {
+   "text": "rank 4: node 1's 4 top dirs",
+   "where": "row prepare 1 (concurrent)",
+   "sources": [
+    {
+     "src": "computed:4 ranks per node = 4 rank directories listed per node"
+    }
+   ]
+  },
+  {
+   "text": "Barrier, snapshots and agreement across all 8 ranks, in no stage, then each rank reads its own clock: t0. Until its t1, no rank waits for another.",
+   "where": "row prepare 2"
+  },
+  {
+   "text": "MKDIR_TREE · timed · 1 op = 1 mkdir, 84 per rank, breadth first",
+   "where": "phase band mkdir_tree",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "each rank makes its tree level by level; each mkdir is one timed op.",
+   "where": "caption mkdir_tree intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "op 1: the stopwatch runs for this call only",
+   "where": "row note mkdir_tree 1",
+   "sources": [
+    {
+     "src": "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    }
+   ]
+  },
+  {
+   "text": "mkdir(<w>/rank-00000/d0)",
+   "where": "row mkdir_tree 1",
+   "sources": [
+    {
+     "src": "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    }
+   ]
+  },
+  {
+   "text": "ops 2-4, one span each",
+   "where": "row note mkdir_tree 2",
+   "sources": [
+    {
+     "src": "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    }
+   ]
+  },
+  {
+   "text": "mkdir(<w>/rank-00000/d1), d2, d3",
+   "where": "row mkdir_tree 2",
+   "sources": [
+    {
+     "src": "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    }
+   ]
+  },
+  {
+   "text": "ops 5-20: each parent was made 4 to 16 ops earlier",
+   "where": "row note mkdir_tree 3",
+   "sources": [
+    {
+     "src": "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    }
+   ]
+  },
+  {
+   "text": "mkdir(<w>/rank-00000/d0/d0) … d3/d3",
+   "where": "row mkdir_tree 3",
+   "sources": [
+    {
+     "src": "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    }
+   ]
+  },
+  {
+   "text": "rank 4: its own 84, at its own pace",
+   "where": "row mkdir_tree 3 (concurrent)",
+   "sources": [
+    {
+     "src": "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    }
+   ]
+  },
+  {
+   "text": "ops 21-84; each dir holds at most 4 entries",
+   "where": "row note mkdir_tree 4",
+   "sources": [
+    {
+     "src": "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    },
+    {
+     "src": "explain.json:measures.summary"
+    }
+   ]
+  },
+  {
+   "text": "mkdir(<w>/rank-00000/d0/d0/d0) … d3/d3/d3",
+   "where": "row mkdir_tree 4",
+   "sources": [
+    {
+     "src": "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    },
+    {
+     "src": "explain.json:measures.summary"
+    }
+   ]
+  },
+  {
+   "text": "After op 84: t1. fsync_dir=false and duration_s unset (defaults): no directory sync, no stonewall. Loop work between spans is in the window but in no latency.",
+   "where": "row mkdir_tree 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Outside the window, every rank then waits at a barrier for the slowest rank. Then an agreement, and rank 0 calibrates the clocks again.",
+   "where": "row mkdir_tree 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "VERIFY · untimed · walk the tree and compare",
+   "where": "phase band verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "after the barrier, each rank checks that its tree holds exactly what its ops made.",
+   "where": "caption verify intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "missing, extra, or non-directory: verify_mismatch, exit 4",
+   "where": "row note verify 1",
+   "sources": [
+    {
+     "src": "computed:1 top directory + 4 + 16 = 21 directories with children, plus 64 leaves = 85 scandirs per rank"
+    }
+   ]
+  },
+  {
+   "text": "scandir(<w>/rank-00000) and each dir below (x85)",
+   "where": "row verify 1",
+   "sources": [
+    {
+     "src": "computed:1 top directory + 4 + 16 = 21 directories with children, plus 64 leaves = 85 scandirs per rank"
+    }
+   ]
+  },
+  {
+   "text": "rank 4: the same 85 for rank-00004/",
+   "where": "row verify 1 (concurrent)",
+   "sources": [
+    {
+     "src": "computed:1 top directory + 4 + 16 = 21 directories with children, plus 64 leaves = 85 scandirs per rank"
+    }
+   ]
+  },
+  {
+   "text": "TEARDOWN · untimed · remove the tree, deepest first",
+   "where": "phase band teardown",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "each rank removes what its ops made, without listing.",
+   "where": "caption teardown intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "reverse order, children before parents; ENOENT ignored",
+   "where": "row note teardown 1"
+  },
+  {
+   "text": "rmdir(…/d3/d3/d3) … rmdir(…/d0), rmdir(<w>/rank-00000)",
+   "where": "row teardown 1"
+  },
+  {
+   "text": "rank 4: the same for rank-00004/",
+   "where": "row teardown 1 (concurrent)"
+  },
+  {
+   "text": "after all ranks meet; rank 0 made <w>",
+   "where": "row note teardown 2"
+  },
+  {
+   "text": "scandir(<w>)",
+   "where": "row teardown 2"
+  },
+  {
+   "text": "the workdir is gone",
+   "where": "row note teardown 3"
+  },
+  {
+   "text": "rmdir(<w>)",
+   "where": "row teardown 3"
+  },
+  {
+   "text": "<target>/",
+   "where": "server tree"
+  },
+  {
+   "text": "├ .prism-direct-probe-*",
+   "where": "server tree"
+  },
+  {
+   "text": "probe file",
+   "where": "server tree"
+  },
+  {
+   "text": "└ prism-<run_id>/ = <w>",
+   "where": "server tree"
+  },
+  {
+   "text": "  ├ rank-00000/",
+   "where": "server tree"
+  },
+  {
+   "text": "rank 0's top dir",
+   "where": "server tree"
+  },
+  {
+   "text": "  │ ├ d0/ … d3/",
+   "where": "server tree",
+   "sources": [
+    {
+     "src": "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    }
+   ]
+  },
+  {
+   "text": "level 1, ops 1-4",
+   "where": "server tree",
+   "sources": [
+    {
+     "src": "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    }
+   ]
+  },
+  {
+   "text": "  │ ├ d0/d0/ … d3/d3/",
+   "where": "server tree",
+   "sources": [
+    {
+     "src": "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    }
+   ]
+  },
+  {
+   "text": "level 2, ops 5-20",
+   "where": "server tree",
+   "sources": [
+    {
+     "src": "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    }
+   ]
+  },
+  {
+   "text": "  │ └ d0/d0/d0/ … (64)",
+   "where": "server tree",
+   "sources": [
+    {
+     "src": "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    }
+   ]
+  },
+  {
+   "text": "level 3, ops 21-84",
+   "where": "server tree",
+   "sources": [
+    {
+     "src": "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    }
+   ]
+  },
+  {
+   "text": "  ├ rank-00001/ … 00003/",
+   "where": "server tree"
+  },
+  {
+   "text": "  ├ rank-00004/",
+   "where": "server tree"
+  },
+  {
+   "text": "rank 4's tree",
+   "where": "server tree"
+  },
+  {
+   "text": "  └ rank-00005/ … 00007/",
+   "where": "server tree"
+  },
+  {
+   "text": "untimed",
+   "where": "bracket start"
+  },
+  {
+   "text": "untimed",
+   "where": "bracket setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket prepare",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED",
+   "where": "stopwatch mkdir_tree",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "1 op = 1 mkdir",
+   "where": "stopwatch mkdir_tree",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket teardown",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[0].unit"
+    },
+    {
+     "src": "computed:2 nodes x 4 ranks per node = 8 ranks; 8 x 84 = 672 mkdirs"
+    }
+   ]
+  },
+  {
+   "text": "mkdirs of all ranks / the longest rank window (t0 to t1), shown as dirs/s. In this example: 8 ranks x 84 = 672 mkdirs.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[0].unit"
+    },
+    {
+     "src": "computed:2 nodes x 4 ranks per node = 8 ranks; 8 x 84 = 672 mkdirs"
+    }
+   ]
+  },
+  {
+   "text": "latency p50_ns, p99_ns",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].read"
+    }
+   ]
+  },
+  {
+   "text": "one sample = one mkdir span, pooled over ranks; p99 needs 100 samples, so it is null at 1 rank.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].read"
+    }
+   ]
+  },
+  {
+   "text": "straggler_ratio",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].formula"
+    }
+   ]
+  },
+  {
+   "text": "the slowest rank's window over the lower median of the windows.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].formula"
+    }
+   ]
+  },
+  {
+   "text": "bytes, throughput_bps",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "always 0: a mkdir moves no file data.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "Not shown: layout=shared, where every rank's level 1 goes into one shared/ directory, and fsync_dir=true, which syncs 21 directories per rank after op 84. layout=per_rank also runs on node-local directories.",
+   "where": "footer",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    },
+    {
+     "src": "explain.json:at_32_nodes.rows[6].value"
+    }
+   ]
+  }
+ ]
+}

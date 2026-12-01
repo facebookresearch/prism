@@ -1,0 +1,14 @@
+{
+  "anchor": null,
+  "cache_drop": null,
+  "job_id": "475554858914",
+  "neighbor": null,
+  "params": {
+    "ops": 10,
+    "sleep_ns": 1000000
+  },
+  "ranks": 16,
+  "repeat_index": 0,
+  "scenario": "selftest.sleep",
+  "target": "/tmp/prism-smoke"
+}

@@ -1,0 +1,52 @@
+# site: launch.ranks_per_node=8
+# scenarios: coord.pingpong, coord.visibility, swarm.board
+# node-hours per system: at most 4.55 at limits.max_job_minutes=10, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: checker-confirmation
+intent: show the visibility, close-to-open, and in-place checkers judging a real shared mount across two nodes
+# No criteria and no fault injection. Each job pairs or places its 16 ranks across
+# 2 nodes. On an NFS mount with default attribute caching, visibility-open is
+# expected to count visible_within_timeout violations, which no mount class
+# promises, so its runs stay ok; visibility-scandir to count none; pingpong to
+# hold close_to_open; and board-rewrite to count inplace_atomic violations, also
+# not promised. A close_to_open violation fails a board-rewrite run, because NFS
+# without nocto promises it for a board that grows. A pingpong run only records
+# one, because NFS does not promise it for files rewritten in place at the same
+# size. The timeout_s of 10 lies below the acdirmin default of 30 s in
+# nfs(5), so an open poll that waits for the directory's cached attributes to
+# expire counts late.
+targets:
+  shared: /mnt/shared/prism
+defaults:
+  repeat: 3
+jobs:
+  - name: visibility-open
+    scenario: coord.visibility
+    target: shared
+    ranks: 16
+    params:
+      poll: open
+      timeout_s: 10
+      rounds: 10
+      duration_s: null
+  - name: visibility-scandir
+    scenario: coord.visibility
+    target: shared
+    ranks: 16
+    params:
+      poll: scandir
+      timeout_s: 10
+      rounds: 10
+      duration_s: null
+  - name: pingpong
+    scenario: coord.pingpong
+    target: shared
+    ranks: 16
+  - name: board-rewrite
+    scenario: swarm.board
+    target: shared
+    ranks: 16
+    params:
+      publish: rewrite
+      check: digest
+      duration_s: null

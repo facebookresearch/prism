@@ -1,0 +1,993 @@
+{
+ "name": "data.read",
+ "style": "seq",
+ "inputs_sha256": "b176caab2364776d5ae4bea7e1f4e3166fb83ba02ee3301ef063bee39a8aecc0",
+ "loop_s": 44.7,
+ "checkpoints": [
+  12.4,
+  19.3,
+  22.5,
+  31.4,
+  36.5,
+  39.7,
+  42.5
+ ],
+ "timeline": [
+  {
+   "t0": 0.6,
+   "t1": 1.9,
+   "phase": "setup",
+   "step": "intro"
+  },
+  {
+   "t0": 1.9,
+   "t1": 3.8,
+   "phase": "setup",
+   "step": "1/6"
+  },
+  {
+   "t0": 3.8,
+   "t1": 5.7,
+   "phase": "setup",
+   "step": "2/6"
+  },
+  {
+   "t0": 5.7,
+   "t1": 7.6,
+   "phase": "setup",
+   "step": "3/6"
+  },
+  {
+   "t0": 7.6,
+   "t1": 9.5,
+   "phase": "setup",
+   "step": "4/6"
+  },
+  {
+   "t0": 9.5,
+   "t1": 11.4,
+   "phase": "setup",
+   "step": "5/6"
+  },
+  {
+   "t0": 11.4,
+   "t1": 13.3,
+   "phase": "setup",
+   "step": "6/6"
+  },
+  {
+   "t0": 13.3,
+   "t1": 14.6,
+   "phase": "prepare",
+   "step": "intro"
+  },
+  {
+   "t0": 14.6,
+   "t1": 16.5,
+   "phase": "prepare",
+   "step": "1/3"
+  },
+  {
+   "t0": 16.5,
+   "t1": 18.4,
+   "phase": "prepare",
+   "step": "2/3"
+  },
+  {
+   "t0": 18.4,
+   "t1": 20.3,
+   "phase": "prepare",
+   "step": "3/3"
+  },
+  {
+   "t0": 20.3,
+   "t1": 21.6,
+   "phase": "list",
+   "step": "intro"
+  },
+  {
+   "t0": 21.6,
+   "t1": 23.5,
+   "phase": "list",
+   "step": "1/1"
+  },
+  {
+   "t0": 23.5,
+   "t1": 24.8,
+   "phase": "read-67108864",
+   "step": "intro"
+  },
+  {
+   "t0": 24.8,
+   "t1": 26.7,
+   "phase": "read-67108864",
+   "step": "1/4"
+  },
+  {
+   "t0": 26.7,
+   "t1": 28.6,
+   "phase": "read-67108864",
+   "step": "2/4"
+  },
+  {
+   "t0": 28.6,
+   "t1": 30.5,
+   "phase": "read-67108864",
+   "step": "3/4"
+  },
+  {
+   "t0": 30.5,
+   "t1": 32.4,
+   "phase": "read-67108864",
+   "step": "4/4"
+  },
+  {
+   "t0": 32.4,
+   "t1": 33.7,
+   "phase": "verify",
+   "step": "intro"
+  },
+  {
+   "t0": 33.7,
+   "t1": 35.6,
+   "phase": "verify",
+   "step": "1/2"
+  },
+  {
+   "t0": 35.6,
+   "t1": 37.5,
+   "phase": "verify",
+   "step": "2/2"
+  },
+  {
+   "t0": 37.5,
+   "t1": 38.8,
+   "phase": "teardown",
+   "step": "intro"
+  },
+  {
+   "t0": 38.8,
+   "t1": 40.7,
+   "phase": "teardown",
+   "step": "1/1"
+  }
+ ],
+ "labels": [
+  {
+   "text": "data.read: many ranks read whole files from the shared filesystem",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 4 ranks = 2 nodes × 2 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0 and rank 2 on node 1. Ranks 1 and 3 make the same calls on their own share of the files at the same time.",
+   "where": "who strip"
+  },
+  {
+   "text": "Every caller is a CPU process: the rank opens, reads, and closes each file itself with os.open, os.readv, and os.close. data.read has no GPU or torch code and requires nothing. It starts no threads. Only a site cache_drop hook, when one is set, runs as a child process of the node's lowest rank, in prepare before the fadvise pass, untimed.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "In this example the 4 ranks own 16 files, 4 each (files_per_rank=4). Rank r writes files 4r to 4r+3 and reads 4 files of one seed-0 shuffle of all 16.",
+   "where": "who strip"
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "16 files (files_per_rank=4, default). Paths are under <target>/prism-data-<run_id>/. Sizes and counts are defaults.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 creates the dataset root on the server, or finds it made by another rank, and finds no manifest, so it writes every file of its own.",
+   "where": "caption setup step 1"
+  },
+  {
+   "text": "rank 0 checks that none of its 4 files is there yet, then creates its directory d0/ on the server.",
+   "where": "caption setup step 2"
+  },
+  {
+   "text": "rank 0 creates file f0 under a temp name: the create is a metadata call to the server.",
+   "where": "caption setup step 3"
+  },
+  {
+   "text": "rank 0 writes the 64 MiB, buffered into node 0's page cache, and closes the file. Rank 2 writes its own files f8 to f11 into node 1's page cache at the same time.",
+   "where": "caption setup step 4"
+  },
+  {
+   "text": "the temp file is linked to its real name, so no reader sees half a file, and its temp name is unlinked. Rank 0 then does the same for f1, f2, and f3 in turn.",
+   "where": "caption setup step 5"
+  },
+  {
+   "text": "each rank calls syncfs once per filesystem it wrote: rank 0's call makes node 0's page cache send its dirty pages to the server, and rank 2 does the same on node 1 (durability=fsync, default).",
+   "where": "caption setup step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "each rank first calls syncfs, so no dirty page of its share is left in its node's page cache.",
+   "where": "caption prepare step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "then each rank tells the kernel to drop its node's cached pages of its share. Rank 0's share is f0, f10, f9, f13.",
+   "where": "caption prepare step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:node 0 union in rank order of the sorted read lists: rank 0 [f0, f10, f9, f13] + rank 1 [f2, f6, f7, f14]; split in 2 contiguous shares: rank 0 f0, f10, f9, f13; rank 1 f2, f6, f7, f14 (node 1: rank 2 f3, f5, f8, f15; rank 3 f1, f4, f11, f12)"
+    }
+   ]
+  },
+  {
+   "text": "residency must be at most 1 %. Then a barrier, and each rank reads its clock (t0).",
+   "where": "caption prepare step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "the list phase is off by default, so no rank makes a call here.",
+   "where": "caption list step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "op 1: rank 0 opens f10, which rank 2 wrote on node 1. The stopwatch starts before the open.",
+   "where": "caption read-67108864 step 1"
+  },
+  {
+   "text": "read with 1 MiB readv calls (block_size, default) until one returns 0: 64 full reads and one at end of file.",
+   "where": "caption read-67108864 step 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "close the file and check the byte count. The stopwatch for this op stops here.",
+   "where": "caption read-67108864 step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "ops 2 to 4 repeat it. The bookkeeping between ops is inside the phase window but outside every op's stopwatch.",
+   "where": "caption read-67108864 step 4"
+  },
+  {
+   "text": "rank 0 reopens each file it read, untimed. The open is a call to the server.",
+   "where": "caption verify step 1"
+  },
+  {
+   "text": "each file's blake2b digest must match the seeded payload, or the run fails with verify_mismatch. The bytes come from node 0's page cache, not the server.",
+   "where": "caption verify step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    },
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "each rank unlinks its own files and removes the empty directories. The last rank removes the root, so the dataset is gone.",
+   "where": "caption teardown step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "All stages shown. One timed op = one whole file: open, every readv, close. Setup, cache preparation, verify, and teardown are untimed.",
+   "where": "caption final",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "now",
+   "where": "legend"
+  },
+  {
+   "text": "metadata call",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "write",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "read: from the server",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "read: from the node's page cache",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "lane r0 caller"
+  },
+  {
+   "text": "page cache of node 0",
+   "where": "lane pc"
+  },
+  {
+   "text": "rank 1 too",
+   "where": "node 0 note"
+  },
+  {
+   "text": "rank 2 · CPU process · node 1",
+   "where": "lane r2 caller"
+  },
+  {
+   "text": "page cache of node 1",
+   "where": "lane pc1"
+  },
+  {
+   "text": "rank 3 too",
+   "where": "node 1 note"
+  },
+  {
+   "text": "node 0",
+   "where": "node box"
+  },
+  {
+   "text": "node 1",
+   "where": "node box"
+  },
+  {
+   "text": "shared filesystem server: the dataset",
+   "where": "server box",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[4]"
+    }
+   ]
+  },
+  {
+   "text": "NFS or Lustre, seen by every node (--target)",
+   "where": "server box",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[4]"
+    }
+   ]
+  },
+  {
+   "text": "SETUP · untimed · each rank writes only its own 4 files",
+   "where": "phase band setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "before any clock runs, each rank writes its own files of the dataset.",
+   "where": "caption setup intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "every rank calls it, and all but the first get EEXIST. A new dataset has no manifest",
+   "where": "row note setup 1"
+  },
+  {
+   "text": "mkdir(<root>); open(<root>/prism-dataset.json) → ENOENT",
+   "where": "row setup 1"
+  },
+  {
+   "text": "it lstats f1 to f3 the same way before it writes any, and a file already there fails setup. d0/ is made once",
+   "where": "row note setup 2"
+  },
+  {
+   "text": "lstat(d0/f0-s67108864.bin) → ENOENT; mkdir(d0/)",
+   "where": "row setup 2"
+  },
+  {
+   "text": "f0 is f0-s67108864.bin. It creates the temp name in d0/ on the server",
+   "where": "row note setup 3"
+  },
+  {
+   "text": "open(d0/f0.<run_id>.tmp, O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC)",
+   "where": "row setup 3"
+  },
+  {
+   "text": "buffered: the bytes land in node 0's page cache. A client may already send them to the server at close",
+   "where": "row note setup 4"
+  },
+  {
+   "text": "write 64 MiB of seeded bytes; close(fd)",
+   "where": "row setup 4"
+  },
+  {
+   "text": "rank 2: f8 to f11 into node 1's cache",
+   "where": "row setup 4 (concurrent)"
+  },
+  {
+   "text": "a link never replaces a file. Rank 0 calls lstat on the published name, then unlinks the temp name. It repeats open, write, close, link, lstat and unlink for f1, f2 and f3 in turn.",
+   "where": "row note setup 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "link(d0/f0-s67108864.bin.<run_id>.tmp, d0/f0-s67108864.bin)",
+   "where": "row setup 5"
+  },
+  {
+   "text": "each rank, once per filesystem it wrote, after all its writes (durability=fsync, default). Rank 2 flushes node 1 the same way",
+   "where": "row note setup 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "syncfs(fd of the target)",
+   "where": "row setup 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "dirty pages to the server",
+   "where": "row setup 6 (concurrent)"
+  },
+  {
+   "text": "PREPARE · untimed · evict the client page cache (cache=cold, default)",
+   "where": "phase band prepare",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "the ranks of each node evict the files the phase will read from that node's page cache.",
+   "where": "caption prepare intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "each rank, one per filesystem of its share",
+   "where": "row note prepare 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "syncfs(fd of the target)",
+   "where": "row prepare 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "dirty pages, if any, to the server",
+   "where": "row prepare 1 (concurrent)"
+  },
+  {
+   "text": "each file opened read-only, then advised. Rank 0 also advises its workdir files. Rank 1 takes f2, f6, f7, f14. This evicts node 0's cached pages only",
+   "where": "row note prepare 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:node 0 union in rank order of the sorted read lists: rank 0 [f0, f10, f9, f13] + rank 1 [f2, f6, f7, f14]; split in 2 contiguous shares: rank 0 f0, f10, f9, f13; rank 1 f2, f6, f7, f14 (node 1: rank 2 f3, f5, f8, f15; rank 3 f1, f4, f11, f12)"
+    }
+   ]
+  },
+  {
+   "text": "posix_fadvise(f, DONTNEED) for f0, f10, f9, f13",
+   "where": "row prepare 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:node 0 union in rank order of the sorted read lists: rank 0 [f0, f10, f9, f13] + rank 1 [f2, f6, f7, f14]; split in 2 contiguous shares: rank 0 f0, f10, f9, f13; rank 1 f2, f6, f7, f14 (node 1: rank 2 f3, f5, f8, f15; rank 3 f1, f4, f11, f12)"
+    }
+   ]
+  },
+  {
+   "text": "Rank 0, node 0's lowest rank, counts node 0's cached pages of all 8 read files plus its workdir files (mincore on a shared map of each): above 1 % fails the run with cache_not_cold. Barrier, then each rank reads its clock: t0.",
+   "where": "row prepare 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "LIST · off at defaults (list=false) · not run here",
+   "where": "phase band list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "list=false (default), so this phase does not run in this example and times nothing. With list=true each op is one timed stat of the dataset walk.",
+   "where": "caption list intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "No call: list=false at defaults. With list=true each rank would first stat every entry of a walk of the dataset root, one timed op per entry.",
+   "where": "row list 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "READ-67108864 · timed · 1 op = open, read, close one whole 64 MiB file",
+   "where": "phase band read-67108864",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "each rank reads its share of one shuffled order of all 16 files. One whole file is one timed op.",
+   "where": "caption read-67108864 intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "rank 0's list: f10, f9, f13, f0 (assign=global, seed=0)",
+   "where": "row note read-67108864 1"
+  },
+  {
+   "text": "open(d2/f10-s67108864.bin, O_RDONLY|O_CLOEXEC)",
+   "where": "row read-67108864 1"
+  },
+  {
+   "text": "64 MiB comes from the server (node 0's cache was evicted, but a server cache may serve it). The pages then stay in node 0's page cache",
+   "where": "row note read-67108864 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "readv(fd, 1 MiB buffer)  (x65: 64 full, 1 returns 0)",
+   "where": "row read-67108864 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "a short or long read fails (verify_mismatch)",
+   "where": "row note read-67108864 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "close(fd); check 67108864 bytes were read",
+   "where": "row read-67108864 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "one pass only: with cache=cold and buffered IO a 2nd pass would hit the page cache",
+   "where": "row note read-67108864 4"
+  },
+  {
+   "text": "same for d2/f9, d3/f13, d0/f0  (ops 2-4)",
+   "where": "row read-67108864 4"
+  },
+  {
+   "text": "rank 2 meanwhile: f5 f3 f8 f15",
+   "where": "row read-67108864 4 (concurrent)"
+  },
+  {
+   "text": "VERIFY · untimed · reread and compare digests",
+   "where": "phase band verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "after the clocks stop, each rank rereads what it read and compares it with the seeded payload.",
+   "where": "caption verify intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "the open of each file is a call to the server, as every open is",
+   "where": "row note verify 1"
+  },
+  {
+   "text": "open(f10, f9, f13, f0, O_RDONLY|O_CLOEXEC), one at a time",
+   "where": "row verify 1"
+  },
+  {
+   "text": "buffered, right after the timed read: the bytes come from the pages it left in node 0's page cache, unless the kernel dropped them. The digest must match the seeded payload",
+   "where": "row note verify 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    },
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "readv(fd, 1 MiB chunk) until 0; close; blake2b",
+   "where": "row verify 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    },
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "rank 2: f5, f3, f8, f15 the same way",
+   "where": "row verify 2 (concurrent)"
+  },
+  {
+   "text": "TEARDOWN · untimed · remove the dataset",
+   "where": "phase band teardown",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "each rank removes the files it wrote.",
+   "where": "caption teardown intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "keep=false (default): own files only, then d0/ and the root, each only if empty",
+   "where": "row note teardown 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "unlink d0/f0-s67108864.bin … f3-s67108864.bin; rmdir",
+   "where": "row teardown 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-data-<run_id>/",
+   "where": "server tree"
+  },
+  {
+   "text": "├ d0/ f0  f1  f2  f3",
+   "where": "server tree"
+  },
+  {
+   "text": "by rank 0, node 0",
+   "where": "server tree"
+  },
+  {
+   "text": "├ d1/ f4  f5  f6  f7",
+   "where": "server tree"
+  },
+  {
+   "text": "by rank 1, node 0",
+   "where": "server tree"
+  },
+  {
+   "text": "├ d2/ f8  f9  f10 f11",
+   "where": "server tree"
+  },
+  {
+   "text": "by rank 2, node 1",
+   "where": "server tree"
+  },
+  {
+   "text": "└ d3/ f12 f13 f14 f15",
+   "where": "server tree"
+  },
+  {
+   "text": "by rank 3, node 1",
+   "where": "server tree"
+  },
+  {
+   "text": "f<i> = f<i>-s67108864.bin",
+   "where": "server tree"
+  },
+  {
+   "text": "64 MiB, default",
+   "where": "server tree"
+  },
+  {
+   "text": "untimed",
+   "where": "bracket setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket prepare",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED",
+   "where": "stopwatch read-67108864",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "1 op = 1 whole file",
+   "where": "stopwatch read-67108864",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket teardown",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "throughput_bps",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "all ranks' bytes / the longest rank window (t0 to t1). One pass in this example: 4 ranks x 4 x 64 MiB = 1 GiB.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2]"
+    }
+   ]
+  },
+  {
+   "text": "whole files read per second, all ranks.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2]"
+    }
+   ]
+  },
+  {
+   "text": "latency p50_ns, p99_ns",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "one sample = open + every readv + close of one file.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "cache.residency_before_pct",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[8]"
+    }
+   ]
+  },
+  {
+   "text": "percent of the first node's read files and workdir files in its page cache, measured in prepare, at most 1 % for cold. residency_min_pct and residency_max_pct give the lowest and highest node.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[8]"
+    }
+   ]
+  },
+  {
+   "text": "The dashboard headline reads throughput_bps at 64 MiB with io_mode=direct. This figure shows the default, io_mode=buffered. Stages are numbered as in the explainer's phase table. Stage 3, list, is off by default (list=false).",
+   "where": "footer",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "explain.json:measures.details[3]"
+    },
+    {
+     "src": "explain.json:phases[2]"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1149 @@
+{
+ "name": "workflow.python_import",
+ "style": "map",
+ "inputs_sha256": "da9e0c0f2cb5dacd492c3762b8af4eb6431b9024215f676067f1175367b193f4",
+ "loop_s": 35,
+ "checkpoints": [
+  1.5,
+  4.5,
+  8.5,
+  14,
+  20,
+  24.5,
+  27,
+  29.5,
+  33
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 3,
+   "phase": "setup",
+   "step": "1/9"
+  },
+  {
+   "t0": 3,
+   "t1": 6,
+   "phase": "prepare",
+   "step": "2/9"
+  },
+  {
+   "t0": 6,
+   "t1": 11,
+   "phase": "import",
+   "step": "3/9"
+  },
+  {
+   "t0": 11,
+   "t1": 17,
+   "phase": "import",
+   "step": "4/9"
+  },
+  {
+   "t0": 17,
+   "t1": 23,
+   "phase": "import",
+   "step": "5/9"
+  },
+  {
+   "t0": 23,
+   "t1": 26,
+   "phase": "import",
+   "step": "6/9"
+  },
+  {
+   "t0": 26,
+   "t1": 28,
+   "phase": "verify",
+   "step": "7/9"
+  },
+  {
+   "t0": 28,
+   "t1": 31,
+   "phase": "teardown",
+   "step": "8/9"
+  },
+  {
+   "t0": 31,
+   "t1": 35,
+   "phase": "record",
+   "step": "9/9"
+  }
+ ],
+ "labels": [
+  {
+   "text": "workflow.python_import: one python child per op",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    }
+   ]
+  },
+  {
+   "text": "animation 35 s · defaults",
+   "where": "title"
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0 and rank 4 on node 1, each with the python child it starts for every op. Ranks 1 to 3 and 5 to 7 do the same at the same time, and all 8 ranks share one bytecode directory.",
+   "where": "who strip"
+  },
+  {
+   "text": "Each op, the rank starts one child process, python -c \"import json\" (python=null: the interpreter running PRISM), and waits until it exits and its output closes. Two threads of the rank read the child's output pipes and touch no file on the target.",
+   "where": "who strip"
+  },
+  {
+   "text": "No GPU: the benchmark requires nothing and has no device code, so each rank and each child is a CPU process.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "child process that a rank starts and waits for",
+   "where": "who strip legend"
+  },
+  {
+   "text": "Step 1 of 9, setup: each rank: mkdir rank<r>/",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Each rank makes only its own empty directory rank<r>/ under the run directory (os.makedirs, which also makes the run directory). pycache/ and the files under it on the right do not exist yet: the first python child writes them in op 1.",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 2 of 9, prepare: as-is: no drop, then t0",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. The cache policy is fixed at as-is: nothing is dropped, and the runner checks no file of the benchmark (sample_files=0). A barrier and an agreement on all 8 ranks, then each rank reads its clock: t0. pycache/ and its files on the right do not exist yet.",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 3 of 9, import: op 1: start python, start-up .pyc",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    },
+    {
+     "src": "explain.json:measures.details[6]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    },
+    {
+     "src": "computed:CPython's importlib._bootstrap_external._write_atomic names the temp file f'{path}.{id(path)}', so <n> differs between processes"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    },
+    {
+     "src": "explain.json:measures.details[6]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    },
+    {
+     "src": "computed:CPython's importlib._bootstrap_external._write_atomic names the temp file f'{path}.{id(path)}', so <n> differs between processes"
+    }
+   ]
+  },
+  {
+   "text": "Rank 0 makes 2 pipes and 2 reader threads and forks its child, which changes into rank0/ and execs PRISM's interpreter, usually off the target. Before -c runs, the start-up modules (encodings) load: no .pyc yet, so the child compiles each, makes pycache/ and the path down to encodings/, writes its own temp file, renames it onto the .pyc.",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    },
+    {
+     "src": "explain.json:measures.details[6]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    },
+    {
+     "src": "computed:CPython's importlib._bootstrap_external._write_atomic names the temp file f'{path}.{id(path)}', so <n> differs between processes"
+    }
+   ]
+  },
+  {
+   "text": "Step 4 of 9, import: op 1: list rank0/, then modules",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    },
+    {
+     "src": "explain.json:measures.details[6]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    },
+    {
+     "src": "computed:CPython's importlib._bootstrap_external._write_atomic names the temp file f'{path}.{id(path)}', so <n> differs between processes"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    },
+    {
+     "src": "explain.json:measures.details[6]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    },
+    {
+     "src": "computed:CPython's importlib._bootstrap_external._write_atomic names the temp file f'{path}.{id(path)}', so <n> differs between processes"
+    }
+   ]
+  },
+  {
+   "text": "Only now, at import json, the child stats and lists rank0/ (first on sys.path): empty. Then json and its imports, one at a time: open the .pyc (ENOENT), compile, mkdir if missing, write own temp, rename onto the .pyc, with a stat of rank0/ before each top-level import. Rank 4's child may race it: the last rename wins.",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    },
+    {
+     "src": "explain.json:measures.details[6]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    },
+    {
+     "src": "computed:CPython's importlib._bootstrap_external._write_atomic names the temp file f'{path}.{id(path)}', so <n> differs between processes"
+    }
+   ]
+  },
+  {
+   "text": "Step 5 of 9, import: ops 2-5: read the .pyc files",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[7]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[7]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    }
+   ]
+  },
+  {
+   "text": "Ops 2 to 5, one span each, a new child each time, the same calls in the same order: start-up .pyc, stat and list rank0/, then each module's .pyc with a stat of rank0/ per top-level import. Each .pyc is opened and read. Node 0 wrote or read it in op 1, so it may come from node 0's page cache, never dropped here.",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[7]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    }
+   ]
+  },
+  {
+   "text": "Step 6 of 9, import: after each op: kill, reap",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "untimed (between op spans, phase window open)",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Between spans, after every op: SIGKILL to the child's process group, a wait for the child and a poll until the group is empty, at most 2 s after the kill. This time is in the phase window, so it lowers ops_per_s, but in no latency. After op 5 the rank reads its clock: t1.",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Step 7 of 9, verify: nothing to check",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. verify is a no-op: nothing checks the bytecode. Each op already required the child to exit 0, else the run fails with scenario_error (exit 4).",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 8 of 9, teardown: remove rank dirs, pycache/",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed, unless keep=true. Each rank removes its rank<r>/, and rank 0 also removes the shared pycache/. Then each rank tries to remove the run directory and prism-workflow/, and the last one finds them empty.",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 9 of 9, record: what is reported",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    },
+    {
+     "src": "computed:8 ranks x events=5 = 40 ops in this example"
+    },
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    },
+    {
+     "src": "computed:8 ranks x events=5 = 40 ops in this example"
+    },
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  },
+  {
+   "text": "The record holds one timed phase, import: 8 ranks x 5 events = 40 spans in this example, each one python start, import and exit. Counted bytes are 0. Setup, the kill between ops, verify and teardown are in no span. With keep=false the tree on the right no longer exists: teardown removed it.",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    },
+    {
+     "src": "computed:8 ranks x events=5 = 40 ops in this example"
+    },
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  },
+  {
+   "text": "node 0",
+   "where": "node"
+  },
+  {
+   "text": "ranks 1-3 too",
+   "where": "node note"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "caller",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "python (child of rank 0) · child process · node 0",
+   "where": "caller"
+  },
+  {
+   "text": "makes the timed calls",
+   "where": "caller note",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "node 1",
+   "where": "node"
+  },
+  {
+   "text": "ranks 5-7 too",
+   "where": "node note"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "caller",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "python (child of rank 4) · child process · node 1",
+   "where": "caller"
+  },
+  {
+   "text": "stopwatch",
+   "where": "stopwatch"
+  },
+  {
+   "text": "Setup is never timed.",
+   "where": "stopwatch step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Prepare is never timed.",
+   "where": "stopwatch step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Span: pipes, fork, run, until output closes",
+   "where": "stopwatch step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    },
+    {
+     "src": "explain.json:measures.details[6]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    },
+    {
+     "src": "computed:CPython's importlib._bootstrap_external._write_atomic names the temp file f'{path}.{id(path)}', so <n> differs between processes"
+    }
+   ]
+  },
+  {
+   "text": "Span: pipes, fork, run, until output closes",
+   "where": "stopwatch step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    },
+    {
+     "src": "explain.json:measures.details[6]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    },
+    {
+     "src": "computed:CPython's importlib._bootstrap_external._write_atomic names the temp file f'{path}.{id(path)}', so <n> differs between processes"
+    }
+   ]
+  },
+  {
+   "text": "One span per python child.",
+   "where": "stopwatch step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[7]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    }
+   ]
+  },
+  {
+   "text": "Between spans: not in latency.",
+   "where": "stopwatch step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Verify is never timed.",
+   "where": "stopwatch step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Teardown is never timed.",
+   "where": "stopwatch step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Latency: each span. ops_per_s: t0 to t1.",
+   "where": "stopwatch step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    },
+    {
+     "src": "computed:8 ranks x events=5 = 40 ops in this example"
+    },
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  },
+  {
+   "text": "phase window open",
+   "where": "stopwatch",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "phase window closed",
+   "where": "stopwatch",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "shared mount / seen by every node / (NFS or Lustre) / at <target>",
+   "where": "mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "syscall",
+   "where": "mount legend"
+  },
+  {
+   "text": "data to caller",
+   "where": "mount legend"
+  },
+  {
+   "text": "shared FS (NFS/Lustre)",
+   "where": "storage",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-workflow/  <run_id>/",
+   "where": "storage root",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "rank0/  cwd of rank 0's child, empty",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "rank1/ … rank3/  empty",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank4/  cwd of rank 4's child, empty",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "rank5/ … rank7/  empty",
+   "where": "storage tree"
+  },
+  {
+   "text": "pycache/  op 1 makes it, shared",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    }
+   ]
+  },
+  {
+   "text": "<stdlib>/  op 1, the install's path",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    }
+   ]
+  },
+  {
+   "text": "encodings/  start-up, first",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    }
+   ]
+  },
+  {
+   "text": "json/  after rank0/ is listed",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    }
+   ]
+  },
+  {
+   "text": "__init__.cpython-3X.pyc",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:python3 -c 'import json, sys; print(sorted(m for m in sys.modules if m.startswith(\"json\")))' gives ['json', 'json.decoder', 'json.encoder', 'json.scanner']"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    }
+   ]
+  },
+  {
+   "text": "decoder.cpython-3X.pyc",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:python3 -c 'import json, sys; print(sorted(m for m in sys.modules if m.startswith(\"json\")))' gives ['json', 'json.decoder', 'json.encoder', 'json.scanner']"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    }
+   ]
+  },
+  {
+   "text": "scanner.cpython-3X.pyc",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:python3 -c 'import json, sys; print(sorted(m for m in sys.modules if m.startswith(\"json\")))' gives ['json', 'json.decoder', 'json.encoder', 'json.scanner']"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    }
+   ]
+  },
+  {
+   "text": "encoder.cpython-3X.pyc",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:python3 -c 'import json, sys; print(sorted(m for m in sys.modules if m.startswith(\"json\")))' gives ['json', 'json.decoder', 'json.encoder', 'json.scanner']"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    }
+   ]
+  },
+  {
+   "text": "<name>.pyc.<n>  until renamed",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    },
+    {
+     "src": "computed:CPython's importlib._bootstrap_external._write_atomic names the temp file f'{path}.{id(path)}', so <n> differs between processes"
+    }
+   ]
+  },
+  {
+   "text": "re/ collections/ …  more modules",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:at_32_nodes.assumptions[3]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    }
+   ]
+  },
+  {
+   "text": "mkdir rank0/",
+   "where": "packet in step 1"
+  },
+  {
+   "text": "chdir rank0/",
+   "where": "packet in step 3"
+  },
+  {
+   "text": "start-up: open .pyc | (ENOENT), mkdir path, | write temp, rename",
+   "where": "packet in step 3",
+   "sources": [
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    },
+    {
+     "src": "computed:CPython's importlib._bootstrap_external._write_atomic names the temp file f'{path}.{id(path)}', so <n> differs between processes"
+    }
+   ]
+  },
+  {
+   "text": "stat, getdents | rank0/: empty",
+   "where": "packet in step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    }
+   ]
+  },
+  {
+   "text": "per module: open, | mkdir if missing, | write temp, rename",
+   "where": "packet in step 4",
+   "sources": [
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    }
+   ]
+  },
+  {
+   "text": "stat rank0/ per | top-level import",
+   "where": "packet in step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    }
+   ]
+  },
+  {
+   "text": "stat, getdents | rank0/",
+   "where": "packet in step 5",
+   "sources": [
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    }
+   ]
+  },
+  {
+   "text": "read each .pyc | may be node 0's | page cache",
+   "where": "packet in step 5",
+   "sources": [
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    },
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "rmtree rank0/ | rank 0: pycache/",
+   "where": "packet in step 8"
+  },
+  {
+   "text": "1. each rank: mkdir rank<r>/",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "2. as-is: no drop, then t0",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "3. op 1: start python, start-up .pyc",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    },
+    {
+     "src": "explain.json:measures.details[6]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    },
+    {
+     "src": "computed:CPython's importlib._bootstrap_external._write_atomic names the temp file f'{path}.{id(path)}', so <n> differs between processes"
+    }
+   ]
+  },
+  {
+   "text": "4. op 1: list rank0/, then modules",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    },
+    {
+     "src": "explain.json:measures.details[6]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    },
+    {
+     "src": "computed:CPython's importlib._bootstrap_external._write_atomic names the temp file f'{path}.{id(path)}', so <n> differs between processes"
+    }
+   ]
+  },
+  {
+   "text": "5. ops 2-5: read the .pyc files",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[7]"
+    },
+    {
+     "src": "computed:strace -f -e trace=%file,mkdir,rename,getdents64,getcwd of python3.12 -c 'import json' started in an empty directory with PYTHONPYCACHEPREFIX set to a path that does not exist shows, in order: first the start-up modules encodings/__init__, encodings/aliases and encodings/utf_8, each an open(O_RDONLY) of <prefix>/<source path>.pyc that fails ENOENT, then (for encodings/__init__) a stat of each parent up the path and a mkdir of each missing one: the prefix, the install's path, encodings/; then for each a read of the .py, open(<name>.pyc.<n>, O_WRONLY|O_CREAT|O_EXCL), write, rename to <name>.pyc; only after that a getcwd, 3 stats and a getdents64 of the working directory (empty); then json/__init__ and each later module the same way, one at a time, with a getcwd and one stat of the working directory before each top-level import (10 in this run: re, enum, types, operator, functools, collections, keyword, reprlib, copyreg, _json) and none before a submodule such as json.decoder; 20 .pyc in all, 3 before the listing and 17 after; a second run makes the same calls in the same order with an open and read of each .pyc in place of the miss, mkdir, write and rename"
+    }
+   ]
+  },
+  {
+   "text": "6. after each op: kill, reap",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "7. nothing to check",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "8. remove rank dirs, pycache/",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "9. what is reported",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    },
+    {
+     "src": "computed:8 ranks x events=5 = 40 ops in this example"
+    },
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  },
+  {
+   "text": "setup: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[0]"
+    }
+   ]
+  },
+  {
+   "text": "prepare: as-is, no drop",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[1]"
+    }
+   ]
+  },
+  {
+   "text": "import: timed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[2]"
+    }
+   ]
+  },
+  {
+   "text": "verify: no-op",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[3]"
+    }
+   ]
+  },
+  {
+   "text": "teardown: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[4]"
+    }
+   ]
+  },
+  {
+   "text": "record: the numbers",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "latency.p50_ns: the median span over all ranks. It and latency.max_ns mix compiles and bytecode reads. The record does not mark which ops compiled. p90 needs 10 ops and p99 100: at the 40 ops of this example p99 is null.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "explain.json:metrics[2]"
+    },
+    {
+     "src": "computed:8 ranks x events=5 = 40 ops in this example"
+    }
+   ]
+  },
+  {
+   "text": "onset_latency: each rank's first span, the op most likely to compile. herd_ratio: onset p50 over latency p50.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s: starts per second over the longest rank window, which holds the kill and reap between spans. Counted bytes are 0, and cache.residency_before_pct is 0.0 over no file (sample_files=0): it measured nothing.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4]"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    },
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  }
+ ]
+}

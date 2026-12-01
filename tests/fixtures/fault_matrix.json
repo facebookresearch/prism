@@ -1,0 +1,3795 @@
+{
+  "agent.session": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "scenario_error",
+      "reason": "The fault replaces the source directory src/d0000 with an empty file at the start of phase startup. The copy into each workspace copies that file, and the startup read of the copy fails naming the workspace copy, rank0/ws/d0000/f00000000, not the source directory the fault broke."
+    },
+    "foreign_entry": {
+      "outcome": "absorbed",
+      "reason": "`PLACES` runs the fault with memory_scan=true, whose steps list notes/ and read only the `r*.log` names there, so the planted name is listed and skipped, and the run ends ok."
+    },
+    "rename_lost": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "rename_twice": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "failed_removal": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "Rank 0 names the source tree as read in phase startup, and no rank changes it, so no open finds other bytes than at the stage start."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `readv` of a source file that `copy_file` copies into an agent's workspace, and `read_full` reads on until the file ends."
+    }
+  },
+  "agent.session@cleanup_count": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "scenario_error",
+      "reason": "The fault replaces the source directory src/d0000 with an empty file at the start of phase startup. The copy into each workspace copies that file, and the startup read of the copy fails naming the workspace copy, rank0/ws/d0000/f00000000, not the source directory the fault broke."
+    },
+    "foreign_entry": {
+      "outcome": "absorbed",
+      "reason": "`PLACES` runs the fault with memory_scan=true, whose steps list notes/ and read only the `r*.log` names there, so the planted name is listed and skipped, and the run ends ok."
+    },
+    "rename_lost": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "rename_twice": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "failed_removal": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "Rank 0 names the source tree as read in phase startup, and no rank changes it, so no open finds other bytes than at the stage start."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `readv` of a source file that `copy_file` copies into an agent's workspace, and `read_full` reads on until the file ends."
+    }
+  },
+  "agent.session@git_worktree": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "foreign_entry": {
+      "outcome": "absorbed",
+      "reason": "`PLACES` runs the fault with memory_scan=true, whose steps list notes/ and read only the `r*.log` names there, so the planted name is listed and skipped, and the run ends ok."
+    },
+    "rename_lost": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "rename_twice": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "failed_removal": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "Rank 0 names `repo.git/objects` as read in each startup phase. No rank changes an object there, so no open of the rank finds other bytes than at the stage start."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `readv` of a workspace file that each startup reads whole after git checks the worktree out, and `read_full` reads on until the file ends."
+    }
+  },
+  "agent.session@inplace": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "scenario_error",
+      "reason": "The fault replaces the source directory src/d0000 with an empty file at the start of phase startup. The copy into each workspace copies that file, and the startup read of the copy fails naming the workspace copy, rank0/ws/d0000/f00000000, not the source directory the fault broke."
+    },
+    "foreign_entry": {
+      "outcome": "absorbed",
+      "reason": "`PLACES` runs the fault with memory_scan=true, whose steps list notes/ and read only the `r*.log` names there, so the planted name is listed and skipped, and the run ends ok."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "At these params each edit truncates its file and writes it in place, so the benchmark makes no rename or replace under the target after setup, and the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "At these params each edit truncates its file and writes it in place, so the benchmark makes no rename or replace under the target after setup, and the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At these params each edit truncates its file and writes it in place, so the benchmark makes no rename under the target after setup, and it removes entries only in teardown, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "Rank 0 names the source tree as read in phase startup, and no rank changes it, so no open finds other bytes than at the stage start."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `readv` of a source file that `copy_file` copies into an agent's workspace, and `read_full` reads on until the file ends."
+    }
+  },
+  "agent.session@readdir": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "scenario_error",
+      "reason": "The fault replaces the source directory src/d0000 with an empty file at the start of phase startup. The copy into each workspace copies that file, and the startup read of the copy fails naming the workspace copy, rank0/ws/d0000/f00000000, not the source directory the fault broke."
+    },
+    "foreign_entry": {
+      "outcome": "absorbed",
+      "reason": "`PLACES` runs the fault with memory_scan=true, whose steps list notes/ and read only the `r*.log` names there, so the planted name is listed and skipped, and the run ends ok."
+    },
+    "rename_lost": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "rename_twice": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "failed_removal": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "Rank 0 names the source tree as read in phase startup, and no rank changes it, so no open finds other bytes than at the stage start."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `readv` of a source file that `copy_file` copies into an agent's workspace, and `read_full` reads on until the file ends."
+    }
+  },
+  "agent.tools": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "foreign_entry": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "agent.tools makes no rename or replace in its own process after setup. git and `sed -i` rename in child processes, which the fault does not patch, so it breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "agent.tools makes no rename or replace in its own process after setup. git and `sed -i` rename in child processes, which the fault does not patch, so it breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "agent.tools makes no unlink, rmdir, or rename in its own process between setup and teardown. git removes and renames its lock files and the rm of a cleanup removes the workspaces, each in a child process, which the fault does not patch, so it breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "With cleanup each rank names its agents' workspace files as read in phase spawn, the phase before cleanup, and no rank changes them in it, so no open finds other bytes than at the stage start."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is the check's `read` of a workspace file after the window of phase spawn, which `read_digest_and_close` reads on until the file ends."
+    }
+  },
+  "agent.tools@home": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "rename_lost": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "rename_twice": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "failed_removal": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "Each rank names the files of its agents' harness homes and workspaces as read in verify, and no rank changes them during verify, so no open finds other bytes than at the stage start."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "caught",
+      "kind": "io_error"
+    }
+  },
+  "checkpoint.dcp_load": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in ckpt-0/, which no phase or verify lists: setup takes the shard files from .metadata, every load reads only the files it names, and verify reads only the files the rank saved and stats only the named ones, so no call opens or stats the name it plants."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, the benchmark's own process removes entries under the target only in setup or teardown, and renames none, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is verify's `read` of ckpt-0/.metadata, which rank 0 saved for load 1, and `read_digest_and_close` reads on until the file ends."
+    }
+  },
+  "checkpoint.dcp_load_full": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in ckpt-0/, which no phase or verify lists: setup takes the shard files from .metadata, every load reads only the files it names, and verify reads only the files the rank saved and stats only the named ones, so no call opens or stats the name it plants."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, the benchmark's own process removes entries under the target only in setup or teardown, and renames none, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is verify's `read` of ckpt-0/.metadata, which rank 0 saved for load 1, and `read_digest_and_close` reads on until the file ends."
+    }
+  },
+  "checkpoint.dcp_save": {
+    "corrupt_byte": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "`PLACES` flips the first byte of the first tensor's data in the shard file, which the load reads into layer0000.weight. Verify names the checkpoint directory ckpt-0 and the tensor, not the shard file."
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "absorbed",
+      "reason": "Rank 0's listing of ckpt-0/ in verify, for its distinct-data bound, takes only shard files `__*_*.distcp`, which passes over the planted name, and verify's load reads only the files that .metadata names, so the run ends ok."
+    },
+    "rename_lost": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "rename_twice": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, each save goes to its own new ckpt-<i>/, so the rename of .metadata.tmp to .metadata that ends it goes to a new name, and the benchmark removes entries only in teardown, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "short_read": {
+      "outcome": "n/a",
+      "reason": "torch reads the checkpoint through file objects, whose reads the fault does not patch, so the fault breaks no call."
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "n/a",
+      "reason": "torch reads and writes the checkpoint files through its own file objects, whose calls the fault does not patch, so it cuts no call."
+    }
+  },
+  "checkpoint.dcp_save@writers": {
+    "corrupt_byte": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "`PLACES` flips the first byte of the first tensor's data in the shard file, which the load reads into layer0000.weight. Verify names the checkpoint directory ckpt-0 and the tensor, not the shard file."
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "The row's `writers=1` leaves one shard file, `__0_0.distcp`, in the checkpoint that the smoke row's one event saves, so no second data file holds other bytes to copy over it."
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "absorbed",
+      "reason": "Rank 0's listing of ckpt-0/ in verify, for its distinct-data bound, takes only shard files `__*_*.distcp`, which passes over the planted name, and verify's load reads only the files that .metadata names, so the run ends ok."
+    },
+    "rename_lost": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "rename_twice": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, each save goes to its own new ckpt-<i>/, so the rename of .metadata.tmp to .metadata that ends it goes to a new name, and the benchmark removes entries only in teardown, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "short_read": {
+      "outcome": "n/a",
+      "reason": "torch reads the checkpoint through file objects, whose reads the fault does not patch, so the fault breaks no call."
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "n/a",
+      "reason": "torch reads and writes the checkpoint files through its own file objects, whose calls the fault does not patch, so it cuts no call."
+    }
+  },
+  "checkpoint.torch_load": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "The checkpoint is one file, so the fault finds no second file whose bytes differ."
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in ckpt-0/, which no phase or verify lists, and no call opens or stats the name it plants."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, the benchmark's own process removes entries under the target only in setup or teardown, and renames none, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is verify's `read` of ckpt-0/rank0.pt, the file rank 0 saved for load 1, which `read_digest_and_close` reads on until the file ends."
+    }
+  },
+  "checkpoint.torch_save": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "The checkpoint is one file, so the fault finds no second file whose bytes differ."
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in ckpt-0/, which no phase or verify lists, and no call opens or stats the name it plants."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, the benchmark's own process removes entries under the target only in setup or teardown, and renames none, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "short_read": {
+      "outcome": "n/a",
+      "reason": "torch reads the checkpoint through file objects, whose reads the fault does not patch, so the fault breaks no call."
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "n/a",
+      "reason": "torch reads and writes the checkpoint files through its own file objects, whose calls the fault does not patch, so it cuts no call."
+    }
+  },
+  "coord.append": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "The target holds one non-empty file, log, so the fault finds no second file whose bytes differ."
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "n/a",
+      "reason": "The benchmark's files lie directly in the runner's work directory, so the fault finds no other leaf directory to replace."
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in the work directory, which no phase or verify lists, and no call opens or stats the name it plants."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, the benchmark's own process removes entries under the target only in setup or teardown, and renames none, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "Rank 0 names `log` as read only in verify, when no rank writes it, so no open finds other bytes than at the stage start."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "caught",
+      "kind": "io_error"
+    }
+  },
+  "coord.claim": {
+    "corrupt_byte": {
+      "outcome": "n/a",
+      "reason": "Every task file is empty, so the fault finds no non-empty file to break."
+    },
+    "truncate": {
+      "outcome": "n/a",
+      "reason": "Every task file is empty, so the fault finds no non-empty file to break."
+    },
+    "lost_write": {
+      "outcome": "n/a",
+      "reason": "Every task file is empty, so the fault finds no non-empty file to break."
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "Every task file is empty, so the fault finds no non-empty file to break."
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "scenario_error",
+      "reason": "The fault lands in claimed/s0/. Verify judges only the claim names a rank's rename can make, records the rename_exclusive check of those, and then fails the run as `unexpected entries in claimed/: 1, first .nfs000000000001`, which names the entry by its name and not its path."
+    },
+    "rename_lost": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "rename_twice": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, each claim renames a task to a new name in claimed/, and the benchmark removes entries only in teardown, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark opens no file for reading after setup, since a claim is a rename and the check lists the shard directories, so the fault breaks no call."
+    },
+    "enoent_once": {
+      "outcome": "n/a",
+      "reason": "A claim renames a task and the check lists the shard directories, so the benchmark opens or stats no existing file after setup and the fault breaks no call."
+    },
+    "eio": {
+      "outcome": "n/a",
+      "reason": "The benchmark reads no file's bytes after setup, so the fault breaks no call."
+    },
+    "short_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark reads no file's bytes after setup, so the fault breaks no call."
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no read or write under the target after setup, only renames and listings, so the fault cuts no call."
+    }
+  },
+  "coord.lock": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "Every counter file holds the same bytes when the fault could land, so it finds no next file whose bytes differ."
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "n/a",
+      "reason": "The benchmark's files lie directly in the runner's work directory, so the fault finds no other leaf directory to replace."
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in the work directory, which no phase or verify lists, and no call opens or stats the name it plants."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "io_error",
+      "reason": "`PLACES` runs the fault with lock_kind=excl_file, whose holder removes lock-0.held after each increment, and timeout_s=20. The holder's failed unlink fails the run as `unlink of lock-0.held raised EIO, so the lock file may stay`, which names the lock file by its name and not its path. The other rank waits on the lock file that stays until its wait gives up, after twice timeout_s."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "Rank 0 names the counters as read only in verify, which opens each again, but no rank writes a counter after verify starts, so each open finds the bytes the counter held then and the fault changes no read."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is an 8-byte `pread` or `pwrite` of the owner slot. `pread_at` reads on until it holds 8 bytes, and `pwrite_full` writes the rest with another call."
+    }
+  },
+  "coord.lock@excl_file": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "Every counter file holds the same bytes when the fault could land, so it finds no next file whose bytes differ."
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "n/a",
+      "reason": "The benchmark's files lie directly in the runner's work directory, so the fault finds no other leaf directory to replace."
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in the work directory, which no phase or verify lists, and no call opens or stats the name it plants."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "io_error",
+      "reason": "`PLACES` runs the fault with lock_kind=excl_file, whose holder removes lock-0.held after each increment, and timeout_s=20. The holder's failed unlink fails the run as `unlink of lock-0.held raised EIO, so the lock file may stay`, which names the lock file by its name and not its path. The other rank waits on the lock file that stays until its wait gives up, after twice timeout_s."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "Rank 0 names the counters as read only in verify, which opens each again, but no rank writes a counter after verify starts, so each open finds the bytes the counter held then and the fault changes no read."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is an 8-byte `pread` or `pwrite` of the owner slot. `pread_at` reads on until it holds 8 bytes, and `pwrite_full` writes the rest with another call."
+    }
+  },
+  "coord.pingpong": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in pair0/, which no phase or verify lists, and no call opens or stats the name it plants."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, the benchmark's own process removes entries under the target only in setup or teardown, and renames none, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "absorbed",
+      "reason": "At the start of phase pingpong the fault keeps the zeros of `pair0/ack`. The initiator's first read of `ack` after the partner acknowledges round 1 returns them, and the initiator's wait opens `ack` again until it holds round 1, so close_to_open judges all 20 rounds."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `write` of the round's data, and `write_full` writes the rest with another call."
+    }
+  },
+  "coord.replace": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "The readers' read set names only f0, so the fault finds no second file whose bytes differ."
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "n/a",
+      "reason": "The benchmark's files lie directly in the runner's work directory, so the fault finds no other leaf directory to replace."
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in the work directory, which no phase or verify lists, and no call opens or stats the name it plants."
+    },
+    "rename_lost": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "rename_twice": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "failed_removal": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "absorbed",
+      "reason": "Reader r1's first open of `f0` that finds a newer version than the phase start's returns the phase start's, the version every earlier read of r1 found, so `atomic_replace` counts no older read, and the reader opens `f0` again until it reads the version of round 20."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `write` of a new version to its temporary file, and `write_full` writes the rest with another call."
+    }
+  },
+  "coord.replace@keep_versions": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in t0.v000000/, the first leaf directory, which no reader lists, since a reader opens each file of a version by its name, and the writer's removal of version 0 in round 3 removes the planted name with it."
+    },
+    "rename_lost": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "rename_twice": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "failed_removal": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "absorbed",
+      "reason": "`PLACES` runs the fault with keep_versions=null, so every version stays on disk through the phase. Reader r1's first open of `t0.CURRENT` that finds a newer pointer than the phase start's returns the phase start's, which names version 0, the version every earlier read of r1 named, so `atomic_replace` counts no older read, and the reader reads version 0 whole and then the tree again until it reads the version of round 20. Under the row's keep_versions 2, round 3 can remove version 0 after r1 reads a pointer that names it and before r1 opens its files, a retry. The local target promises close_to_open, so the stale pointer's read, which names version 0, at most 2 above the retry's, makes that retry a missing file, and the run's end would depend on timing."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `write` of the first file of version 1, and `write_full` writes the rest with another call."
+    }
+  },
+  "coord.visibility": {
+    "corrupt_byte": {
+      "outcome": "n/a",
+      "reason": "Every file n<k> is empty, so the fault finds no non-empty file to break."
+    },
+    "truncate": {
+      "outcome": "n/a",
+      "reason": "Every file n<k> is empty, so the fault finds no non-empty file to break."
+    },
+    "lost_write": {
+      "outcome": "n/a",
+      "reason": "Every file n<k> is empty, so the fault finds no non-empty file to break."
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "Every file n<k> is empty, so the fault finds no non-empty file to break."
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, the benchmark's own process removes entries under the target only in setup or teardown, and renames none, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "counted",
+      "reason": "`PLACES` puts the ESTALE on the partner's first open of a name it polls for in phase visibility, and not on the stat that primes n0. The partner counts it in the check's faults and polls on, and ESTALE fails no run, so visible_within_timeout judges all 20 polls."
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The pair directory holds no file at the start of phase visibility, since the initiator creates each name in the phase, and the initiator's verify only lists it, so the fault meets no read of a file it kept."
+    },
+    "enoent_once": {
+      "outcome": "absorbed",
+      "reason": "The partner's poll of `pair0/n0` takes the ENOENT of its open as a name not visible yet and opens it again, so visible_within_timeout judges all 20 rounds."
+    },
+    "eio": {
+      "outcome": "n/a",
+      "reason": "`PLACES` lets the faults break only the partner's opens and listings, and a poll reads no bytes, so the fault breaks no call."
+    },
+    "short_read": {
+      "outcome": "n/a",
+      "reason": "`PLACES` lets the faults break only the partner's opens and listings, and a poll reads no bytes, so the fault breaks no call."
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "n/a",
+      "reason": "Each file the phase creates is empty, and the readers only open, stat, or list, so the fault cuts no call."
+    }
+  },
+  "data.read": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "absorbed",
+      "reason": "`PLACES` runs the fault with list=true, whose phase list walks the dataset root and skips names that start with a dot, as PRISM's run markers do, so the planted name in d0/ is listed and skipped, and the run ends ok."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "Every matrix run starts on an empty target. At any params, the only rename after setup is the one that writes the manifest of a kept dataset after verify, and it goes to a new name, since only an earlier run leaves a manifest. The benchmark removes entries only in teardown, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `readv` of a data file in the phase, and `read_full` reads on until the file ends."
+    }
+  },
+  "data.write": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in d0/, which no phase or verify lists, and no call opens or stats the name it plants."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, setup moves any manifest of a kept dataset aside, so the rename that writes the new manifest after verify goes to a new name, and the benchmark removes entries only in teardown, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `write` of a data file, and `write_full` writes the rest with another call."
+    }
+  },
+  "fio.job": {
+    "corrupt_byte": {
+      "outcome": "not_caught",
+      "status": "ok",
+      "reason": "PRISM does not check the data fio reads or writes, as the fio.job page says. A job file checks it with fio's own verify options."
+    },
+    "truncate": {
+      "outcome": "n/a",
+      "reason": "The fault cuts r0/read.0.0 at the start of phase write, and fio lays out the short file again before its read section reads it, so no read meets the cut."
+    },
+    "lost_write": {
+      "outcome": "not_caught",
+      "status": "ok",
+      "reason": "PRISM does not check the data fio reads or writes, as the fio.job page says. A job file checks it with fio's own verify options."
+    },
+    "other_file": {
+      "outcome": "not_caught",
+      "status": "ok",
+      "reason": "PRISM does not check the data fio reads or writes, as the fio.job page says. A job file checks it with fio's own verify options."
+    },
+    "deleted": {
+      "outcome": "n/a",
+      "reason": "The fault deletes r0/read.0.0 at the start of phase write, and fio lays out the missing file again before its read section runs, so no read meets the deletion."
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in r0/. fio, a child process whose calls the matrix does not see, opens the job's files there by name, and the benchmark's own process never lists r0/ or opens or stats the planted name."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "fio, a child process, makes every call on the job's files, and the fault does not patch it, so it breaks no call."
+    },
+    "estale": {
+      "outcome": "n/a",
+      "reason": "fio, a child process, makes every open and stat of the job's files, which the fault does not patch, so it breaks no call."
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "n/a",
+      "reason": "fio, a child process, makes every open, stat, and read of the job's files, which the fault does not patch, so it breaks no call."
+    },
+    "eio": {
+      "outcome": "n/a",
+      "reason": "fio, a child process, makes every open, stat, and read of the job's files, which the fault does not patch, so it breaks no call."
+    },
+    "short_read": {
+      "outcome": "n/a",
+      "reason": "fio, a child process, makes every open, stat, and read of the job's files, which the fault does not patch, so it breaks no call."
+    },
+    "slow_call": {
+      "outcome": "n/a",
+      "reason": "fio, a child process, makes every open, stat, and read of the job's files, which the fault does not patch, so it breaks no call."
+    },
+    "short_transfer": {
+      "outcome": "n/a",
+      "reason": "fio, a child process, makes every read and write of the job's files, which the fault does not patch, so it cuts no call."
+    }
+  },
+  "metadata.create": {
+    "corrupt_byte": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "truncate": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "lost_write": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "deleted": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "The check names the directory rank-00000 and the entry f0000000 that it lacks, and not the path of the deleted file."
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "The fault lands in rank-00000/, and verify's listing check names the directory rank-00000, the 100 entries it expected, and the unexpected entry .nfs000000000001 by its name, and not its path."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, the benchmark's own process removes entries under the target only in setup or teardown, and renames none, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "n/a",
+      "reason": "The benchmark reads no file's bytes after setup, so the fault breaks no call."
+    },
+    "short_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark reads no file's bytes after setup, so the fault breaks no call."
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "`PLACES` runs the fault with file_size=64. The first cut call is a `write` of a new file's payload, and `write_full` writes the rest with another call."
+    }
+  },
+  "metadata.delete": {
+    "corrupt_byte": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "truncate": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "lost_write": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "The fault lands in rank-00000/, and verify's listing check names the directory rank-00000, the 0 entries it expected, and the unexpected entry .nfs000000000001 by its name, and not its path."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "n/a",
+      "reason": "An op unlinks a file and verify lists the rank directories, so the benchmark opens or stats no existing file after setup and the fault breaks no call."
+    },
+    "eio": {
+      "outcome": "n/a",
+      "reason": "The benchmark reads no file's bytes after setup, so the fault breaks no call."
+    },
+    "short_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark reads no file's bytes after setup, so the fault breaks no call."
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "n/a",
+      "reason": "The phase removes files and verify reads none, so the fault cuts no call."
+    }
+  },
+  "metadata.list": {
+    "corrupt_byte": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "truncate": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "lost_write": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "deleted": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "The check names the directory rank-00000, whose listing saw 99 entries, and not the path of the deleted file."
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "The fault lands in rank-00000/. The checks name the directory rank-00000, whose listing saw 101 entries, not 100, and the unexpected entry .nfs000000000001 by its name, and not its path."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "Every matrix run starts on an empty target. At any params, the only rename after setup is the one that writes the manifest of a kept scan dataset (scan_rate with dataset_dir) after verify, and it goes to a new name, since only an earlier run leaves a manifest. The mkdir and rmdir that fresh=true makes come in setup, and other removals in teardown, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "n/a",
+      "reason": "An op lists a directory and verify lists the rank directories, so the benchmark opens or stats no existing file after setup and the fault breaks no call."
+    },
+    "eio": {
+      "outcome": "n/a",
+      "reason": "The benchmark reads no file's bytes after setup, so the fault breaks no call."
+    },
+    "short_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark reads no file's bytes after setup, so the fault breaks no call."
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "n/a",
+      "reason": "The phase lists the directory and verify reads no file, so the fault cuts no call."
+    }
+  },
+  "metadata.mkdir": {
+    "corrupt_byte": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes only directories, so the fault finds no file to break."
+    },
+    "truncate": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes only directories, so the fault finds no file to break."
+    },
+    "lost_write": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes only directories, so the fault finds no file to break."
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes only directories, so the fault finds no file to break."
+    },
+    "deleted": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes only directories, so the fault finds no file to break."
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "The fault lands in rank-00000/, and verify's listing check names the directory rank-00000, the 100 entries it expected, and the unexpected entry .nfs000000000001 by its name, and not its path."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, the benchmark's own process removes entries under the target only in setup or teardown, and renames none, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "n/a",
+      "reason": "An op creates a directory and verify lists the rank directories, so the benchmark opens or stats no existing file after setup and the fault breaks no call."
+    },
+    "eio": {
+      "outcome": "n/a",
+      "reason": "The benchmark reads no file's bytes after setup, so the fault breaks no call."
+    },
+    "short_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark reads no file's bytes after setup, so the fault breaks no call."
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes directories and reads or writes no file, so the fault cuts no call."
+    }
+  },
+  "metadata.mkdir_tree": {
+    "corrupt_byte": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes only directories, so the fault finds no file to break."
+    },
+    "truncate": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes only directories, so the fault finds no file to break."
+    },
+    "lost_write": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes only directories, so the fault finds no file to break."
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes only directories, so the fault finds no file to break."
+    },
+    "deleted": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes only directories, so the fault finds no file to break."
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "The fault lands in rank-00000/, and verify's listing check names the directory rank-00000, the 20 entries it expected, and the unexpected entry .nfs000000000001 by its name, and not its path."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, the benchmark's own process removes entries under the target only in setup or teardown, and renames none, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "n/a",
+      "reason": "An op creates a directory and verify lists the rank directories, so the benchmark opens or stats no existing file after setup and the fault breaks no call."
+    },
+    "eio": {
+      "outcome": "n/a",
+      "reason": "The benchmark reads no file's bytes after setup, so the fault breaks no call."
+    },
+    "short_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark reads no file's bytes after setup, so the fault breaks no call."
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes directories and reads or writes no file, so the fault cuts no call."
+    }
+  },
+  "metadata.rename": {
+    "corrupt_byte": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "truncate": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "lost_write": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "The fault lands in rank-00000/, and verify's listing check names the directory rank-00000, the 100 entries it expected, and the unexpected entry .nfs000000000001 by its name, and not its path."
+    },
+    "rename_lost": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "The check names the directory rank-00000, the missing entry f0000000.renamed, and the unexpected entry f0000000, and not the path of rank-00000/f0000000.renamed, the destination of the rename that did nothing."
+    },
+    "rename_twice": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, each op renames a file to a new name, `<name>.renamed`, and the benchmark removes entries only in teardown, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "n/a",
+      "reason": "The benchmark reads no file's bytes after setup, so the fault breaks no call."
+    },
+    "short_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark reads no file's bytes after setup, so the fault breaks no call."
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "`PLACES` runs the fault with file_size=64. The first cut call is verify's `readv` of a renamed file, and `read_into_and_close` reads on until the file ends."
+    }
+  },
+  "metadata.stat": {
+    "corrupt_byte": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "truncate": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "lost_write": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "The fault lands in rank-00000/, and verify's listing check names the directory rank-00000, the 100 entries it expected, and the unexpected entry .nfs000000000001 by its name, and not its path."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, the benchmark's own process removes entries under the target only in setup or teardown, and renames none, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "n/a",
+      "reason": "The benchmark reads no file's bytes after setup, so the fault breaks no call."
+    },
+    "short_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark reads no file's bytes after setup, so the fault breaks no call."
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "`PLACES` runs the fault with file_size=64. The first cut call is verify's `readv` of a file, and `read_into_and_close` reads on until the file ends."
+    }
+  },
+  "metadata.stat@revisit": {
+    "corrupt_byte": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "truncate": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "lost_write": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "Every file the benchmark makes is empty (`file_size` 0), so the fault finds no non-empty file to break."
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "The fault lands in prism-stat-<run_id>/rank-00000/, outside the work directory, and verify's listing check names that directory, the 5 entries it expected, and the unexpected entry .nfs000000000001 by its name, and not its path."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, the benchmark's own process removes entries under the target only in setup or teardown, and renames none, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "n/a",
+      "reason": "The benchmark reads no file's bytes after setup, so the fault breaks no call."
+    },
+    "short_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark reads no file's bytes after setup, so the fault breaks no call."
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "`PLACES` runs the fault with file_size=64. The first cut call is verify's `readv` of a file, and `read_into_and_close` reads on until the file ends."
+    }
+  },
+  "selftest.sleep": {
+    "tests": [
+      "tests/unit/test_selftest.py::test_sleep_past_tolerance_fails"
+    ],
+    "reason": "selftest.sleep opens no file, so no fault has anything to break. Under each fault of FAULTS its runs ended ok with no path broken, so every cell would be n/a. The cited test fails a run whose sleeps overrun and asserts the status and error kind."
+  },
+  "swarm.board": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "The target holds one board, b0, at the start of phase race, so the fault finds no second file whose bytes differ."
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in boards/, which no phase or verify lists, and no call opens or stats the name it plants."
+    },
+    "rename_lost": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "rename_twice": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "failed_removal": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "estale": {
+      "outcome": "counted",
+      "reason": "`PLACES` puts the ESTALE on the reader's first poll of b0 in phase visibility. The reader counts it in the checks' faults and polls on, and ESTALE fails no run, so close_to_open and visible_within_timeout judge all 5 rounds."
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "caught",
+      "kind": "io_error"
+    }
+  },
+  "swarm.board@copyfile": {
+    "corrupt_byte": {
+      "outcome": "not_caught",
+      "status": "ok",
+      "reason": "The fault flips a byte of boards/b0 at the start of phase race. `publish=copyfile` rewrites the board in place, so a race reader that reads the broken bytes counts a torn read under inplace_atomic, which no mount promises, as it counts each read that meets a copy part done, and the writer's next copy rewrites the board, so the run ends ok."
+    },
+    "truncate": {
+      "outcome": "not_caught",
+      "status": "ok",
+      "reason": "The fault cuts boards/b0 to its first half at the start of phase race. `publish=copyfile` rewrites the board in place, so a race reader that reads the broken bytes counts a torn read under inplace_atomic, which no mount promises, as it counts each read that meets a copy part done, and the writer's next copy rewrites the board, so the run ends ok."
+    },
+    "lost_write": {
+      "outcome": "not_caught",
+      "status": "ok",
+      "reason": "The fault turns boards/b0 to zeros at the start of phase race. `publish=copyfile` rewrites the board in place, so a race reader that reads the broken bytes counts a torn read under inplace_atomic, which no mount promises, as it counts each read that meets a copy part done, and the writer's next copy rewrites the board, so the run ends ok."
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "The target holds one board, b0, at the start of phase race, so the fault finds no second file whose bytes differ."
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in boards/, which no phase or verify lists, and no call opens or stats the name it plants."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "Under `publish=copyfile` the writer copies each generation over the board with no rename, and no other call renames under the target, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "Under `publish=copyfile` the writer copies each generation over the board with no rename, and no other call renames under the target, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "estale": {
+      "outcome": "counted",
+      "reason": "`PLACES` puts the ESTALE on the reader's first poll of b0 in phase visibility. The reader counts it in the checks' faults and polls on, and ESTALE fails no run, so close_to_open and visible_within_timeout judge all 5 rounds."
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "caught",
+      "kind": "io_error"
+    }
+  },
+  "swarm.board@held": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "The target holds one board, b0, at the start of phase race, so the fault finds no second file whose bytes differ."
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in boards/, which no phase or verify lists, and no call opens or stats the name it plants."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "At these params each writer appends every generation to the board it holds open, so the benchmark makes no rename or replace under the target after setup, and the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "At these params each writer appends every generation to the board it holds open, so the benchmark makes no rename or replace under the target after setup, and the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At these params each writer appends every generation to the board it holds open, so the benchmark renames nothing under the target after setup, and it removes entries only in teardown, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "counted",
+      "reason": "`PLACES` puts the ESTALE on the reader's first poll of b0 in phase visibility. The reader counts it in the checks' faults and polls on, and ESTALE fails no run, so visible_within_timeout judges all 5 rounds, and write_visible, which also judges the race reads, judges 6 to 8 reads, as the runs with no fault do."
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `write` of the writer's first append to boards/b0 through the fd it holds, and `write_full` writes the rest of the generation with more calls."
+    }
+  },
+  "swarm.checkout": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "foreign_entry": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "`PLACES` lands the fault in repo.git/refs/heads/exp/, which holds the experiments' branches, at the start of phase read. Verify's `git fsck --connectivity-only` rejects the planted name and fails the run as `git fsck --connectivity-only of repo.git failed: error: refs/heads/exp/.nfs000000000001: badRefName`, which names the entry by its path in the repository and not its path."
+    },
+    "rename_lost": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "rename_twice": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "git, a child process, makes every removal and every rename onto an existing name under the target, such as the rename of index.lock over the index in phase commit and the removal of the worktree in phase remove, and the fault does not patch it. At any params, the benchmark's own renames go to new names, and it removes a worktree itself only after git failed to, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "counted",
+      "reason": "`PLACES` puts the ESTALE on the reader's open of exp/r0-0/agents/l0 in phase read. The reader counts it in the check's faults and reads the file once more, so close_to_open judges both reads, and ESTALE fails no run."
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The commit files that readers name as read in phase read were committed in phase commit, and no rank changes them in phase read, so no open finds other bytes than at the stage start."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `write` of an agent file that a commit stages, and `write_full` writes the rest with another call."
+    }
+  },
+  "swarm.eventlog": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "absorbed",
+      "reason": "The fault lands in streams/w000000/ at the start of verify, which judges only the names ending in `.seg` or `.open` of the stream directory it lists, so it passes over the planted name. Teardown's removal of streams/ on rank 0 lists the directory and removes the planted name with the rest, so the run ends ok."
+    },
+    "rename_lost": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "rename_twice": {
+      "outcome": "not_caught",
+      "status": "ok",
+      "reason": "The seal's rename of 000000.open takes effect and then raises ENOENT, and the seal finds 000000.seg in place and counts the rename as done, as a retried NFS RENAME is, so the run ends ok."
+    },
+    "failed_removal": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "estale": {
+      "outcome": "counted",
+      "reason": "`PLACES` puts the ESTALE on the consumer's first look at the manifest of stream 0 in phase append. The consumer counts it in the checks' faults and looks again at its next pass, and ESTALE fails no run, so both checks judge every seal."
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "`PLACES` puts the faults on consumer r1's calls of phase append, for which no rank names a read set, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "caught",
+      "kind": "io_error"
+    }
+  },
+  "swarm.publish": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "rename_lost": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "rename_twice": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "failed_removal": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "scenario_error",
+      "reason": "`PLACES` runs the fault with reap=true, whose phase reap removes every attempt with shutil.rmtree on rank 0. The failed unlink of attempts/p0/a0/MANIFEST fails the run with the EIO that shutil.rmtree raises, which names attempts/p0/a0, the directory that holds the entry, and not the entry."
+    },
+    "estale": {
+      "outcome": "counted",
+      "reason": "`PLACES` puts the ESTALE on the evaluator's first look at a0's MANIFEST in phase publish. The evaluator counts it in the checks' faults and looks again, and ESTALE fails no run, so both checks judge every attempt."
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "`PLACES` puts the faults on evaluator r1's calls of phase publish, for which no rank names a read set, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "absorbed",
+      "reason": "Evaluator r1's look at `attempts/p0/a0/MANIFEST` in phase publish takes the ENOENT as a receipt not published yet, keeps the attempt pending, and looks again, so the checks judge every attempt."
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `write` of a file that an attempt copies into its staging tree, and `write_full` writes the rest with another call."
+    }
+  },
+  "swarm.publish@blob": {
+    "corrupt_byte": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "The fault lands on attempts/p0/CURRENT, the pointer that evaluator r1's refresh reads first in phase evaluate. Its bytes then name no attempt, so close_to_open fails the run, with a message that names the pointer as `p0: CURRENT` and not its path."
+    },
+    "truncate": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "The fault lands on attempts/p0/CURRENT, the pointer that evaluator r1's refresh reads first in phase evaluate. Its bytes then name no attempt, so close_to_open fails the run, with a message that names the pointer as `p0: CURRENT` and not its path."
+    },
+    "lost_write": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "The fault lands on attempts/p0/CURRENT, the pointer that evaluator r1's refresh reads first in phase evaluate. Its bytes then name no attempt, so close_to_open fails the run, with a message that names the pointer as `p0: CURRENT` and not its path."
+    },
+    "other_file": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "The fault lands on attempts/p0/CURRENT, the pointer that evaluator r1's refresh reads first in phase evaluate. Its bytes then name no attempt, so close_to_open fails the run, with a message that names the pointer as `p0: CURRENT` and not its path."
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "rename_lost": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "rename_twice": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "failed_removal": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "estale": {
+      "outcome": "counted",
+      "reason": "`PLACES` puts the ESTALE on the evaluator's first look at a0's MANIFEST in phase publish. The evaluator counts it in the checks' faults and looks again, and ESTALE fails no run, so both checks judge every attempt."
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "`PLACES` puts the faults on evaluator r1's calls of phase publish, for which no rank names a read set, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "absorbed",
+      "reason": "Evaluator r1's look at `attempts/p0/a0/MANIFEST` in phase publish takes the ENOENT as a receipt not published yet, keeps the attempt pending, and looks again, so the checks judge every attempt."
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `write` of a file that an attempt copies into its staging tree, and `write_full` writes the rest with another call."
+    }
+  },
+  "swarm.publish@wide": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in attempts/d0/p0-h0/, a past attempt that holds only the receipt. Phase reap, which `PLACES` turns on, leaves it, and verify skips it when it lists attempts/d0/, so no call opens or stats the name it plants."
+    },
+    "rename_lost": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "rename_twice": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "failed_removal": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "scenario_error",
+      "reason": "`PLACES` runs the fault with reap=true, whose phase reap removes every attempt with shutil.rmtree on rank 0. The failed unlink of attempts/d0/p0-a0/MANIFEST fails the run with the EIO that shutil.rmtree raises, which names attempts/d0/p0-a0, the directory that holds the entry, and not the entry."
+    },
+    "estale": {
+      "outcome": "counted",
+      "reason": "`PLACES` puts the ESTALE on the evaluator's first look at a0's MANIFEST in phase publish. The evaluator counts it in the checks' faults and looks again, and ESTALE fails no run, so both checks judge every attempt."
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "`PLACES` puts the faults on evaluator r1's calls of phase publish, for which no rank names a read set, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "absorbed",
+      "reason": "Evaluator r1's look at `attempts/d0/p0-a0/MANIFEST` in phase publish takes the ENOENT as a receipt not published yet, keeps the attempt pending, and looks again, so the checks judge every attempt."
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `write` of a file that an attempt copies into its staging tree, and `write_full` writes the rest with another call."
+    }
+  },
+  "swarm.sqlite": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in db/, which no phase or verify lists, and no call opens or stats the name it plants."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "SQLite's C library makes every call on the database's files, and the fault does not patch it, so it breaks no call. At these params, in WAL mode, it removes the -wal and -shm files only when teardown closes the connection. With journal=delete, it unlinks the rollback journal after each commit."
+    },
+    "estale": {
+      "outcome": "n/a",
+      "reason": "SQLite opens and reads each database through its own calls, which the fault does not patch, so it breaks no call."
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "SQLite opens, stats, and reads the databases through its own calls, which the fault does not patch, so it breaks no call."
+    },
+    "enoent_once": {
+      "outcome": "n/a",
+      "reason": "SQLite opens, stats, and reads the databases through its own calls, which the fault does not patch, so it breaks no call."
+    },
+    "eio": {
+      "outcome": "n/a",
+      "reason": "SQLite opens, stats, and reads the databases through its own calls, which the fault does not patch, so it breaks no call."
+    },
+    "short_read": {
+      "outcome": "n/a",
+      "reason": "SQLite opens, stats, and reads the databases through its own calls, which the fault does not patch, so it breaks no call."
+    },
+    "slow_call": {
+      "outcome": "n/a",
+      "reason": "SQLite opens, stats, and reads the databases through its own calls, which the fault does not patch, so it breaks no call."
+    },
+    "short_transfer": {
+      "outcome": "n/a",
+      "reason": "SQLite's C library makes every read and write of the database's files, which the fault does not patch, so it cuts no call."
+    }
+  },
+  "swarm.sqlite@host": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "The ranks of one node share one database, db/n000.sqlite, the only file the benchmark names as read, so the fault finds no second file whose bytes differ."
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in db/, which no phase or verify lists, and no call opens or stats the name it plants."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "SQLite's C library makes every call on the database's files, and the fault does not patch it, so it breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "SQLite opens and reads the database through its own calls, which the fault does not patch, so it breaks no call."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "n/a",
+      "reason": "SQLite opens and reads the database through its own calls, which the fault does not patch, so it breaks no call."
+    },
+    "short_read": {
+      "outcome": "n/a",
+      "reason": "SQLite opens and reads the database through its own calls, which the fault does not patch, so it breaks no call."
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "n/a",
+      "reason": "SQLite's C library makes every read and write of the database's files, which the fault does not patch, so it cuts no call."
+    }
+  },
+  "swarm.state": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "absorbed",
+      "reason": "`PLACES` runs the fault with style=link, whose updates and verify list each key's directory, such as state/k00000/, and read only the `v<version>` names there, so the planted name is listed and skipped, and the run ends ok."
+    },
+    "rename_lost": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "rename_twice": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "failed_removal": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "Rank 0 names the keys as read only in verify, when no rank writes them, so no open finds other bytes than at the stage start."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `readv` of a state file, and `read_full` reads on until the file ends."
+    }
+  },
+  "swarm.state@key_dirs": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "absorbed",
+      "reason": "`PLACES` runs the fault with style=link, whose updates and verify list each key's directory, such as state/d0/k00000/, and read only the `v<version>` names there, so the planted name is listed and skipped, and the run ends ok."
+    },
+    "rename_lost": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "rename_twice": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "failed_removal": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "Rank 0 names the keys as read only in verify, when no rank writes them, so no open finds other bytes than at the stage start."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `readv` of a state file, and `read_full` reads on until the file ends."
+    }
+  },
+  "workflow.conda": {
+    "tests": [
+      "tests/unit/test_workflow.py::test_conda_verify_fails_any_other_difference",
+      "tests/unit/test_workflow.py::test_conda_verify_judges_the_records_of_every_env_and_clone",
+      "tests/unit/test_workflow.py::test_failed_conda_clone_judges_the_records_of_its_env0",
+      "tests/unit/test_workflow.py::test_failed_conda_clone_on_rank_1_names_its_own_env0_record"
+    ],
+    "reason": "Its row needs the explicit spec build/smoke/conda-spec.txt, which only CI's smoke job builds from conda-forge, so no run outside CI has fixed the end of any fault, and a cell written without one would be a guess. The cited tests run a fake conda. A run ends with exit 4 and verify_mismatch when conda lists a package too few or one too many, when a conda-meta record that verify reads is cut or listed but missing, when the failed conda list of an env or a clone reports one of its records as corrupted with CorruptedEnvironmentError, and when a failed clone child's env0 holds a cut record or the child reports a record of its env0 as corrupted the same way. A cut env0 record keeps scenario_error when the install or the import fails, and so does a report of another exception or of a file outside the listed prefix's conda-meta."
+  },
+  "workflow.copy_tree": {
+    "corrupt_byte": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "Verify compares each copy with the source tree and names the copy that differs, rank0/copy0/d0000/f00000000, not the source file the fault broke."
+    },
+    "truncate": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "Verify compares each copy with the source tree and names the copy that differs, rank0/copy0/d0000/f00000000, not the source file the fault broke."
+    },
+    "lost_write": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "Verify compares each copy with the source tree and names the copy that differs, rank0/copy0/d0000/f00000000, not the source file the fault broke."
+    },
+    "other_file": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "Verify compares each copy with the source tree and names the copy that differs, rank0/copy0/d0000/f00000000, not the source file the fault broke."
+    },
+    "deleted": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "Verify compares each copy with the source tree and names the copy that lacks the file, rank0/copy0/d0000/f00000000, not the source file the fault deleted."
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "`PLACES` lands the fault in src/d0000/, a directory of the source tree, which the phase lists to copy it. The copy takes the planted name with it, and verify, which lists each copy, fails the run as `rank0/copy0/d0000/.nfs000000000001 is not in the tree manifest`, which names the copy of the entry and not the entry."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, the benchmark's own process removes entries under the target only in setup or teardown, and renames none, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "io_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `readv` of a source file that `copy_file` copies, and `read_full` reads on until the file ends."
+    }
+  },
+  "workflow.git_clone": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "repo.git holds one pack, so the fault finds no second pack whose bytes differ."
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "absorbed",
+      "reason": "The fault lands in repo.git/objects/pack/. `git clone --no-hardlinks` lists the objects directory and copies every file there, the planted one with it, and git reads only the packs and their indexes, so the run ends ok."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "git, a child process, makes every call under the target in a phase, such as the rename of config.lock over config in each clone, and the fault does not patch it, so it breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is verify's `read` of a cloned file, which `read_digest_and_close` reads on until the file ends."
+    }
+  },
+  "workflow.git_clone@status": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in repo.git/objects/pack/ of the source repo, which `mode=status` never reads at any params: each op runs `git status` in a clone that setup populated, and verify reads that clone."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "git, a child process, makes every call under the target in a phase, and the fault does not patch it. The benchmark's own process removes entries under the target only in setup or teardown, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "Each rank names its own worktrees as read in phase status and in verify, and no rank changes them, so no open finds other bytes than at the stage start."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is verify's `read` of a worktree's `.git/index`, which `read_whole_and_close` reads on until the file ends."
+    }
+  },
+  "workflow.python_import": {
+    "corrupt_byte": {
+      "outcome": "n/a",
+      "reason": "The rank's directory stays empty, and the only files are the bytecode that the import phase writes under the pycache prefix. A stored fault lands on one at the start of verify, which reads nothing, as the page says, or finds nothing to break when the prefix path holds a directory whose name starts with a dot, as a conda env under `~/.conda` does."
+    },
+    "truncate": {
+      "outcome": "n/a",
+      "reason": "The rank's directory stays empty, and the only files are the bytecode that the import phase writes under the pycache prefix. A stored fault lands on one at the start of verify, which reads nothing, as the page says, or finds nothing to break when the prefix path holds a directory whose name starts with a dot, as a conda env under `~/.conda` does."
+    },
+    "lost_write": {
+      "outcome": "n/a",
+      "reason": "The rank's directory stays empty, and the only files are the bytecode that the import phase writes under the pycache prefix. A stored fault lands on one at the start of verify, which reads nothing, as the page says, or finds nothing to break when the prefix path holds a directory whose name starts with a dot, as a conda env under `~/.conda` does."
+    },
+    "other_file": {
+      "outcome": "n/a",
+      "reason": "The rank's directory stays empty, and the only files are the bytecode that the import phase writes under the pycache prefix. A stored fault lands on one at the start of verify, which reads nothing, as the page says, or finds nothing to break when the prefix path holds a directory whose name starts with a dot, as a conda env under `~/.conda` does."
+    },
+    "deleted": {
+      "outcome": "n/a",
+      "reason": "The rank's directory stays empty, and the only files are the bytecode that the import phase writes under the pycache prefix. A stored fault lands on one at the start of verify, which reads nothing, as the page says, or finds nothing to break when the prefix path holds a directory whose name starts with a dot, as a conda env under `~/.conda` does."
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "n/a",
+      "reason": "The fault lands in rank0/, the working directory of the child interpreters, whose calls the matrix does not see. The benchmark's own process never lists rank0/ or opens or stats the planted name."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "The only calls under the target after setup are the child interpreters', which the fault does not patch, so it breaks no call."
+    },
+    "estale": {
+      "outcome": "n/a",
+      "reason": "The only calls under the target after setup are the child interpreters', which the fault does not patch, so it breaks no call."
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The child interpreter makes every open, stat, listing, and read of the tree, which the fault does not patch, so it breaks no call."
+    },
+    "enoent_once": {
+      "outcome": "n/a",
+      "reason": "The child interpreter makes every open, stat, listing, and read of the tree, which the fault does not patch, so it breaks no call."
+    },
+    "eio": {
+      "outcome": "n/a",
+      "reason": "The child interpreter makes every open, stat, listing, and read of the tree, which the fault does not patch, so it breaks no call."
+    },
+    "short_read": {
+      "outcome": "n/a",
+      "reason": "The child interpreter makes every open, stat, listing, and read of the tree, which the fault does not patch, so it breaks no call."
+    },
+    "slow_call": {
+      "outcome": "n/a",
+      "reason": "The child interpreter makes every open, stat, listing, and read of the tree, which the fault does not patch, so it breaks no call."
+    },
+    "short_transfer": {
+      "outcome": "n/a",
+      "reason": "The only calls under the target after setup are the child interpreters', which the fault does not patch, so it cuts no call."
+    }
+  },
+  "workflow.python_import@env": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "foreign_entry": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "The benchmark's own process removes entries under the target only in setup or teardown, and renames none, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is verify's `read` of an environment file, which `read_digest_and_close` reads on until the file ends."
+    }
+  },
+  "workflow.tar": {
+    "corrupt_byte": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "Verify compares each archive with the source tree and names the archive member that differs, d0000/f00000000 of rank0/archive-0.tar, not the source file the fault broke."
+    },
+    "truncate": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "Verify compares each archive with the source tree and names the archive member that differs, d0000/f00000000 of rank0/archive-0.tar, not the source file the fault broke."
+    },
+    "lost_write": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "Verify compares each archive with the source tree and names the archive member that differs, d0000/f00000000 of rank0/archive-0.tar, not the source file the fault broke."
+    },
+    "other_file": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "Verify compares each archive with the source tree and names the archive member that differs, d0000/f00000000 of rank0/archive-0.tar, not the source file the fault broke."
+    },
+    "deleted": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "Verify compares each archive with the source tree and names the archive that lacks the member, rank0/archive-0.tar, not the source file the fault deleted."
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "not_caught",
+      "status": "failed",
+      "kind": "verify_mismatch",
+      "reason": "`PLACES` lands the fault in src/d0000/, a directory of the source tree, which the phase lists to archive it. The archive takes the planted name with it, and verify fails the run as `archive-0.tar holds an extra d0000/.nfs000000000001`, which names the archive member and not the entry."
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, the benchmark's own process removes entries under the target only in setup or teardown, and renames none, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "short_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark reads files through file objects, whose buffered reads the fault does not patch, and makes no `os.read`, `os.readv`, or `os.pread` under the target, so the fault breaks no call."
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `write` of a member header to the archive, and `write_full` writes the rest with another call."
+    }
+  },
+  "workflow.untar": {
+    "corrupt_byte": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "truncate": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "lost_write": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "other_file": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "deleted": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "dir_to_file": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "foreign_entry": {
+      "outcome": "caught",
+      "kind": "verify_mismatch"
+    },
+    "rename_lost": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "rename_twice": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no rename or replace under the target after setup, so the fault breaks no call."
+    },
+    "failed_removal": {
+      "outcome": "n/a",
+      "reason": "At any params, the benchmark's own process removes entries under the target only in setup or teardown, and renames none, so the fault breaks no call."
+    },
+    "estale": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "lost_load": {
+      "outcome": "n/a",
+      "reason": "The benchmark makes no `torch.load` or DCP load, so the fault breaks no call."
+    },
+    "stale_read": {
+      "outcome": "n/a",
+      "reason": "The benchmark names no files it reads with `RunContext.read_set`, so the fault keeps no bytes to return."
+    },
+    "enoent_once": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "eio": {
+      "outcome": "caught",
+      "kind": "scenario_error"
+    },
+    "short_read": {
+      "outcome": "absorbed"
+    },
+    "slow_call": {
+      "outcome": "absorbed"
+    },
+    "short_transfer": {
+      "outcome": "absorbed",
+      "reason": "The first cut call is a `write` of an extracted file, and `write_full` writes the rest with another call."
+    }
+  }
+}

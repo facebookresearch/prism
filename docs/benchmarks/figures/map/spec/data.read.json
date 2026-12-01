@@ -1,0 +1,887 @@
+{
+ "name": "data.read",
+ "alt": "System map of data.read with an example of 4 ranks on 2 nodes. Left: rank 0 (followed, with a stopwatch) and rank 1 on node 0, ranks 2 and 3 on node 1. Middle: the shared mount that every node sees (NFS or Lustre). Right: the dataset tree <target>/prism-data-<run_id>/ with d0 to d3, each holding one rank's four 64 MiB files f<i>-s67108864.bin. Setup writes each rank's own files, buffered into its node's page cache, and the rank's syncfs flushes them to the server (untimed). Prepare evicts each rank's share of the files its node will read from that node's page cache (untimed). Then rank 0 reads its share of one seed-0 shuffle, files 10, 9, 13 and 0, each as open, 64 readv of 1 MiB, one readv that returns 0, close, timed per file. Verify rereads them from node 0's page cache, where the timed reads left them, and compares blake2b digests. Teardown then unlinks each rank's own files and removes the empty directories and the root, so the tree is gone at the end.",
+ "title": {
+  "text": "data.read: many ranks read whole files from one dataset",
+  "cite": [
+   "facts:one_liner"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 2,
+  "follows": "The figure follows rank 0 on node 0 and rank 2 on node 1. Ranks 1 and 3 make the same calls on their own share of the files at the same time.",
+  "notes": [
+   {
+    "text": "Every caller is a CPU process: the rank opens, reads, and closes each file itself with os.open, os.readv, and os.close. data.read has no GPU or torch code and requires nothing. It starts no threads. Only a site cache_drop hook, when one is set, runs as a child process of the node's lowest rank, in prepare before the fadvise pass, untimed.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "In this example the 4 ranks own 16 files, 4 each (files_per_rank=4). Rank r writes files 4r to 4r+3 and reads 4 files of one seed-0 shuffle of all 16."
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r1",
+    "kind": "cpu",
+    "rank": 1
+   },
+   {
+    "id": "r2",
+    "kind": "cpu",
+    "rank": 2,
+    "follow": true
+   },
+   {
+    "id": "r3",
+    "kind": "cpu",
+    "rank": 3
+   }
+  ]
+ },
+ "nodes": [
+  {
+   "node": 0,
+   "callers": [
+    {
+     "caller": "r0",
+     "stopwatch": true
+    },
+    {
+     "caller": "r1"
+    }
+   ]
+  },
+  {
+   "node": 1,
+   "callers": [
+    {
+     "caller": "r2"
+    },
+    {
+     "caller": "r3"
+    }
+   ]
+  }
+ ],
+ "nodesNote": {
+  "text": "Ranks do not wait for each other per op."
+ },
+ "windowText": {
+  "text": "phase window open"
+ },
+ "mount": {
+  "lines": [
+   "shared mount",
+   "seen by every node",
+   "(NFS or Lustre)",
+   "at <target>"
+  ]
+ },
+ "storage": {
+  "title": "shared FS (NFS/Lustre)",
+  "root": [
+   "<target>/",
+   "  prism-data-<run_id>/"
+  ],
+  "rows": [
+   {
+    "id": "d0",
+    "depth": 0,
+    "kind": "dir",
+    "text": "d0/",
+    "note": "rank 0 wrote these",
+    "cite": [
+     "facts:measures.details[5]"
+    ]
+   },
+   {
+    "id": "f0",
+    "depth": 1,
+    "text": "f0-s67108864.bin",
+    "note": "rank 0's read 4",
+    "cite": [
+     "computed: random.Random(0).shuffle(range(16))[0::4] = [10, 9, 13, 0]"
+    ]
+   },
+   {
+    "id": "f1",
+    "depth": 1,
+    "text": "f1-s67108864.bin"
+   },
+   {
+    "id": "f2",
+    "depth": 1,
+    "text": "f2-s67108864.bin"
+   },
+   {
+    "id": "f3",
+    "depth": 1,
+    "text": "f3-s67108864.bin"
+   },
+   {
+    "id": "d1",
+    "depth": 0,
+    "kind": "dir",
+    "text": "d1/",
+    "note": "rank 1 wrote these"
+   },
+   {
+    "id": "f4",
+    "depth": 1,
+    "text": "f4-s67108864.bin"
+   },
+   {
+    "id": "f5",
+    "depth": 1,
+    "text": "f5-s67108864.bin"
+   },
+   {
+    "id": "f6",
+    "depth": 1,
+    "text": "f6-s67108864.bin"
+   },
+   {
+    "id": "f7",
+    "depth": 1,
+    "text": "f7-s67108864.bin"
+   },
+   {
+    "id": "d2",
+    "depth": 0,
+    "kind": "dir",
+    "text": "d2/",
+    "note": "rank 2 wrote these"
+   },
+   {
+    "id": "f8",
+    "depth": 1,
+    "text": "f8-s67108864.bin"
+   },
+   {
+    "id": "f9",
+    "depth": 1,
+    "text": "f9-s67108864.bin",
+    "note": "rank 0's read 2",
+    "cite": [
+     "computed: seed-0 shuffle, position 4"
+    ]
+   },
+   {
+    "id": "f10",
+    "depth": 1,
+    "text": "f10-s67108864.bin",
+    "note": "rank 0's read 1",
+    "cite": [
+     "computed: seed-0 shuffle, position 0"
+    ]
+   },
+   {
+    "id": "f11",
+    "depth": 1,
+    "text": "f11-s67108864.bin"
+   },
+   {
+    "id": "d3",
+    "depth": 0,
+    "kind": "dir",
+    "text": "d3/",
+    "note": "rank 3 wrote these"
+   },
+   {
+    "id": "f12",
+    "depth": 1,
+    "text": "f12-s67108864.bin"
+   },
+   {
+    "id": "f13",
+    "depth": 1,
+    "text": "f13-s67108864.bin",
+    "note": "rank 0's read 3",
+    "cite": [
+     "computed: seed-0 shuffle, position 8"
+    ]
+   },
+   {
+    "id": "f14",
+    "depth": 1,
+    "text": "f14-s67108864.bin"
+   },
+   {
+    "id": "f15",
+    "depth": 1,
+    "text": "f15-s67108864.bin"
+   }
+  ]
+ },
+ "phases": [
+  {
+   "id": "setup",
+   "label": "setup",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[0]"
+   ]
+  },
+  {
+   "id": "prepare",
+   "label": "prepare",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[1]"
+   ]
+  },
+  {
+   "id": "list",
+   "label": "list",
+   "note": "off (default)",
+   "off": true,
+   "cite": [
+    "facts:phases[2]"
+   ]
+  },
+  {
+   "id": "read",
+   "label": "read-67108864",
+   "note": "timed",
+   "timed": true,
+   "cite": [
+    "facts:phases[3]"
+   ],
+   "short": "read"
+  },
+  {
+   "id": "verify",
+   "label": "verify",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[4]"
+   ]
+  },
+  {
+   "id": "teardown",
+   "label": "teardown",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[5]"
+   ]
+  },
+  {
+   "id": "record",
+   "label": "record",
+   "note": "the numbers",
+   "cite": [
+    "facts:metrics"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "phase": "setup",
+   "dur": 4,
+   "timed": false,
+   "list": "each rank writes its 4 files",
+   "caption": "Untimed. Each rank lstats its own 4 files of 64 MiB, then makes each in turn. mkdir(root), the lstats, mkdir(d<r>/) and .tmp creation go to the server. The buffered write lands in node 0's page cache (a client may already send it at close). After close and link, the rank lstats the final name and unlinks the .tmp. syncfs flushes dirty data (durability=fsync).",
+   "timer": "Setup is never timed.",
+   "cite": [
+    "facts:phases[0].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d0",
+      "f0",
+      "f1",
+      "f2",
+      "f3"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.3
+     ],
+     "label": [
+      "mkdir root, lstat,",
+      "mkdir d0/ once,",
+      "open(O_CREAT) .tmp"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "f0",
+      "f1",
+      "f2",
+      "f3"
+     ],
+     "dir": "out",
+     "at": [
+      0.3,
+      1
+     ],
+     "label": [
+      "write 4 × 64 MiB",
+      "into node 0's cache;",
+      "close, link, syncfs"
+     ],
+     "reps": 2
+    },
+    {
+     "from": "r1",
+     "to": [
+      "f4",
+      "f5",
+      "f6",
+      "f7"
+     ],
+     "dir": "out",
+     "faint": true
+    },
+    {
+     "from": "r2",
+     "to": [
+      "f8",
+      "f9",
+      "f10",
+      "f11"
+     ],
+     "dir": "out",
+     "faint": true
+    },
+    {
+     "from": "r3",
+     "to": [
+      "f12",
+      "f13",
+      "f14",
+      "f15"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 4,
+   "timed": false,
+   "list": "evict client page cache",
+   "caption": "Untimed. cache=cold: each rank runs syncfs, then opens and fadvises (DONTNEED) its share of its node's read files: rank 0 f0, f10, f9, f13 and its workdir files, and rank 1 f2, f6, f7, f14. Rank 0 checks all 8 and its workdir files with mincore: over 1% cached is cache_not_cold. Node 0's page cache only. A server cache may still hold them.",
+   "timer": "Prepare is never timed.",
+   "cite": [
+    "facts:phases[1].span",
+    "computed:node 0 union in rank order of the sorted read lists: rank 0 [f0, f10, f9, f13] + rank 1 [f2, f6, f7, f14]; split in 2 contiguous shares: rank 0 f0, f10, f9, f13; rank 1 f2, f6, f7, f14 (node 1: rank 2 f3, f5, f8, f15; rank 3 f1, f4, f11, f12)"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "f0",
+      "f9",
+      "f10",
+      "f13"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.55
+     ],
+     "label": [
+      "rank 0 opens its 4,",
+      "fadvise(DONTNEED):",
+      "node 0's cache only"
+     ],
+     "cite": [
+      "computed:node 0 union in rank order of the sorted read lists: rank 0 [f0, f10, f9, f13] + rank 1 [f2, f6, f7, f14]; split in 2 contiguous shares: rank 0 f0, f10, f9, f13; rank 1 f2, f6, f7, f14 (node 1: rank 2 f3, f5, f8, f15; rank 3 f1, f4, f11, f12)"
+     ]
+    },
+    {
+     "from": "r1",
+     "to": [
+      "f2",
+      "f6",
+      "f7",
+      "f14"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.55
+     ],
+     "faint": true
+    },
+    {
+     "from": "r2",
+     "to": [
+      "f3",
+      "f5",
+      "f8",
+      "f15"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.55
+     ],
+     "faint": true
+    },
+    {
+     "from": "r3",
+     "to": [
+      "f1",
+      "f4",
+      "f11",
+      "f12"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.55
+     ],
+     "faint": true
+    },
+    {
+     "from": "r0",
+     "to": [
+      "f0",
+      "f2",
+      "f6",
+      "f7",
+      "f9",
+      "f10",
+      "f13",
+      "f14"
+     ],
+     "dir": "out",
+     "at": [
+      0.55,
+      1
+     ],
+     "label": [
+      "rank 0: stat, open,",
+      "mmap all 8; mincore",
+      "reads node 0's cache"
+     ],
+     "cite": [
+      "computed:node 0 union in rank order of the sorted read lists: rank 0 [f0, f10, f9, f13] + rank 1 [f2, f6, f7, f14]; split in 2 contiguous shares: rank 0 f0, f10, f9, f13; rank 1 f2, f6, f7, f14 (node 1: rank 2 f3, f5, f8, f15; rank 3 f1, f4, f11, f12)"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 2,
+   "timed": false,
+   "list": "barrier, then t0",
+   "caption": "A barrier and an agreement across all ranks, then each rank reads its own clock: t0. The phase window read-67108864 (64 MiB files, one phase per file_size) opens. After this no rank waits for another.",
+   "timer": "Waiting for t0.",
+   "cite": [
+    "facts:measures.details[7]"
+   ]
+  },
+  {
+   "phase": "read",
+   "dur": 5,
+   "timed": true,
+   "list": "op 1: read d2/f10",
+   "caption": "Op span: open(O_RDONLY|O_CLOEXEC) d2/f10-s67108864.bin, 64 readv of 1 MiB (block_size=1 MiB, default), 1 readv that returns 0, close. File 10 is position 0 of the one seed-0 shuffle (seed=0, assign=global, defaults) for 4 ranks. Rank 2 wrote it.",
+   "timer": "Span: one whole-file read.",
+   "cite": [
+    "facts:measures.details[0]"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "f10"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.25
+     ],
+     "label": [
+      "open(O_RDONLY)",
+      "of d2/f10"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "f10"
+     ],
+     "dir": "in",
+     "at": [
+      0.2,
+      0.85
+     ],
+     "label": [
+      "readv 1 MiB ×64",
+      "+1 readv returns 0"
+     ],
+     "reps": 4,
+     "cite": [
+      "facts:measures.details[0]"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "f10"
+     ],
+     "dir": "out",
+     "at": [
+      0.8,
+      1
+     ],
+     "label": [
+      "close"
+     ]
+    },
+    {
+     "from": "r1",
+     "to": [
+      "f14"
+     ],
+     "dir": "in",
+     "faint": true
+    },
+    {
+     "from": "r2",
+     "to": [
+      "f5"
+     ],
+     "dir": "in",
+     "faint": true
+    },
+    {
+     "from": "r3",
+     "to": [
+      "f1"
+     ],
+     "dir": "in",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "read",
+   "dur": 5,
+   "timed": true,
+   "list": "ops 2-4: f9, f13, f0",
+   "caption": "Ops 2, 3 and 4, one span each: d2/f9, d3/f13, d0/f0, each read whole with the same open, 65 readv, close. Each op is one latency sample of 64 MiB. The other ranks read their own shares at the same time.",
+   "timer": "Span: one whole-file read.",
+   "cite": [
+    "computed: seed-0 shuffle positions 4, 8, 12 = files 9, 13, 0"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "f9"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.34
+     ],
+     "label": [
+      "op 2: d2/f9",
+      "open, 65 readv, close"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "f13"
+     ],
+     "dir": "in",
+     "at": [
+      0.33,
+      0.67
+     ],
+     "label": [
+      "op 3: d3/f13",
+      "open, 65 readv, close"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "f0"
+     ],
+     "dir": "in",
+     "at": [
+      0.66,
+      1
+     ],
+     "label": [
+      "op 4: d0/f0",
+      "open, 65 readv, close"
+     ]
+    },
+    {
+     "from": "r1",
+     "to": [
+      "f2"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.34
+     ],
+     "faint": true
+    },
+    {
+     "from": "r1",
+     "to": [
+      "f7"
+     ],
+     "dir": "in",
+     "at": [
+      0.33,
+      0.67
+     ],
+     "faint": true
+    },
+    {
+     "from": "r1",
+     "to": [
+      "f6"
+     ],
+     "dir": "in",
+     "at": [
+      0.66,
+      1
+     ],
+     "faint": true
+    },
+    {
+     "from": "r2",
+     "to": [
+      "f3"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.34
+     ],
+     "faint": true
+    },
+    {
+     "from": "r2",
+     "to": [
+      "f8"
+     ],
+     "dir": "in",
+     "at": [
+      0.33,
+      0.67
+     ],
+     "faint": true
+    },
+    {
+     "from": "r2",
+     "to": [
+      "f15"
+     ],
+     "dir": "in",
+     "at": [
+      0.66,
+      1
+     ],
+     "faint": true
+    },
+    {
+     "from": "r3",
+     "to": [
+      "f11"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.34
+     ],
+     "faint": true
+    },
+    {
+     "from": "r3",
+     "to": [
+      "f4"
+     ],
+     "dir": "in",
+     "at": [
+      0.33,
+      0.67
+     ],
+     "faint": true
+    },
+    {
+     "from": "r3",
+     "to": [
+      "f12"
+     ],
+     "dir": "in",
+     "at": [
+      0.66,
+      1
+     ],
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "read",
+   "dur": 3,
+   "timed": false,
+   "window": true,
+   "list": "4 ops done, t1",
+   "caption": "cache=cold with io_mode=buffered (defaults) reads each file once, so rank 0 stops after its 4 ops even with duration_s=300. Its clock read after the loop is t1. Gaps between spans count in throughput, not in latency.",
+   "timer": "Between spans: not in latency.",
+   "cite": [
+    "facts:measures.details[6]"
+   ]
+  },
+  {
+   "phase": "verify",
+   "dur": 3.5,
+   "timed": false,
+   "list": "reread, check blake2b",
+   "caption": "Untimed. Each rank reopens the files it read (all 4, up to 1,024 per size) and checks each blake2b digest. Each open is a call to the server. The 1 MiB buffered reads come from node 0's page cache, which the timed reads filled, unless the kernel dropped them. Mismatch: verify_mismatch.",
+   "timer": "Verify is never timed.",
+   "cite": [
+    "facts:phases[4].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "f10",
+      "f9",
+      "f13",
+      "f0"
+     ],
+     "dir": "out",
+     "label": [
+      "open ×4 (server);",
+      "reads: node 0's page",
+      "cache, not the server"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "teardown",
+   "dur": 2,
+   "timed": false,
+   "list": "unlink own files",
+   "caption": "Untimed. Each rank unlinks its own files by name, then removes d<r>/ and the root, each only if empty, without listing them (unless keep=true or dataset_dir is set). The last rank there removes the root, so after this step every file, d0/ to d3/, and the root are gone.",
+   "timer": "Teardown is never timed.",
+   "cite": [
+    "facts:phases[5].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "f0",
+      "f1",
+      "f2",
+      "f3",
+      "d0"
+     ],
+     "dir": "out",
+     "label": [
+      "unlink own 4 files",
+      "rmdir d0/ and root",
+      "if empty"
+     ]
+    },
+    {
+     "from": "r1",
+     "to": [
+      "f4",
+      "f5",
+      "f6",
+      "f7"
+     ],
+     "dir": "out",
+     "faint": true
+    },
+    {
+     "from": "r2",
+     "to": [
+      "f8",
+      "f9",
+      "f10",
+      "f11"
+     ],
+     "dir": "out",
+     "faint": true
+    },
+    {
+     "from": "r3",
+     "to": [
+      "f12",
+      "f13",
+      "f14",
+      "f15"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "record",
+   "dur": 4,
+   "timed": false,
+   "list": "what is reported",
+   "caption": "At defaults the record holds one timed phase, read-67108864 (list is off): one latency sample per whole-file op, open to close, 4 per rank. Setup, prepare, verify and teardown are never inside a sample. The tree shows the dataset while it existed: teardown removed it.",
+   "timer": "Timed: read-67108864 spans.",
+   "cite": [
+    "facts:phases[3].span",
+    "facts:measures.op",
+    "facts:measures.details[3]",
+    "facts:metrics[3]"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "text": "throughput_bps = bytes read by all ranks / the longest rank window (t0 to t1). Dashboard headline: throughput_bps at 64 MiB with io_mode=direct, not the buffered default.",
+   "cite": [
+    "facts:metrics[0]",
+    "facts:metrics[1]"
+   ]
+  },
+  {
+   "text": "latency.p50_ns / p99_ns: one sample is one whole-file op, pooled over ranks. ops_per_s: files per second over the same window.",
+   "cite": [
+    "facts:metrics[2]",
+    "facts:metrics[3]"
+   ]
+  },
+  {
+   "text": "cache.residency_before_pct: percent of the first node's read files and workdir files in its page cache, measured before the phase (at most 1 % for cold). residency_min_pct and residency_max_pct give the lowest and highest node.",
+   "cite": [
+    "facts:metrics[8]"
+   ]
+  },
+  {
+   "text": "straggler_ratio: the slowest rank's window over the lower median window. Each rank reads its files once and stops before duration_s=300, so the ratio compares durations.",
+   "cite": [
+    "facts:metrics[6]"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,124 @@
+# site: launch.ranks_per_node=64
+# scenarios: metadata.stat, swarm.eventlog, swarm.sqlite, workflow.python_import
+# node-hours per system: at most 8.44 at limits.max_job_minutes=5, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: agent-home
+intent: >-
+  how the files that agent harnesses keep in their home, transcripts, a shared
+  write-ahead-log database, hook interpreters, and lookups of missing names, cost
+  on the home mount at 1, 16, and 64 sessions per node, each against node-local
+  storage
+# A session is one process that owns a harness home. The site gives 64 ranks per
+# node, so the ranks of a job share one node and its ranks are its sessions per
+# node. The transcript job is the exception: writers_per_rank sets its sessions,
+# and its second rank is a reader on the same node that reopens each live
+# transcript and rereads it whole every second. Each job on home has a twin on
+# local with the same params at the same density.
+# No criteria: read each phase's latencies beside its twin, and the hazard rows of
+# the transcript job. To bound a result, add a criterion such as latency.p99_ns
+# <= 50 ms on the sqlite-host job.
+targets:
+  home: /mnt/shared/prism
+  local: /tmp/prism-local
+defaults:
+  repeat: 3
+jobs:
+  # One transcript per session, closed after each append of the 2 records of a
+  # tool call, at the public think pacing. A segment seals 287 s after its first
+  # record, so in 60 s no segment seals and the reader rereads open transcripts.
+  - name: transcript
+    scenario: swarm.eventlog
+    target: home
+    ranks: 2
+    params: &transcript
+      writer_fd: close
+      flush: none
+      records_per_s: 0
+      records_per_call: 2
+      think_profile: public-openhands@1
+      seal_interval_s: 287
+      segment_bytes: 64MiB
+      poll: reopen
+      poll_interval_ms: 1000
+      consume: tail
+      placement: same_node
+      consumers: 1
+      timeout_s: 60
+      duration_s: 60
+    matrix: &writers
+      writers_per_rank: [1, 16, 64]
+  - name: transcript-local
+    scenario: swarm.eventlog
+    target: local
+    ranks: 2
+    params: *transcript
+    matrix: *writers
+  # Every session of a node commits to the node's one write-ahead-log database,
+  # beside one reader per session that reads it every second.
+  - name: sqlite-host
+    scenario: swarm.sqlite
+    target: home
+    params: &sqlite_host
+      share: host
+      journal: wal
+      synchronous: full
+      busy_timeout_ms: 30000
+      readers_per_rank: 1
+      read_interval_ms: 1000
+      txns_per_rank: 30000
+      row_size: 256
+      duration_s: 60
+    matrix: &sessions
+      ranks: [1, 16, 64]
+  - name: sqlite-host-local
+    scenario: swarm.sqlite
+    target: local
+    params: *sqlite_host
+    matrix: *sessions
+  # Each session commits to its own write-ahead-log database.
+  - name: sqlite-private
+    scenario: swarm.sqlite
+    target: home
+    params: &sqlite_private
+      share: private
+      journal: wal
+      synchronous: full
+      busy_timeout_ms: 30000
+      txns_per_rank: 30000
+      row_size: 256
+      duration_s: 60
+    matrix: *sessions
+  - name: sqlite-private-local
+    scenario: swarm.sqlite
+    target: local
+    params: *sqlite_private
+    matrix: *sessions
+  # A hook: an interpreter start that imports a standard library module, with its
+  # bytecode in one cache directory on the target.
+  - name: hooks
+    scenario: workflow.python_import
+    target: home
+    params: &hooks
+      module: json
+      pycache: prefix
+      events: 50
+    matrix: *sessions
+  - name: hooks-local
+    scenario: workflow.python_import
+    target: local
+    params: *hooks
+    matrix: *sessions
+  # Stats of names that do not exist, as a harness probes for optional files.
+  - name: names
+    scenario: metadata.stat
+    target: home
+    params: &names
+      names: missing
+      files_per_rank: 1000
+      duration_s: 60
+    matrix: *sessions
+  - name: names-local
+    scenario: metadata.stat
+    target: local
+    params: *names
+    matrix: *sessions

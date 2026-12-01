@@ -1,0 +1,57 @@
+# site: launch.ranks_per_node=4
+# scenarios: coord.replace
+# node-hours per system: at most 12.25 at limits.max_job_minutes=10, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: generation-broadcast
+intent: >-
+  Whether readers on other nodes always read a whole, current generation when
+  a writer publishes each new version as a directory behind a renamed pointer,
+  and how long one reader's refresh takes.
+# Rank 0 writes. Under cross_node only readers on another node judge it: at 8
+# ranks (2 nodes) the 4 ranks of node 1, at 32 ranks (8 nodes) 28 ranks; the
+# other ranks of node 0 judge nothing. A version is 16 files of 4 MiB (64 MiB) or
+# of 64 MiB (1 GiB). Each reader holds one version in memory, 1 GiB at the large
+# size, 4 GiB per node. A new version every 10 s for 10 rounds; readers refresh
+# every second; keep_versions 2 removes the version three back while readers may
+# hold it, as a retention policy does. A torn, missing, or older version fails
+# the run where the mount promises atomic_replace, but a phase read whose open
+# of a file of a version that a round removes finds it missing can be a retry,
+# which counts in no check, as the coord.replace page defines. A retry is a
+# missing file after all when a later read by that reader opens that file,
+# unless that read is a mixed read. Where the mount also promises
+# close_to_open, it is one too when a later read by that reader finds the
+# pointer naming a version at most 2 past the retry's. pointer-local runs the
+# same versions with every rank on one node of node-local disk.
+# The 32-rank cells span 8 nodes, which makes this a dense campaign, so ask the
+# storage owner before you run any stage of it (docs/scheduling.md).
+targets:
+  fs: /mnt/shared/prism
+  local: /tmp/prism-local
+defaults:
+  repeat: 3
+jobs:
+  - name: pointer
+    scenario: coord.replace
+    target: fs
+    params: &pointer
+      unit: tree
+      mutate: swap
+      tree_files: 16
+      keep_versions: 2
+      writers: 1
+      files: 1
+      replaces: 10
+      replace_interval_ms: 10000
+      read_interval_ms: 1000
+      timeout_s: 120
+      placement: cross_node
+    matrix:
+      file_size: [4MiB, 64MiB]
+      ranks: [8, 32]
+  - name: pointer-local
+    scenario: coord.replace
+    target: local
+    ranks: 4
+    params: {<<: *pointer, placement: same_node}
+    matrix:
+      file_size: [4MiB, 64MiB]

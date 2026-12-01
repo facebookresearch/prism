@@ -1,0 +1,113 @@
+# site: launch.ranks_per_node=1, every CPU to the rank
+# scenarios: agent.session
+# node-hours per system: at most 220.22 at limits.max_job_minutes=90, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: capacity-regime-map
+intent: tell whether a step slows with the files on a node or with the agents on it, by a working-set ladder and a fixed-inode control
+# Agents per node equals agents_per_rank. `prism report` judges each agents sweep
+# in agent_scaling, pairs each level on fs with the same level on local in
+# agent_cost, and the graphs page draws the working-set ladder of each target,
+# so the plan has no criteria.
+#
+#   ws-*          250, 1,000, 4,000, and 16,000 files per agent at a 16 KiB mean
+#                 (total_bytes = num_files x 16384), so the workspaces of a node
+#                 hold agents x num_files files.
+#   ws-1k-noedit  ws-1k with edit_files 0, so that no step replaces a file with
+#                 a new inode: the baseline of inode-link.
+#   inode-link    ws-1k-noedit with start_method hardlink, so the workspaces of
+#                 every level share the 1,000 inodes of the source tree while
+#                 their names grow with the agents.
+#
+# Teardown removes each agent's workspace one after another, one unlink at a
+# time, so the fs ws-16k jobs at 64 and 128 agents, whose workspaces hold
+# 1,024,000 and 2,048,000 files, take the longest to tear down (inferred). Each
+# job gets 90 minutes. Size the limit from a calibration run of the largest cell
+# on your own system, whose record holds its teardown time in teardown_ns.
+# Submitting the 6 fs ws-16k jobs at 64 and 128 agents with --only in a
+# campaign of their own at 90 minutes, and the other jobs in a campaign at 30
+# minutes, bounds the two at 12.07 and 71.17 node-hours.
+#
+# Each job on fs has a twin on local with the same params. Set each iterations
+# to ceil(1.5 x the 1-agent node-local steps/s x 60) from a calibration run, so
+# that no agent runs out of steps before duration_s ends.
+targets:
+  fs: /mnt/shared/prism
+  local: /tmp/prism-local
+defaults:
+  repeat: 3
+  params:
+    files_per_dir: 1000
+    size_distribution: lognormal
+    start_method: copy
+    share: private
+    search: pick
+    search_files: 20
+    edit_files: 2
+    note_size: 256
+    peer_reads: 0
+    think_ms: 0
+    keep: false
+    duration_s: 60
+jobs:
+  - name: ws-250
+    scenario: agent.session
+    target: fs
+    params: &ws-250 {num_files: 250, total_bytes: 4096000, iterations: 120000}
+    matrix: &levels
+      ranks: [1]
+      agents_per_rank: [1, 16, 64, 128]
+  - name: ws-250-local
+    scenario: agent.session
+    target: local
+    params: *ws-250
+    matrix: *levels
+  - name: ws-1k
+    scenario: agent.session
+    target: fs
+    params: &ws-1k {num_files: 1000, total_bytes: 16384000, iterations: 60000}
+    matrix: *levels
+  - name: ws-1k-local
+    scenario: agent.session
+    target: local
+    params: *ws-1k
+    matrix: *levels
+  - name: ws-4k
+    scenario: agent.session
+    target: fs
+    params: &ws-4k {num_files: 4000, total_bytes: 65536000, iterations: 20000}
+    matrix: *levels
+  - name: ws-4k-local
+    scenario: agent.session
+    target: local
+    params: *ws-4k
+    matrix: *levels
+  - name: ws-16k
+    scenario: agent.session
+    target: fs
+    params: &ws-16k {num_files: 16000, total_bytes: 262144000, iterations: 10000}
+    matrix: *levels
+  - name: ws-16k-local
+    scenario: agent.session
+    target: local
+    params: *ws-16k
+    matrix: *levels
+  - name: ws-1k-noedit
+    scenario: agent.session
+    target: fs
+    params: &noedit {<<: *ws-1k, edit_files: 0}
+    matrix: *levels
+  - name: ws-1k-noedit-local
+    scenario: agent.session
+    target: local
+    params: *noedit
+    matrix: *levels
+  - name: inode-link
+    scenario: agent.session
+    target: fs
+    params: &link {<<: *noedit, start_method: hardlink}
+    matrix: *levels
+  - name: inode-link-local
+    scenario: agent.session
+    target: local
+    params: *link
+    matrix: *levels

@@ -1,0 +1,14 @@
+# Dependabot opens a monthly pull request that bumps the GitHub Actions of
+# .github/workflows/ to their latest versions. It leaves pyproject.toml alone,
+# because its dependency floors are the oldest versions that pass the floor check
+# in CONTRIBUTING.md, not the latest ones.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns:
+          - "*"

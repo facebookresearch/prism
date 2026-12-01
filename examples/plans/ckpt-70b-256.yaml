@@ -1,0 +1,37 @@
+schema: prism.plan/v1
+name: ckpt-70b-256
+intent: qualify /mnt/scratch for 256-rank checkpointing of a 70B model
+# 70B params in bf16 are 140,000,000,000 bytes, saved sharded over the ranks with
+# DCP. target_bytes is each rank's shard, 140,000,000,000 / 256 = 546,875,000
+# bytes. The load's setup saves one checkpoint per event (5 by default, about
+# 700 GB per job), and each load event reads back its own checkpoint.
+targets:
+  scratch: /mnt/scratch
+defaults:
+  repeat: 3
+  ranks: 256
+  params:
+    target_bytes: 546875000
+    dtype: bfloat16
+jobs:
+  - name: save
+    scenario: checkpoint.dcp_save
+    target: scratch
+  - name: load
+    scenario: checkpoint.dcp_load
+    target: scratch
+criteria:
+  - job: save
+    phase: save
+    metric: throughput_bps
+    op: ">="
+    value: 10
+    unit: GB/s
+    aggregate: median
+  - job: load
+    phase: load
+    metric: throughput_bps
+    op: ">="
+    value: 10
+    unit: GB/s
+    aggregate: median

@@ -1,0 +1,25 @@
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+# SPDX-License-Identifier: MIT
+# The fio write sample of `prism selfcheck`, which sets PRISM_SELFCHECK_FILE_SIZE and
+# runs it once per round, then selfcheck-read.fio on the file it wrote.
+[global]
+ioengine=psync
+direct=1
+bs=1M
+numjobs=1
+nrfiles=1
+filesize=${PRISM_SELFCHECK_FILE_SIZE}
+# fio.job runs fio in <target>/prism-fio-<run_id>/r0 and removes that directory, so
+# the file goes two levels up, in the target selfcheck owns, where the read job finds it.
+filename_format=../../selfcheck.fio.data
+fsync_on_close=1
+# refill_buffers stays off here. Refilling every buffer costs CPU (fio HOWTO, "scramble_buffers") and slows this one psync stream below data.write's pre-filled pool.
+# scramble_buffers, on by default, stamps an offset and a time into every 512 bytes of the buffer (fio HOWTO, "scramble_buffers"), which makes it slightly compressible, so a compressing file system such as btrfs with compress-force stores fio's files compressed and writes them slower than data.write's incompressible payload.
+scramble_buffers=0
+# data.write extends each file as it writes, and fio preallocates by default (fio HOWTO, "fallocate").
+fallocate=none
+
+[seq-write]
+# data.write creates each file inside its timed write, and so does fio here. fio.job lays out no file for a write-only section with create_on_open, so fio opens the file with O_CREAT in its timed run (fio HOWTO, "create_on_open").
+create_on_open=1
+rw=write

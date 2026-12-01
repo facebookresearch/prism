@@ -1,0 +1,229 @@
+{
+ "schema": "prism.xcheck/v1",
+ "case": "swarm.sqlite/private-wal",
+ "scenario": "swarm.sqlite",
+ "scenario_version": 3,
+ "mode": "compare",
+ "row": "commit",
+ "statistic": "mean time of one committed transaction",
+ "params": {
+  "share": "private",
+  "journal": "wal"
+ },
+ "world_size": 1,
+ "num_nodes": 1,
+ "fs_type": "xfs",
+ "export": null,
+ "source_digest": "3f1c9a20b7d4",
+ "bundle_digest": null,
+ "run_ids": [
+  "swarm.sqlite-20261110T101500Z-1a2b3c00",
+  "swarm.sqlite-20261110T101501Z-1a2b3c01",
+  "swarm.sqlite-20261110T101502Z-1a2b3c02",
+  "swarm.sqlite-20261110T101503Z-1a2b3c03",
+  "swarm.sqlite-20261110T101504Z-1a2b3c04",
+  "swarm.sqlite-20261110T101505Z-1a2b3c05",
+  "swarm.sqlite-20261110T101506Z-1a2b3c06",
+  "swarm.sqlite-20261110T101507Z-1a2b3c07",
+  "swarm.sqlite-20261110T101508Z-1a2b3c08",
+  "swarm.sqlite-20261110T101509Z-1a2b3c09",
+  "swarm.sqlite-20261110T101510Z-1a2b3c10",
+  "swarm.sqlite-20261110T101511Z-1a2b3c11"
+ ],
+ "tool": {
+  "name": "sqlite3",
+  "license": "public domain",
+  "path": "/usr/bin/sqlite3",
+  "real": "/usr/bin/sqlite3",
+  "version": "3.34.1 2021-01-20 14:10:07",
+  "sha256": "9c1e5a079c1e5a079c1e5a079c1e5a079c1e5a079c1e5a079c1e5a079c1e5a07",
+  "fs_type": "xfs",
+  "origin": "host",
+  "error": null
+ },
+ "started_at": "2026-11-10T10:15:00.000000Z",
+ "samples": [
+  {
+   "round": 0,
+   "side": "prism",
+   "t_start_s": 0.0,
+   "wall_s": 4.07,
+   "value": 1910000.0
+  },
+  {
+   "round": 0,
+   "side": "reference",
+   "t_start_s": 4.07,
+   "wall_s": 4.25,
+   "value": 2000000.0
+  },
+  {
+   "round": 1,
+   "side": "reference",
+   "t_start_s": 8.32,
+   "wall_s": 4.27,
+   "value": 2010000.0
+  },
+  {
+   "round": 1,
+   "side": "prism",
+   "t_start_s": 12.59,
+   "wall_s": 4.15,
+   "value": 1950000.0
+  },
+  {
+   "round": 2,
+   "side": "prism",
+   "t_start_s": 16.74,
+   "wall_s": 4.29,
+   "value": 2020000.0
+  },
+  {
+   "round": 2,
+   "side": "reference",
+   "t_start_s": 21.03,
+   "wall_s": 4.35,
+   "value": 2050000.0
+  },
+  {
+   "round": 3,
+   "side": "reference",
+   "t_start_s": 25.38,
+   "wall_s": 4.23,
+   "value": 1990000.0
+  },
+  {
+   "round": 3,
+   "side": "prism",
+   "t_start_s": 29.61,
+   "wall_s": 4.01,
+   "value": 1880000.0
+  },
+  {
+   "round": 4,
+   "side": "prism",
+   "t_start_s": 33.62,
+   "wall_s": 4.19,
+   "value": 1970000.0
+  },
+  {
+   "round": 4,
+   "side": "reference",
+   "t_start_s": 37.81,
+   "wall_s": 4.29,
+   "value": 2020000.0
+  },
+  {
+   "round": 5,
+   "side": "reference",
+   "t_start_s": 42.1,
+   "wall_s": 4.33,
+   "value": 2040000.0
+  },
+  {
+   "round": 5,
+   "side": "prism",
+   "t_start_s": 46.43,
+   "wall_s": 4.35,
+   "value": 2050000.0
+  },
+  {
+   "round": 6,
+   "side": "prism",
+   "t_start_s": 50.78,
+   "wall_s": 4.11,
+   "value": 1930000.0
+  },
+  {
+   "round": 6,
+   "side": "reference",
+   "t_start_s": 54.89,
+   "wall_s": 4.25,
+   "value": 2000000.0
+  },
+  {
+   "round": 7,
+   "side": "reference",
+   "t_start_s": 59.14,
+   "wall_s": 4.37,
+   "value": 2060000.0
+  },
+  {
+   "round": 7,
+   "side": "prism",
+   "t_start_s": 63.51,
+   "wall_s": 4.23,
+   "value": 1990000.0
+  },
+  {
+   "round": 8,
+   "side": "prism",
+   "t_start_s": 67.74,
+   "wall_s": 4.27,
+   "value": 2010000.0
+  },
+  {
+   "round": 8,
+   "side": "reference",
+   "t_start_s": 72.01,
+   "wall_s": 4.31,
+   "value": 2030000.0
+  },
+  {
+   "round": 9,
+   "side": "reference",
+   "t_start_s": 76.32,
+   "wall_s": 4.21,
+   "value": 1980000.0
+  },
+  {
+   "round": 9,
+   "side": "prism",
+   "t_start_s": 80.53,
+   "wall_s": 4.05,
+   "value": 1900000.0
+  },
+  {
+   "round": 10,
+   "side": "prism",
+   "t_start_s": 84.58,
+   "wall_s": 4.17,
+   "value": 1960000.0
+  },
+  {
+   "round": 10,
+   "side": "reference",
+   "t_start_s": 88.75,
+   "wall_s": 4.27,
+   "value": 2010000.0
+  },
+  {
+   "round": 11,
+   "side": "reference",
+   "t_start_s": 93.02,
+   "wall_s": 4.39,
+   "value": 2070000.0
+  },
+  {
+   "round": 11,
+   "side": "prism",
+   "t_start_s": 97.41,
+   "wall_s": 4.31,
+   "value": 2030000.0
+  }
+ ],
+ "notes": [],
+ "verdict": "pass",
+ "reason": null,
+ "result": {
+  "median_ratio": 0.972636815920398,
+  "interval": [
+   0.9595959595959596,
+   0.9853658536585366
+  ],
+  "band": [
+   0.9,
+   1.1
+  ]
+ }
+}

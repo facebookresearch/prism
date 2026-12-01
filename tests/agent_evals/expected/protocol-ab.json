@@ -1,0 +1,67 @@
+{
+  "scenarios": [
+    "checkpoint.torch_save",
+    "data.read",
+    "data.write",
+    "metadata.create",
+    "metadata.stat"
+  ],
+  "targets": [
+    null,
+    null
+  ],
+  "ranks": {
+    "min": 1,
+    "max": 8
+  },
+  "criteria": [
+    {
+      "metric": "ops_per_s",
+      "op": ">=",
+      "baseline_target": true,
+      "vary": [
+        "fs_type",
+        "mountproto",
+        "mountvers",
+        "vers"
+      ]
+    },
+    {
+      "metric": "throughput_bps",
+      "op": ">=",
+      "baseline_target": true,
+      "vary": [
+        "fs_type",
+        "mountproto",
+        "mountvers",
+        "vers"
+      ]
+    }
+  ],
+  "params": {
+    "checkpoint.torch_save": {
+      "device": {
+        "in": [
+          "cpu"
+        ]
+      }
+    },
+    "data.read": {
+      "file_size": {
+        "min": 1073741824,
+        "max": 1073741824
+      },
+      "cache": {
+        "in": [
+          "cold"
+        ]
+      }
+    },
+    "data.write": {
+      "file_size": {
+        "min": 1073741824,
+        "max": 1073741824
+      }
+    }
+  }
+}

@@ -1,0 +1,1102 @@
+{
+ "name": "swarm.publish",
+ "style": "map",
+ "inputs_sha256": "3a2b424404edf33b974f6719fb81bc2a0a60c8abe97d94217c2498a8c951c250",
+ "loop_s": 36,
+ "checkpoints": [
+  1.8,
+  5.5,
+  9.3,
+  12.8,
+  16.3,
+  19.8,
+  23.5,
+  27,
+  29.8,
+  32,
+  34.5
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 3.5,
+   "phase": "setup",
+   "step": "1/11"
+  },
+  {
+   "t0": 3.5,
+   "t1": 7.5,
+   "phase": "publish",
+   "step": "2/11"
+  },
+  {
+   "t0": 7.5,
+   "t1": 11,
+   "phase": "publish",
+   "step": "3/11"
+  },
+  {
+   "t0": 11,
+   "t1": 14.5,
+   "phase": "publish",
+   "step": "4/11"
+  },
+  {
+   "t0": 14.5,
+   "t1": 18,
+   "phase": "publish",
+   "step": "5/11"
+  },
+  {
+   "t0": 18,
+   "t1": 21.5,
+   "phase": "prepare",
+   "step": "6/11"
+  },
+  {
+   "t0": 21.5,
+   "t1": 25.5,
+   "phase": "evaluate",
+   "step": "7/11"
+  },
+  {
+   "t0": 25.5,
+   "t1": 28.5,
+   "phase": "evaluate",
+   "step": "8/11"
+  },
+  {
+   "t0": 28.5,
+   "t1": 31,
+   "phase": "verify",
+   "step": "9/11"
+  },
+  {
+   "t0": 31,
+   "t1": 33,
+   "phase": "teardown",
+   "step": "10/11"
+  },
+  {
+   "t0": 33,
+   "t1": 36,
+   "phase": "record",
+   "step": "11/11"
+  }
+ ],
+ "labels": [
+  {
+   "text": "swarm.publish: publish a tree, read it from another node",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "animation 36 s · defaults",
+   "where": "title"
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0, a publisher on node 0, and rank 7, the evaluator on node 1 that judges ranks 0, 1, 2. Ranks 1, 2, 4, 5, 6 publish the same way, and rank 3 on node 0 judges ranks 4, 5, 6.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    },
+    {
+     "src": "explain.json:measures.details[6]"
+    }
+   ]
+  },
+  {
+   "text": "Roles at the defaults: evaluators=null gives 2 evaluators on nodes of 2 or more ranks, the highest rank of each of the last 2 nodes (ranks 3 and 7 in this example). The other 6 ranks publish.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "Each rank plays one agent of a research swarm, a publisher or an evaluator, in its own process. It is a plain CPU process: no agent model, thread, fork, or child process, and swarm.publish requires nothing (no torch, no GPU).",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "Step 1 of 11, setup: trees, mkdir p<r>",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Each publisher writes the seeded tree (1000 files, 64 MiB) in its node's temp dir off the target and makes attempts/p<rank>/. Rank 0 sends its receipt to all ranks. In memory, rank 7 selects all 12 attempts of ranks 0, 1, 2 to judge. It builds the tree's bytes from seed and allocates an attempt buffer, two copies of total_bytes.",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    }
+   ]
+  },
+  {
+   "text": "Step 2 of 11, publish: op 1: copy tree",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:tree_sizes(1000, 67108864, 'lognormal', 0) runs from 1993 to 637843 bytes, all below COPY_CHUNK = 1048576"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:tree_sizes(1000, 67108864, 'lognormal', 0) runs from 1993 to 637843 bytes, all below COPY_CHUNK = 1048576"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "Rank 0's op 1 span starts. copy_tree makes a0.staging/ and d0000/, then per file: open src (node temp dir, O_RDONLY), open copy (O_WRONLY|O_CREAT|O_TRUNC), readv, readv to 0, write once, readv to 0, close src, close copy. No fsync.",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:tree_sizes(1000, 67108864, 'lognormal', 0) runs from 1993 to 637843 bytes, all below COPY_CHUNK = 1048576"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "Step 3 of 11, publish: op 1: receipt",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    },
+    {
+     "src": "computed:sum over tree_sizes(1000, 67108864, 'lognormal', 0) of len('d0000/f%08d' % k) + len(str(size)) + 128 + 3 gives 151105"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    },
+    {
+     "src": "computed:sum over tree_sizes(1000, 67108864, 'lognormal', 0) of len('d0000/f%08d' % k) + len(str(size)) + 128 + 3 gives 151105"
+    }
+   ]
+  },
+  {
+   "text": "Same span: rename(a0.staging, a0), open a0/MANIFEST.tmp with O_WRONLY|O_CREAT|O_EXCL, write the 151,105-byte receipt (path, size, blake2b per file), close, rename it to MANIFEST. The span ends. Rank 7's next look reads the receipt: p0/a0 seen.",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    },
+    {
+     "src": "computed:sum over tree_sizes(1000, 67108864, 'lognormal', 0) of len('d0000/f%08d' % k) + len(str(size)) + 128 + 3 gives 151105"
+    }
+   ]
+  },
+  {
+   "text": "Step 4 of 11, publish: ops 2-4: a1-a3",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].read"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].read"
+    }
+   ]
+  },
+  {
+   "text": "Ops 2 to 4 publish a1, a2, a3 the same way, one span each, and rank 0's window ends. Rank 7 looks again with no sleep (poll_interval_ms=0) until it has seen all 12 receipts it awaits, so the phase's wall time holds its wait.",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].read"
+    }
+   ]
+  },
+  {
+   "text": "Step 5 of 11, publish: untimed count and reread",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Untimed, after each rank's own window. Each publisher writes its attempt count to published/p<rank> by a rename (duration_s=300 sets a stonewall), and every rank learns the counts. Rank 7 then rereads every file of its 12 attempts and checks size and blake2b.",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Step 6 of 11, prepare: drop assigned attempts",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. With cache=cold, rank 0 syncs and advises the attempts of ranks 4, 5, 6 for node 0. Rank 4 does the same for the attempts of ranks 0, 1, 2 on node 1. Each checks with mincore that at most 1% stays cached.",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 7 of 11, evaluate, rank 7's spans: rank 7 reads p0/a0",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Timed on rank 7's clock. Read p0/a0/MANIFEST and compare it with the receipt. Open each of 1000 files, readv to EOF into one attempt buffer, and close it. No hashing in the span. Between ops, rank 7 compares each size with the receipt and each file's bytes with the seeded tree. This counts in wall_ns and rates. Rank 0 has no evaluate op. Its window closes at once.",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 8 of 11, evaluate, rank 7's spans: rank 7: ops 2-12",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    }
+   ]
+  },
+  {
+   "text": "Rank 7 reads its other 11 attempts, p0/a1 to p2/a3, one span each on its own clock. Rank 3 reads the 12 attempts of ranks 4, 5, 6 on its own clock. Publishers such as rank 0 have no op in this phase, and their windows close at once.",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    }
+   ]
+  },
+  {
+   "text": "Step 9 of 11, verify: reread",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Rank 7 first rereads by path every file of the 12 attempts it saw and checks size and blake2b. A promised violation fails the run (exit 4).",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 10 of 11, teardown: remove it all",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[7].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[7].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Each publisher removes its source tree from the node temp dir. After a barrier, rank 0 removes attempts/ and published/.",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[7].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 11 of 11, record: what is reported",
+   "where": "caption step 11",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 11",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "Two timed phases. publish: one sample per attempt, from the copy's first mkdir to the MANIFEST rename. evaluate: one sample per attempt read. Looks, rereads, cache preparation, and verify are in no sample.",
+   "where": "caption step 11",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "node 0",
+   "where": "node"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "caller"
+  },
+  {
+   "text": "publisher: op spans in publish only",
+   "where": "caller note",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "node 1",
+   "where": "node"
+  },
+  {
+   "text": "rank 7 · CPU process · node 1",
+   "where": "caller"
+  },
+  {
+   "text": "evaluator of 0, 1, 2: op spans in evaluate only",
+   "where": "caller note",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "Not drawn: ranks 1, 2 (node 0) and 4, 5, 6 (node 1) publish like rank 0; rank 3 (node 0) judges ranks 4, 5, 6.",
+   "where": "node column note",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "stopwatch",
+   "where": "stopwatch"
+  },
+  {
+   "text": "Setup is never timed.",
+   "where": "stopwatch step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    }
+   ]
+  },
+  {
+   "text": "Span: one attempt's publish.",
+   "where": "stopwatch step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:tree_sizes(1000, 67108864, 'lognormal', 0) runs from 1993 to 637843 bytes, all below COPY_CHUNK = 1048576"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "Span: one attempt's publish.",
+   "where": "stopwatch step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    },
+    {
+     "src": "computed:sum over tree_sizes(1000, 67108864, 'lognormal', 0) of len('d0000/f%08d' % k) + len(str(size)) + 128 + 3 gives 151105"
+    }
+   ]
+  },
+  {
+   "text": "Span: one attempt's publish.",
+   "where": "stopwatch step 4",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].read"
+    }
+   ]
+  },
+  {
+   "text": "After the window: untimed.",
+   "where": "stopwatch step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Prepare is never timed.",
+   "where": "stopwatch step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Times rank 7's spans; rank 0 has no op.",
+   "where": "stopwatch step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Times rank 7's spans; rank 0 has no op.",
+   "where": "stopwatch step 8",
+   "sources": [
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    }
+   ]
+  },
+  {
+   "text": "Verify is never timed.",
+   "where": "stopwatch step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "Teardown is never timed.",
+   "where": "stopwatch step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[7].span"
+    }
+   ]
+  },
+  {
+   "text": "Latency: each op span.",
+   "where": "stopwatch step 11",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "timed rank window open",
+   "where": "stopwatch"
+  },
+  {
+   "text": "phase window closed",
+   "where": "stopwatch"
+  },
+  {
+   "text": "shared mount / seen by every node / (NFS or Lustre) / at <target>",
+   "where": "mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "syscall",
+   "where": "mount legend"
+  },
+  {
+   "text": "data to caller",
+   "where": "mount legend"
+  },
+  {
+   "text": "shared FS: the job's workdir",
+   "where": "storage"
+  },
+  {
+   "text": "<target>/  prism-<run_id>/",
+   "where": "storage root"
+  },
+  {
+   "text": "attempts/  one dir, all ranks",
+   "where": "storage tree"
+  },
+  {
+   "text": "p0/  rank 0 writes here",
+   "where": "storage tree"
+  },
+  {
+   "text": "a0.staging/  copy, then renamed",
+   "where": "storage tree"
+  },
+  {
+   "text": "a0/  op 1, in publish",
+   "where": "storage tree"
+  },
+  {
+   "text": "d0000/  1000 files",
+   "where": "storage tree"
+  },
+  {
+   "text": "f00000000 ... 999",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:tree_sizes(1000, 67108864, 'lognormal', 0) runs from 1993 to 637843 bytes, all below COPY_CHUNK = 1048576"
+    }
+   ]
+  },
+  {
+   "text": "MANIFEST.tmp  then renamed",
+   "where": "storage tree"
+  },
+  {
+   "text": "MANIFEST  receipt, last",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "a1/ a2/ a3/  ops 2-4, in publish",
+   "where": "storage tree"
+  },
+  {
+   "text": "p1/ p2/  ranks 1, 2",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "p4/ p5/ p6/  node 1",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    }
+   ]
+  },
+  {
+   "text": "published/  after publish",
+   "where": "storage tree"
+  },
+  {
+   "text": "p0 p1 p2 p4 p5 p6",
+   "where": "storage tree"
+  },
+  {
+   "text": "  rows above: removed in step 10",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:phases[7].span"
+    }
+   ]
+  },
+  {
+   "text": "mkdir attempts/p0 | tree: node temp dir",
+   "where": "packet in step 1"
+  },
+  {
+   "text": "copy 1000 files | readv node temp src, | open/write/close copy",
+   "where": "packet in step 2",
+   "sources": [
+    {
+     "src": "computed:tree_sizes(1000, 67108864, 'lognormal', 0) runs from 1993 to 637843 bytes, all below COPY_CHUNK = 1048576"
+    }
+   ]
+  },
+  {
+   "text": "rank 7: ENOENT on | published/p0-p2 and | p0-p2 a0/MANIFEST",
+   "where": "packet in step 2"
+  },
+  {
+   "text": "rename to a0/ | write MANIFEST.tmp, | rename to MANIFEST",
+   "where": "packet in step 3"
+  },
+  {
+   "text": "rank 7 reads it: | p0/a0 seen",
+   "where": "packet in step 3"
+  },
+  {
+   "text": "ops 2-4: a1, a2, a3 | same calls each",
+   "where": "packet in step 4"
+  },
+  {
+   "text": "write count 4, | rename to p0",
+   "where": "packet in step 5"
+  },
+  {
+   "text": "reread 12 attempts, | blake2b each file",
+   "where": "packet in step 5"
+  },
+  {
+   "text": "syncfs, fadvise | DONTNEED on | assigned attempts",
+   "where": "packet in step 6"
+  },
+  {
+   "text": "rank 7 reads a0: | MANIFEST and 1000 | files in one buffer",
+   "where": "packet in step 7"
+  },
+  {
+   "text": "11 more attempts | p0/a1 ... p2/a3",
+   "where": "packet in step 8",
+   "sources": [
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    }
+   ]
+  },
+  {
+   "text": "verify reread | + blake2b",
+   "where": "packet in step 9"
+  },
+  {
+   "text": "rank 0 removes | attempts/, published/",
+   "where": "packet in step 10"
+  },
+  {
+   "text": "1. trees, mkdir p<r>",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    }
+   ]
+  },
+  {
+   "text": "2. op 1: copy tree",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:tree_sizes(1000, 67108864, 'lognormal', 0) runs from 1993 to 637843 bytes, all below COPY_CHUNK = 1048576"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "3. op 1: receipt",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    },
+    {
+     "src": "computed:sum over tree_sizes(1000, 67108864, 'lognormal', 0) of len('d0000/f%08d' % k) + len(str(size)) + 128 + 3 gives 151105"
+    }
+   ]
+  },
+  {
+   "text": "4. ops 2-4: a1-a3",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].read"
+    }
+   ]
+  },
+  {
+   "text": "5. untimed count and reread",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "6. drop assigned attempts",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "7. rank 7 reads p0/a0",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "8. rank 7: ops 2-12",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    }
+   ]
+  },
+  {
+   "text": "9. reread",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "10. remove it all",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[7].span"
+    }
+   ]
+  },
+  {
+   "text": "11. what is reported",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "setup: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[0]"
+    }
+   ]
+  },
+  {
+   "text": "publish: timed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[2]"
+    }
+   ]
+  },
+  {
+   "text": "prepare: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[1]"
+    }
+   ]
+  },
+  {
+   "text": "evaluate: timed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[3]"
+    }
+   ]
+  },
+  {
+   "text": "browse: off (default)",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[4]"
+    }
+   ]
+  },
+  {
+   "text": "reap: off (default)",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[5]"
+    }
+   ]
+  },
+  {
+   "text": "verify: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[6]"
+    }
+   ]
+  },
+  {
+   "text": "teardown: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[7]"
+    }
+   ]
+  },
+  {
+   "text": "record: the numbers",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "publish latency.p50_ns / p99_ns: one sample per attempt, copy to receipt rename, pooled over publishers. The graphs page headline is publish p99, which needs 100 ops: this example has 24, so it reports none. The run page leads with p50.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "computed:6 publishers x attempts=4 = 24 publish ops; 2 evaluators x 12 = 24 evaluate ops"
+    }
+   ]
+  },
+  {
+   "text": "evaluate latency: one sample per attempt read, MANIFEST and every file, without comparing or hashing file bytes. 24 ops here, 12 per evaluator.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+    },
+    {
+     "src": "computed:6 publishers x attempts=4 = 24 publish ops; 2 evaluators x 12 = 24 evaluate ops"
+    }
+   ]
+  },
+  {
+   "text": "wall_ns, throughput_bps, ops_per_s use the longest rank window. In publish that window holds the evaluators' wait for the last receipt, so throughput understates the publishers' rate.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2]"
+    },
+    {
+     "src": "explain.json:metrics[3]"
+    },
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  },
+  {
+   "text": "semantics[]: close_to_open counts seen receipts with a short, missing, or changed file (promised on NFS without nocto, Lustre, local); visible_within_timeout counts receipts not seen in time, never promised.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[6]"
+    },
+    {
+     "src": "explain.json:metrics[7]"
+    }
+   ]
+  }
+ ]
+}

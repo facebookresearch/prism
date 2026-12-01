@@ -1,0 +1,245 @@
+{
+  "$defs": {
+    "Overlap": {
+      "additionalProperties": false,
+      "description": "Two runs on one storage system whose windows overlap: `first` started\nfirst, and both ran for `overlap_s` seconds.",
+      "properties": {
+        "first": {
+          "title": "First",
+          "type": "string"
+        },
+        "overlap_s": {
+          "title": "Overlap S",
+          "type": "number"
+        },
+        "second": {
+          "title": "Second",
+          "type": "string"
+        },
+        "system": {
+          "title": "System",
+          "type": "string"
+        }
+      },
+      "required": [
+        "system",
+        "first",
+        "second",
+        "overlap_s"
+      ],
+      "title": "Overlap",
+      "type": "object"
+    },
+    "Site": {
+      "additionalProperties": false,
+      "description": "The distinct launchers, ranks per node, and node counts of the records.",
+      "properties": {
+        "launchers": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Launchers",
+          "type": "array"
+        },
+        "nodes": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Nodes",
+          "type": "array"
+        },
+        "ranks_per_node": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Ranks Per Node",
+          "type": "array"
+        }
+      },
+      "required": [
+        "launchers",
+        "ranks_per_node",
+        "nodes"
+      ],
+      "title": "Site",
+      "type": "object"
+    },
+    "SystemFacts": {
+      "additionalProperties": false,
+      "description": "One storage system, the records' targets that share one mount source.\n`mount_options` holds the mount options that every target and every node that\nresolved the mount shares. `effective_options` holds the effective NFS options\nthat every node of every record shares, None unless every node of every record\nrecorded them. `options_differ` names each option of either map that some\ntarget or node that recorded the map holds with another value or not at all.\n`nodes` counts the distinct hosts of the records with a target there, and the\nclient facts are the distinct values their nodes reported, empty when none\ndid, so a record with a target list gives each of its systems all its nodes.",
+      "properties": {
+        "cpu_models": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Cpu Models",
+          "type": "array"
+        },
+        "cpus": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Cpus",
+          "type": "array"
+        },
+        "effective_options": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Effective Options"
+        },
+        "fs_type": {
+          "title": "Fs Type",
+          "type": "string"
+        },
+        "kernels": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Kernels",
+          "type": "array"
+        },
+        "mem_total_bytes": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Mem Total Bytes",
+          "type": "array"
+        },
+        "mount_class": {
+          "enum": [
+            "local",
+            "nfs",
+            "lustre",
+            "other"
+          ],
+          "title": "Mount Class",
+          "type": "string"
+        },
+        "mount_options": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Mount Options",
+          "type": "object"
+        },
+        "nodes": {
+          "title": "Nodes",
+          "type": "integer"
+        },
+        "options_differ": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Options Differ",
+          "type": "array"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "fs_type",
+        "mount_class",
+        "mount_options",
+        "effective_options",
+        "options_differ",
+        "nodes",
+        "kernels",
+        "cpu_models",
+        "cpus",
+        "mem_total_bytes"
+      ],
+      "title": "SystemFacts",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The `prism.disclosure/v1` document. `versions` are the records' distinct\nPRISM versions, and `builds` and `bundles` their distinct source and bundle\ndigests, `not recorded` standing for a missing one.\n`schedule` lists every overlap of two runs on one system among the\n`schedule_checked` records, and `idle` counts their `client_idle` values.",
+  "properties": {
+    "builds": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Builds",
+      "type": "array"
+    },
+    "bundles": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Bundles",
+      "type": "array"
+    },
+    "idle": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "propertyNames": {
+        "enum": [
+          "true",
+          "false",
+          "unknown"
+        ]
+      },
+      "title": "Idle",
+      "type": "object"
+    },
+    "schedule": {
+      "items": {
+        "$ref": "#/$defs/Overlap"
+      },
+      "title": "Schedule",
+      "type": "array"
+    },
+    "schedule_checked": {
+      "title": "Schedule Checked",
+      "type": "integer"
+    },
+    "schema": {
+      "const": "prism.disclosure/v1",
+      "default": "prism.disclosure/v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "site": {
+      "$ref": "#/$defs/Site"
+    },
+    "systems": {
+      "items": {
+        "$ref": "#/$defs/SystemFacts"
+      },
+      "title": "Systems",
+      "type": "array"
+    },
+    "versions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Versions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "versions",
+    "builds",
+    "bundles",
+    "site",
+    "systems",
+    "schedule",
+    "schedule_checked",
+    "idle"
+  ],
+  "title": "Disclosure",
+  "type": "object"
+}

@@ -1,0 +1,1219 @@
+{
+ "name": "swarm.state",
+ "style": "story",
+ "inputs_sha256": "df5e0ce97d4ef824a249565f8188d176e9346114feb7e383b6d1fdfb1651dce9",
+ "loop_s": 30,
+ "checkpoints": [
+  1.5,
+  4.3,
+  7.3,
+  11,
+  14.5,
+  17.5,
+  20.3,
+  23.3,
+  26,
+  28.5
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 3,
+   "beat": "s1"
+  },
+  {
+   "t0": 3,
+   "t1": 5.5,
+   "beat": "p1"
+  },
+  {
+   "t0": 5.5,
+   "t1": 9,
+   "beat": "u1"
+  },
+  {
+   "t0": 9,
+   "t1": 13,
+   "beat": "u2"
+  },
+  {
+   "t0": 13,
+   "t1": 16,
+   "beat": "u3"
+  },
+  {
+   "t0": 16,
+   "t1": 19,
+   "beat": "u4"
+  },
+  {
+   "t0": 19,
+   "t1": 21.5,
+   "beat": "u5"
+  },
+  {
+   "t0": 21.5,
+   "t1": 25,
+   "beat": "v1"
+  },
+  {
+   "t0": 25,
+   "t1": 27,
+   "beat": "t1"
+  },
+  {
+   "t0": 27,
+   "t1": 30,
+   "beat": "m"
+  }
+ ],
+ "labels": [
+  {
+   "text": "swarm.state: what one run does, panel by panel",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Every rank makes read-modify-write updates of popular keys in one shared store of small files, as agent swarms keep shared state. Panels play in order; the blue bar says what is happening now. All values are defaults.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    },
+    {
+     "src": "explain.json:workloads[0].why"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 update the same store at the same time, each on the keys of its own draws, and queue at a key's sidecar lock while another rank holds it.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "Every caller is a CPU process: the rank makes its lock calls, reads, writes, and renames itself. swarm.state has no GPU or torch code, starts no threads or child processes, and requires nothing.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    },
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "All 8 ranks share one store of 64 keys (keys=64, the default). Each op draws one key, key k weighted 1/(k+1)^1.1, so key 0 takes about 25% of draws. In this example rank 0's ops 0 to 2 draw keys 1, 7, 3 and rank 4's draw keys 8, 1, 13.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:1 / sum(1 / (k + 1) ** 1.1 for k in range(64)) = 0.2505, so key 0 takes about 25% of draws"
+    },
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "caller box",
+   "where": "legend"
+  },
+  {
+   "text": "storage under test (--target)",
+   "where": "legend"
+  },
+  {
+   "text": "call or write",
+   "where": "legend"
+  },
+  {
+   "text": "read: data back",
+   "where": "legend"
+  },
+  {
+   "text": "timed span",
+   "where": "legend"
+  },
+  {
+   "text": "untimed",
+   "where": "legend"
+  },
+  {
+   "text": "1 Setup, untimed. Rank 0 writes version 0 of all 64 keys. Every rank opens all 64 sidecar .lock files and keeps the fds to teardown.",
+   "where": "caption s1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "2 Cache prep, untimed. cache=as-is: nothing is evicted. Each node's lowest rank measures the page cache residency of the workdir files. Barrier, then t0.",
+   "where": "caption p1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "3 update, timed. Rank 0's op 0 draws key 1 and takes flock(LOCK_EX) on k00001.lock; rank 4's op 0 draws key 8 and locks k00008.lock.",
+   "where": "caption u1",
+   "sources": [
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "3 update, timed. Rank 0 reads k00001 (may come from node 0's page cache), checks it, and writes version + 1, counter + 1 to k00001.0.tmp.",
+   "where": "caption u2"
+  },
+  {
+   "text": "3 update, timed. rename(k00001.0.tmp, k00001), flock(LOCK_UN): rank 0's op ends. Rank 4 makes the same calls on key 8.",
+   "where": "caption u3"
+  },
+  {
+   "text": "3 update, timed. Rank 4's op 1 draws key 1; while another rank holds k00001.lock its flock waits, inside its span. Rank 0's op 1 updates key 7.",
+   "where": "caption u4",
+   "sources": [
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "3 update: each rank stops after 200 ops or 300 s on its own clock, tested before each op, then reads t1.",
+   "where": "caption u5"
+  },
+  {
+   "text": "4 Verify, untimed. Rank 0 gathers every rank's counts and reads all 64 keys. A lost update or a damaged read is a violation.",
+   "where": "caption v1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "5 Teardown, untimed. Every rank closes its 64 sidecar fds; after a barrier rank 0 removes state/.",
+   "where": "caption t1",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "6 What the numbers mean: latency = one update attempt, lock wait included; ops_per_s = attempts per second; violations must be 0 where promised.",
+   "where": "caption m",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "explain.json:metrics[4].read"
+    }
+   ]
+  },
+  {
+   "text": "All six panels at once (motion reduced). Read them in order: 1 setup, 2 cache prep, 3 timed updates, 4 verify, 5 teardown, 6 the numbers.",
+   "where": "caption (reduced motion)"
+  },
+  {
+   "text": "shared by all nodes: NFS, Lustre, or other",
+   "where": "panel 1 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[2]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 1 root"
+  },
+  {
+   "text": "state/  the store, 64 keys",
+   "where": "panel 1 row st"
+  },
+  {
+   "text": "k00000  key 0, 25% of draws",
+   "where": "panel 1 row k0",
+   "sources": [
+    {
+     "src": "computed:1 / sum(1 / (k + 1) ** 1.1 for k in range(64)) = 0.2505, so key 0 takes about 25% of draws"
+    }
+   ]
+  },
+  {
+   "text": "k00000.lock  its sidecar",
+   "where": "panel 1 row l0"
+  },
+  {
+   "text": "k00001  rank 0's op 0",
+   "where": "panel 1 row k1",
+   "sources": [
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "k00001.lock",
+   "where": "panel 1 row l1"
+  },
+  {
+   "text": "k00008  rank 4's op 0",
+   "where": "panel 1 row k8",
+   "sources": [
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "k00008.lock",
+   "where": "panel 1 row l8"
+  },
+  {
+   "text": "...  keys 2 to 62 + .lock",
+   "where": "panel 1 row mid"
+  },
+  {
+   "text": "k00063 + .lock  least drawn",
+   "where": "panel 1 row k63"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 1 caller 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 1 caller 1"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 1 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "open, write 6144 B, close",
+   "where": "panel 1 lane 0 syscalls"
+  },
+  {
+   "text": "rank 0 only: version 0 of all 64 keys",
+   "where": "panel 1 lane 0 target"
+  },
+  {
+   "text": "open(O_RDWR|O_CREAT) x 64",
+   "where": "panel 1 lane 1 syscalls"
+  },
+  {
+   "text": "every sidecar; fds kept to teardown",
+   "where": "panel 1 lane 1 target"
+  },
+  {
+   "text": "the same 64 sidecar opens",
+   "where": "panel 1 lane 2 syscalls"
+  },
+  {
+   "text": "its own fds; it writes no key",
+   "where": "panel 1 lane 2 target"
+  },
+  {
+   "text": "Before that, a job across nodes on a local mount stops with context_conflict (exit 2). Each rank also makes its 200 key draws here, outside the timing.",
+   "where": "panel 1 note"
+  },
+  {
+   "text": "Setup",
+   "where": "panel 1 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 1 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "shared by all nodes: NFS, Lustre, or other",
+   "where": "panel 2 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[2]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 2 root"
+  },
+  {
+   "text": "state/  the store, 64 keys",
+   "where": "panel 2 row st"
+  },
+  {
+   "text": "k00000  key 0, 25% of draws",
+   "where": "panel 2 row k0",
+   "sources": [
+    {
+     "src": "computed:1 / sum(1 / (k + 1) ** 1.1 for k in range(64)) = 0.2505, so key 0 takes about 25% of draws"
+    }
+   ]
+  },
+  {
+   "text": "k00000.lock  its sidecar",
+   "where": "panel 2 row l0"
+  },
+  {
+   "text": "k00001  rank 0's op 0",
+   "where": "panel 2 row k1",
+   "sources": [
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "k00001.lock",
+   "where": "panel 2 row l1"
+  },
+  {
+   "text": "k00008  rank 4's op 0",
+   "where": "panel 2 row k8",
+   "sources": [
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "k00008.lock",
+   "where": "panel 2 row l8"
+  },
+  {
+   "text": "...  keys 2 to 62 + .lock",
+   "where": "panel 2 row mid"
+  },
+  {
+   "text": "k00063 + .lock  least drawn",
+   "where": "panel 2 row k63"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 2 caller 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 2 caller 1"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 2 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    }
+   ]
+  },
+  {
+   "text": "stat, mincore",
+   "where": "panel 2 lane 0 syscalls"
+  },
+  {
+   "text": "node 0's lowest rank: residency only",
+   "where": "panel 2 lane 0 target"
+  },
+  {
+   "text": "stat, mincore",
+   "where": "panel 2 lane 1 syscalls"
+  },
+  {
+   "text": "node 1's lowest rank: the same",
+   "where": "panel 2 lane 1 target"
+  },
+  {
+   "text": "cache=as-is: nothing is evicted or read; the residency goes into the record. A barrier and an agreement come right before each rank reads its own t0.",
+   "where": "panel 2 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Cache prep: as-is",
+   "where": "panel 2 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 2 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    }
+   ]
+  },
+  {
+   "text": "shared by all nodes: NFS, Lustre, or other",
+   "where": "panel 3 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[2]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 3 root"
+  },
+  {
+   "text": "state/  the store, 64 keys",
+   "where": "panel 3 row st"
+  },
+  {
+   "text": "k00000  key 0, 25% of draws",
+   "where": "panel 3 row k0",
+   "sources": [
+    {
+     "src": "computed:1 / sum(1 / (k + 1) ** 1.1 for k in range(64)) = 0.2505, so key 0 takes about 25% of draws"
+    }
+   ]
+  },
+  {
+   "text": "k00000.lock  its sidecar",
+   "where": "panel 3 row l0"
+  },
+  {
+   "text": "k00001  rank 0's op 0",
+   "where": "panel 3 row k1",
+   "sources": [
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "k00001.lock",
+   "where": "panel 3 row l1"
+  },
+  {
+   "text": "k00001.0.tmp  inside an op",
+   "where": "panel 3 row t1"
+  },
+  {
+   "text": "k00008  rank 4's op 0",
+   "where": "panel 3 row k8",
+   "sources": [
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "k00008.lock",
+   "where": "panel 3 row l8"
+  },
+  {
+   "text": "k00008.4.tmp  inside an op",
+   "where": "panel 3 row t8"
+  },
+  {
+   "text": "...  keys 2 to 62 + .lock",
+   "where": "panel 3 row mid"
+  },
+  {
+   "text": "k00063 + .lock  least drawn",
+   "where": "panel 3 row k63"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 3 caller 0"
+  },
+  {
+   "text": "op 0: key 1, op 1: key 7, ...",
+   "where": "panel 3 caller 0 line 0",
+   "sources": [
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 3 caller 1"
+  },
+  {
+   "text": "op 0: key 8, op 1: key 1, ...",
+   "where": "panel 3 caller 1 line 0",
+   "sources": [
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "inside one op's span",
+   "where": "panel 3 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "flock(fd, LOCK_EX)",
+   "where": "panel 3 lane 0 syscalls"
+  },
+  {
+   "text": "k00001.lock; waits while another holds it",
+   "where": "panel 3 lane 0 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "open, readv 6144 B, readv 0",
+   "where": "panel 3 lane 1 syscalls"
+  },
+  {
+   "text": "k00001; may come from node 0's cache",
+   "where": "panel 3 lane 1 target"
+  },
+  {
+   "text": "open, write 6144 B, close",
+   "where": "panel 3 lane 2 syscalls"
+  },
+  {
+   "text": "k00001.0.tmp: version + 1, counter + 1",
+   "where": "panel 3 lane 2 target"
+  },
+  {
+   "text": "rename(tmp, k00001)",
+   "where": "panel 3 lane 3 syscalls"
+  },
+  {
+   "text": "replaces the key whole",
+   "where": "panel 3 lane 3 target"
+  },
+  {
+   "text": "flock(fd, LOCK_UN)",
+   "where": "panel 3 lane 4 syscalls"
+  },
+  {
+   "text": "the op's span ends: 12,288 B",
+   "where": "panel 3 lane 4 target",
+   "sources": [
+    {
+     "src": "computed:one update without damage moves the 6144 bytes read_full returns plus the 6144 bytes write_full moves, 12,288 bytes"
+    }
+   ]
+  },
+  {
+   "text": "op 0: flock, write tmp, rename",
+   "where": "panel 3 lane 5 syscalls",
+   "sources": [
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "the same calls on key 8, then LOCK_UN",
+   "where": "panel 3 lane 5 target"
+  },
+  {
+   "text": "readv k00008: 6144 B",
+   "where": "panel 3 lane 6 syscalls"
+  },
+  {
+   "text": "first read on node 1: from the server",
+   "where": "panel 3 lane 6 target",
+   "sources": [
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "op 1: flock k00001.lock",
+   "where": "panel 3 lane 7 syscalls",
+   "sources": [
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "may wait inside its span",
+   "where": "panel 3 lane 7 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "then readv k00001",
+   "where": "panel 3 lane 8 syscalls"
+  },
+  {
+   "text": "the newest value a rank renamed in",
+   "where": "panel 3 lane 8 target"
+  },
+  {
+   "text": "rank 0:",
+   "where": "panel 3 strip 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 0 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "op 0: key 1",
+   "where": "panel 3 strip 0 seg 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "op 1: key 7",
+   "where": "panel 3 strip 0 seg 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "op 2: key 3",
+   "where": "panel 3 strip 0 seg 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "... to op 199",
+   "where": "panel 3 strip 0 seg 4"
+  },
+  {
+   "text": "t1",
+   "where": "panel 3 strip 0 seg 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 4:",
+   "where": "panel 3 strip 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 1 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "op 0: key 8",
+   "where": "panel 3 strip 1 seg 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "op 1: key 1, may wait",
+   "where": "panel 3 strip 1 seg 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "op 2",
+   "where": "panel 3 strip 1 seg 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "...",
+   "where": "panel 3 strip 1 seg 4"
+  },
+  {
+   "text": "t1, its own",
+   "where": "panel 3 strip 1 seg 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Each green box is one timed span: lock, read, write the tmp, rename, unlock. A span holds any wait for the key's lock, which has no time limit, so widths differ and each rank ends at its own t1; the widths here are only an example. Ranks do not wait for each other between ops. durability=close adds no fsync. An attempt whose read or lock call met a storage error counts as an error, not an op.",
+   "where": "panel 3 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "Timed updates: phase update",
+   "where": "panel 3 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: one span per update",
+   "where": "panel 3 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "shared by all nodes: NFS, Lustre, or other",
+   "where": "panel 4 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[2]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 4 root"
+  },
+  {
+   "text": "state/  the store, 64 keys",
+   "where": "panel 4 row st"
+  },
+  {
+   "text": "k00000  key 0, 25% of draws",
+   "where": "panel 4 row k0",
+   "sources": [
+    {
+     "src": "computed:1 / sum(1 / (k + 1) ** 1.1 for k in range(64)) = 0.2505, so key 0 takes about 25% of draws"
+    }
+   ]
+  },
+  {
+   "text": "k00000.lock  its sidecar",
+   "where": "panel 4 row l0"
+  },
+  {
+   "text": "k00001  rank 0's op 0",
+   "where": "panel 4 row k1",
+   "sources": [
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "k00001.lock",
+   "where": "panel 4 row l1"
+  },
+  {
+   "text": "k00008  rank 4's op 0",
+   "where": "panel 4 row k8",
+   "sources": [
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "k00008.lock",
+   "where": "panel 4 row l8"
+  },
+  {
+   "text": "...  keys 2 to 62 + .lock",
+   "where": "panel 4 row mid"
+  },
+  {
+   "text": "k00063 + .lock  least drawn",
+   "where": "panel 4 row k63"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 4 caller 0"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 4 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].timed"
+    }
+   ]
+  },
+  {
+   "text": "open, read to end of file",
+   "where": "panel 4 lane 0 syscalls"
+  },
+  {
+   "text": "all 64 keys; some from node 0's cache",
+   "where": "panel 4 lane 0 target"
+  },
+  {
+   "text": "Each key's final counter must equal the updates written to it: each lost or extra update is one close_to_open violation. Each damaged or missing value read in the phase is one atomic_replace violation. A promised violation fails the run with verify_mismatch (exit 4).",
+   "where": "panel 4 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:metrics[4].formula"
+    },
+    {
+     "src": "explain.json:metrics[5].formula"
+    }
+   ]
+  },
+  {
+   "text": "Verify",
+   "where": "panel 4 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: checks, not in rate",
+   "where": "panel 4 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].timed"
+    }
+   ]
+  },
+  {
+   "text": "shared by all nodes: NFS, Lustre, or other",
+   "where": "panel 5 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[2]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 5 root"
+  },
+  {
+   "text": "state/  the store, 64 keys",
+   "where": "panel 5 row st"
+  },
+  {
+   "text": "k00000  key 0, 25% of draws",
+   "where": "panel 5 row k0",
+   "sources": [
+    {
+     "src": "computed:1 / sum(1 / (k + 1) ** 1.1 for k in range(64)) = 0.2505, so key 0 takes about 25% of draws"
+    }
+   ]
+  },
+  {
+   "text": "k00000.lock  its sidecar",
+   "where": "panel 5 row l0"
+  },
+  {
+   "text": "k00001  rank 0's op 0",
+   "where": "panel 5 row k1",
+   "sources": [
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "k00001.lock",
+   "where": "panel 5 row l1"
+  },
+  {
+   "text": "k00008  rank 4's op 0",
+   "where": "panel 5 row k8",
+   "sources": [
+    {
+     "src": "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    }
+   ]
+  },
+  {
+   "text": "k00008.lock",
+   "where": "panel 5 row l8"
+  },
+  {
+   "text": "...  keys 2 to 62 + .lock",
+   "where": "panel 5 row mid"
+  },
+  {
+   "text": "k00063 + .lock  least drawn",
+   "where": "panel 5 row k63"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 5 caller 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 5 caller 1"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 5 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].timed"
+    }
+   ]
+  },
+  {
+   "text": "close(fd) x 64",
+   "where": "panel 5 lane 0 syscalls"
+  },
+  {
+   "text": "every rank closes its sidecar fds",
+   "where": "panel 5 lane 0 target"
+  },
+  {
+   "text": "remove state/",
+   "where": "panel 5 lane 1 syscalls"
+  },
+  {
+   "text": "after a barrier, rank 0 only",
+   "where": "panel 5 lane 1 target"
+  },
+  {
+   "text": "close(fd) x 64",
+   "where": "panel 5 lane 2 syscalls"
+  },
+  {
+   "text": "its own fds",
+   "where": "panel 5 lane 2 target"
+  },
+  {
+   "text": "A failed close still lets teardown close the other fds and meet the other ranks; the run then fails with io_error (exit 4).",
+   "where": "panel 5 note"
+  },
+  {
+   "text": "Teardown",
+   "where": "panel 5 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 5 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].timed"
+    }
+   ]
+  },
+  {
+   "text": "close_to_open",
+   "where": "meaning 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4].name"
+    }
+   ]
+  },
+  {
+   "text": "checked = updates written; violations = lost or extra updates, from each key's final counter. promised only on local mounts, so on NFS or Lustre a run can end ok with lost updates.",
+   "where": "meaning 0 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4].formula"
+    },
+    {
+     "src": "explain.json:metrics[4].read"
+    }
+   ]
+  },
+  {
+   "text": "atomic_replace",
+   "where": "meaning 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5].name"
+    }
+   ]
+  },
+  {
+   "text": "every phase read that returned bytes or found the key missing; a damaged or missing value is a violation, promised on local, NFS, and Lustre. no_estale counts ESTALE reads.",
+   "where": "meaning 1 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5].formula"
+    },
+    {
+     "src": "explain.json:metrics[5].read"
+    },
+    {
+     "src": "explain.json:metrics[7].formula"
+    }
+   ]
+  },
+  {
+   "text": "latency p50 / p99",
+   "where": "meaning 2 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].name"
+    }
+   ]
+  },
+  {
+   "text": "nearest-rank percentiles of the spans (green boxes) of all ranks: one update attempt that met no storage error, the lock wait included.",
+   "where": "meaning 2 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[0].read"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s",
+   "where": "meaning 3 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].name"
+    }
+   ]
+  },
+  {
+   "text": "attempts of all ranks / the longest rank window (t1 - t0). bytes: about 2 x 6144 per update, so throughput is not a headline.",
+   "where": "meaning 3 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "explain.json:metrics[2].read"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "panel 6 title"
+  },
+  {
+   "text": "Drawn at defaults: style=lock_replace, lock_kind=flock, keys=64, key_dirs=1, zipf_s=1.1, value_size=6144, ops_per_rank=200, durability=close, duration_s=300. Not drawn: style=link (each key a directory of version files published with link(2), a lost race retried inside the op) and lock_kind=fcntl (lockf in place of flock).",
+   "where": "footer",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  }
+ ]
+}

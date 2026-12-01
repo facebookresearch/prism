@@ -1,0 +1,490 @@
+{
+ "name": "checkpoint.torch_load",
+ "title": "checkpoint.torch_load: ranks load 5 checkpoint files onto GPUs",
+ "titleSrc": [
+  "facts:one_liner"
+ ],
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1, the local rank 0 of each node. Ranks 1 to 3 and 5 to 7 load the same files in the same order, without waiting for each other, and count 0 bytes.",
+  "notes": [
+   {
+    "text": "device=cuda (default): a rank loads onto cuda:<local rank % GPUs torch sees>, so ranks 0 and 4 use cuda:0. With no GPU the run fails (exit 3).",
+    "src": [
+     "computed:device_for(0, n) = cuda:0 for any n >= 1, and ranks 0 and 4 are local rank 0 at 4 ranks per node"
+    ]
+   },
+   {
+    "text": "No torch.distributed group, no forked or child process. Under writer=rank0 (default) all 8 ranks load the files that rank 0 wrote."
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "gpu",
+    "rank": 0,
+    "device": "cuda:0",
+    "follow": true,
+    "src": [
+     "computed:device_for(0, n) = cuda:0 for any n >= 1, and ranks 0 and 4 are local rank 0 at 4 ranks per node"
+    ]
+   },
+   {
+    "id": "r4",
+    "kind": "gpu",
+    "rank": 4,
+    "device": "cuda:0",
+    "follow": true,
+    "src": [
+     "computed:device_for(0, n) = cuda:0 for any n >= 1, and ranks 0 and 4 are local rank 0 at 4 ranks per node"
+    ]
+   }
+  ]
+ },
+ "desc": "Sequence diagram. Rank 0 on node 0 and rank 4 on node 1, each a GPU process on cuda:0, call the shared filesystem server. Setup: rank 0 makes each event's directory, creates the file, saves the state dict with torch.save into node 0's page cache, and calls fsync, which sends the pages to the server. Prepare evicts the 5 files from each node's client page cache. In the timed phase each op opens one checkpoint file, runs torch.load onto the GPU, waits for the GPU (no file I/O), reads the size and closes the file; the ranks of a node read the same file, so pages may come from the node's page cache. Each rank checks each nonfinal load after its span and frees it before the next load. In verify, rank 0 alone rereads its 5 saved files in this example and compares their blake2b digests with setup's. Each rank then checks tensors from the last load. A mismatch fails with verify_mismatch. Teardown removes the files.",
+ "legend": [
+  [
+   "meta",
+   "metadata call"
+  ],
+  [
+   "write",
+   "write"
+  ],
+  [
+   "read",
+   "read: bytes come back"
+  ],
+  [
+   "cread",
+   "box: the node's page cache may serve it"
+  ]
+ ],
+ "legendSrc": [
+  "facts:measures.details[1]",
+  "facts:phases[2].span"
+ ],
+ "timing": {
+  "row": 1.9,
+  "head": 1.3,
+  "hold": 4
+ },
+ "lanes": [
+  {
+   "id": "r0",
+   "x": 190,
+   "caller": "r0",
+   "w": 126
+  },
+  {
+   "id": "pc",
+   "x": 322,
+   "cache": true,
+   "node": 0,
+   "label": "page cache of node 0",
+   "w": 110
+  },
+  {
+   "id": "r4",
+   "x": 463,
+   "caller": "r4",
+   "w": 120
+  }
+ ],
+ "nodes": [
+  {
+   "node": 0,
+   "x0": 126,
+   "x1": 390,
+   "note": {
+    "text": "ranks 1-3 load the same files"
+   }
+  },
+  {
+   "node": 1,
+   "x0": 400,
+   "x1": 528,
+   "note": {
+    "text": "ranks 5-7 load the same files"
+   }
+  }
+ ],
+ "server": {
+  "x": 742,
+  "x0": 540,
+  "title": "shared filesystem server",
+  "sub": "NFS or Lustre, seen by every node: --target",
+  "src": [
+   "facts:measures.summary"
+  ],
+  "tree": [
+   {
+    "id": "root",
+    "path": "<target>/prism-checkpoint/"
+   },
+   {
+    "id": "run",
+    "path": "└ <run_id>/"
+   },
+   {
+    "id": "c0",
+    "path": "  ├ ckpt-0/rank0.pt",
+    "note": "load 1",
+    "noteX": 790
+   },
+   {
+    "id": "c1",
+    "path": "  ├ ckpt-1/rank0.pt",
+    "note": "load 2",
+    "noteX": 790
+   },
+   {
+    "id": "c2",
+    "path": "  ├ ckpt-2/rank0.pt",
+    "note": "load 3",
+    "noteX": 790
+   },
+   {
+    "id": "c3",
+    "path": "  ├ ckpt-3/rank0.pt",
+    "note": "load 4",
+    "noteX": 790
+   },
+   {
+    "id": "c4",
+    "path": "  └ ckpt-4/rank0.pt",
+    "note": "load 5",
+    "noteX": 790
+   },
+   {
+    "id": "size",
+    "path": "each about 1 GiB",
+    "note": "rank 0 wrote all 5",
+    "noteX": 700
+   }
+  ]
+ },
+ "phases": [
+  {
+   "name": "setup",
+   "timed": false,
+   "band": "SETUP · untimed · rank 0 saves one file per event",
+   "intro": "before any clock runs, every rank builds the state dict and rank 0 saves it.",
+   "src": [
+    "facts:phases[0].span"
+   ],
+   "rows": [
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Every rank, rank 4 too: set torch thread counts, build the seeded state dict in host memory (1 GiB of bfloat16), blake2b of each tensor.",
+     "caption": "every rank builds the same seeded state dict and hashes it; no file is touched yet."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "c0"
+     ],
+     "label": "os.makedirs(ckpt-0/, exist_ok=True)",
+     "note": "rank 0, before each save; creates prism-checkpoint/<run_id>/ the first time",
+     "caption": "rank 0 creates event 0's directory, and the run directory above it, on the server."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "c0"
+     ],
+     "label": "open(ckpt-0/rank0.pt, O_WRONLY|O_CREAT|O_TRUNC)",
+     "note": "rank 0 alone (writer=rank0) creates event 0's file; then ckpt-1 to ckpt-4 the same way",
+     "caption": "rank 0 creates event 0's file on the server: open with O_CREAT and O_TRUNC."
+    },
+    {
+     "from": "r0",
+     "to": "pc",
+     "kind": "write",
+     "tree": [
+      "c0"
+     ],
+     "label": "torch.save(state, f)",
+     "note": "about 1 GiB, buffered: the pages wait in node 0's page cache",
+     "caption": "rank 0 saves the state dict into the open file, buffered into node 0's page cache."
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "tree": [
+      "c0"
+     ],
+     "label": "os.fsync(fd), then close",
+     "note": "rank 0 calls it; node 0's page cache sends the file's pages to the server, so a cold drop can evict every page",
+     "caption": "rank 0 calls fsync on each file before close, and node 0's page cache sends its pages to the server."
+    },
+    {
+     "from": "r0",
+     "kind": "cread",
+     "tree": [
+      "c0"
+     ],
+     "label": "read ckpt-0/rank0.pt back: open, read 1 MiB at a time, close",
+     "note": "rank 0, after each save; the blake2b of the file's bytes, likely from node 0's page cache",
+     "caption": "rank 0 reads each file back for its digest, which a failed load compares later; the pages likely still sit in node 0's page cache.",
+     "src": [
+      "facts:phases[0].span"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "prepare",
+   "timed": false,
+   "band": "PREPARE · untimed · evict the client page cache (cache=cold, default)",
+   "intro": "the runner evicts the 5 files from each node's client page cache, to at most 1 % resident.",
+   "src": [
+    "facts:phases[1].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "to": "pc",
+     "kind": "meta",
+     "label": "syncfs; posix_fadvise(DONTNEED) on ckpt-0, ckpt-1",
+     "note": "node 0's 4 ranks split its 5 files; ranks 1 to 3 take one each. Node 1 does the same.",
+     "caption": "rank 0 drops node 0's cached pages of its share; the other ranks drop the rest.",
+     "src": [
+      "computed:each rank of a node names the same 5 files, sorted: ckpt-0 to ckpt-4; local rank i takes files[ceil(i*5/4):ceil((i+1)*5/4)], so local ranks 0 to 3 take [ckpt-0, ckpt-1], [ckpt-2], [ckpt-3], [ckpt-4]"
+     ]
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "The node's lowest rank measures residency (mincore): above 1 % fails the run with cache_not_cold. Barrier, agreement, then each rank reads its clock: t0.",
+     "caption": "residency must be at most 1 %; then a barrier, and each rank reads its clock (t0)."
+    }
+   ]
+  },
+  {
+   "name": "load",
+   "timed": true,
+   "band": "LOAD · timed · 1 op = open, torch.load, GPU sync, fstat, close",
+   "intro": "each rank loads event i's file onto its GPU; one whole load is one timed op.",
+   "timer": [
+    "1 op =",
+    "1 whole",
+    "load"
+   ],
+   "timerSrc": [
+    "facts:measures.op"
+   ],
+   "src": [
+    "facts:phases[2].span",
+    "facts:measures.op"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "c0"
+     ],
+     "label": "open(ckpt-0/rank0.pt, O_RDONLY|O_CLOEXEC)",
+     "note": "the stopwatch starts just before; ranks 1 to 3 open the same file",
+     "caption": "load 1: rank 0 opens event 0's file; all 8 ranks start load 1 together."
+    },
+    {
+     "from": "r0",
+     "kind": "read",
+     "timed": true,
+     "via": "pc",
+     "tree": [
+      "c0"
+     ],
+     "label": "torch.load(f, map_location='cuda:0', weights_only=True)",
+     "also": {
+      "from": "r4",
+      "label": "rank 4 (node 1 cache not drawn)",
+      "src": []
+     },
+     "note": "about 1 GiB, for rank 0 and rank 4 alike: from the server, or from its node's page cache when a node-mate read it first",
+     "caption": "torch.load reads the file through Python's buffered file and puts the tensors on cuda:0; rank 4 does the same on node 1, whose page cache lane is not drawn.",
+     "src": [
+      "facts:measures.details[2]"
+     ]
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "timed": true,
+     "label": "torch.cuda.synchronize(): wait until the copies to cuda:0 finish, inside the span. No file I/O.",
+     "caption": "the rank waits for the GPU inside the span, so the copy counts in latency.",
+     "src": [
+      "facts:measures.details[2]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "label": "fstat(fd): st_size; close(fd)",
+     "note": "local rank 0 counts st_size as bytes; ranks 1 to 3 count 0",
+     "caption": "fstat gives the file size, close(fd) follows, and rank 0 counts the size before the span ends."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Each rank checks the tensors of the load that just returned. It frees the state before the next span.",
+     "caption": "Judging and freeing count in throughput. The stopwatch has stopped.",
+     "src": [
+      "facts:phases[2].outside"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "read",
+     "timed": true,
+     "via": "pc",
+     "tree": [
+      "c1",
+      "c2",
+      "c3",
+      "c4"
+     ],
+     "label": "same for ckpt-1 … ckpt-4  (loads 2-5)",
+     "also": {
+      "from": "r4",
+      "label": "rank 4 (node 1 cache not drawn)",
+      "src": []
+     },
+     "note": "one state dict per rank between loads",
+     "caption": "loads 2 to 5 repeat it; judging and freeing count in the phase window outside every span."
+    }
+   ]
+  },
+  {
+   "name": "verify",
+   "timed": false,
+   "band": "VERIFY · untimed · check saved files, then loaded tensors",
+   "intro": "after the clocks stop, each rank checks the files it saved, if any, then its last loaded state.",
+   "src": [
+    "facts:phases[3].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "cread",
+     "tree": [
+      "c0",
+      "c1",
+      "c2",
+      "c3",
+      "c4"
+     ],
+     "label": "reread rank0.pt in ckpt-0 to ckpt-4",
+     "note": "only rank 0 rereads files, 5 in this example",
+     "caption": "compare the files' blake2b digests with setup's. A changed file fails the run with verify_mismatch.",
+     "src": [
+      "facts:phases[3].span"
+     ]
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Copy the last load's tensors to the CPU and compare their blake2b digests with setup's.",
+     "caption": "a digest that differs fails the run with verify_mismatch (exit 4).",
+     "src": [
+      "facts:phases[3].span"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "c0"
+     ],
+     "label": "os.stat(ckpt-0/rank0.pt): st_size",
+     "note": "rank 0 only, after its file and tensor checks pass",
+     "caption": "rank 0 reads the size of event 0's file and uses it as the bound on distinct bytes if the stat succeeds.",
+     "src": [
+      "facts:phases[3].span"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "teardown",
+   "timed": false,
+   "band": "TEARDOWN · untimed · remove the checkpoints",
+   "intro": "rank 0 removes the files it wrote.",
+   "src": [
+    "facts:phases[4].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "c0",
+      "c1",
+      "c2",
+      "c3",
+      "c4"
+     ],
+     "label": "unlink ckpt-0/rank0.pt … ckpt-4/rank0.pt",
+     "note": "keep=false (default); then rank 0 removes ckpt-<i>/; every rank tries the run dir and prism-checkpoint/",
+     "caption": "rank 0 unlinks its 5 files; each rank, rank 4 too, tries rmdir and skips a directory that is gone or not empty."
+    }
+   ]
+  }
+ ],
+ "finalCaption": "All stages shown. One timed op = one whole load: open, torch.load onto the GPU, GPU sync, fstat, close. Setup, cache drop, verify and teardown are untimed.",
+ "finalCaptionSrc": [
+  "facts:phases[2].span",
+  "facts:measures.op"
+ ],
+ "numbersTitle": "What the reported numbers mean",
+ "numbersSrc": [
+  "facts:metrics"
+ ],
+ "numbers": [
+  {
+   "name": "latency p50_ns, max_ns",
+   "text": "one sample = one load span; 40 in this example (8 ranks x 5), too few for p99.",
+   "src": [
+    "facts:metrics[0]",
+    "computed:8 ranks x events=5 = 40 loads"
+   ]
+  },
+  {
+   "name": "throughput_bps",
+   "text": "counted file bytes / the longest rank window; only local rank 0 counts, once per node. Counted bytes: about 10 GiB in this example.",
+   "src": [
+    "facts:metrics[1]",
+    "facts:metrics[2]",
+    "computed:writer=rank0 counts bytes on local rank 0 of each node only, ranks 0 and 4: 2 nodes x 5 files of about 1 GiB = about 10 GiB"
+   ]
+  },
+  {
+   "name": "logical_bytes",
+   "text": "tensor bytes all ranks loaded: 40 GiB in this example.",
+   "src": [
+    "facts:metrics[5]",
+    "computed:8 ranks x 5 loads x target_bytes=1 GiB = 40 GiB of tensors"
+   ]
+  },
+  {
+   "name": "cache.residency_before_pct",
+   "text": "node 0's cached percent of the 5 files before the phase, at most 1 % for cold; residency_min_pct and residency_max_pct give the lowest and highest node.",
+   "src": [
+    "facts:metrics[8]"
+   ]
+  }
+ ],
+ "footer": "The graphs page headline reads latency_max_ns at writer=rank0 and device=cpu; this figure shows the defaults, writer=rank0 and device=cuda.",
+ "footerSrc": [
+  "facts:metrics[0].read"
+ ],
+ "example": "5 events (events=5, default), one file per event under <target>/prism-checkpoint/<run_id>/. Sizes and counts are defaults."
+}

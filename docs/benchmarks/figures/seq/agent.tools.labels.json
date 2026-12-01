@@ -1,0 +1,840 @@
+{
+ "name": "agent.tools",
+ "style": "seq",
+ "inputs_sha256": "79aaa426b151d39abb33a291f2d68e5c0340a3674a5c8240b9e764cffd9c1121",
+ "loop_s": 39.6,
+ "checkpoints": [
+  6.6,
+  9.9,
+  18.8,
+  29.5,
+  34.6,
+  37.5
+ ],
+ "timeline": [
+  {
+   "t0": 0.6,
+   "t1": 1.9,
+   "phase": "setup",
+   "step": "intro"
+  },
+  {
+   "t0": 1.9,
+   "t1": 3.8,
+   "phase": "setup",
+   "step": "1/3"
+  },
+  {
+   "t0": 3.8,
+   "t1": 5.7,
+   "phase": "setup",
+   "step": "2/3"
+  },
+  {
+   "t0": 5.7,
+   "t1": 7.6,
+   "phase": "setup",
+   "step": "3/3"
+  },
+  {
+   "t0": 7.6,
+   "t1": 8.9,
+   "phase": "prepare",
+   "step": "intro"
+  },
+  {
+   "t0": 8.9,
+   "t1": 10.8,
+   "phase": "prepare",
+   "step": "1/1"
+  },
+  {
+   "t0": 10.8,
+   "t1": 12.1,
+   "phase": "startup",
+   "step": "intro"
+  },
+  {
+   "t0": 12.1,
+   "t1": 14,
+   "phase": "startup",
+   "step": "1/4"
+  },
+  {
+   "t0": 14,
+   "t1": 15.9,
+   "phase": "startup",
+   "step": "2/4"
+  },
+  {
+   "t0": 15.9,
+   "t1": 17.8,
+   "phase": "startup",
+   "step": "3/4"
+  },
+  {
+   "t0": 17.8,
+   "t1": 19.7,
+   "phase": "startup",
+   "step": "4/4"
+  },
+  {
+   "t0": 19.7,
+   "t1": 21,
+   "phase": "steady",
+   "step": "intro"
+  },
+  {
+   "t0": 21,
+   "t1": 22.9,
+   "phase": "steady",
+   "step": "1/5"
+  },
+  {
+   "t0": 22.9,
+   "t1": 24.8,
+   "phase": "steady",
+   "step": "2/5"
+  },
+  {
+   "t0": 24.8,
+   "t1": 26.7,
+   "phase": "steady",
+   "step": "3/5"
+  },
+  {
+   "t0": 26.7,
+   "t1": 28.6,
+   "phase": "steady",
+   "step": "4/5"
+  },
+  {
+   "t0": 28.6,
+   "t1": 30.5,
+   "phase": "steady",
+   "step": "5/5"
+  },
+  {
+   "t0": 30.5,
+   "t1": 31.8,
+   "phase": "verify",
+   "step": "intro"
+  },
+  {
+   "t0": 31.8,
+   "t1": 33.7,
+   "phase": "verify",
+   "step": "1/2"
+  },
+  {
+   "t0": 33.7,
+   "t1": 35.6,
+   "phase": "verify",
+   "step": "2/2"
+  }
+ ],
+ "labels": [
+  {
+   "text": "agent.tools: what each coding agent's tool calls do to the shared filesystem",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows agent 0 on node 0 with the tool processes it starts, and agent 4 on node 1. Agents 1 to 3 and 5 to 7 run their own planned calls in their own clones at the same time.",
+   "where": "who strip"
+  },
+  {
+   "text": "Each rank runs 1 agent (agents_per_rank=1, the default) in the rank's own process. With more, the rank forks one process per agent and only coordinates.",
+   "where": "who strip"
+  },
+  {
+   "text": "No GPU. Each tool call is a /bin/sh -c child that the agent starts and waits for; the clone is a git child. The agent makes no file call in a turn at these defaults.",
+   "where": "who strip"
+  },
+  {
+   "text": "AI coding agent: replays a coding agent's file calls, no model runs",
+   "where": "who strip legend"
+  },
+  {
+   "text": "child process that a rank starts and waits for",
+   "where": "who strip legend"
+  },
+  {
+   "text": "Paths are under <target>/prism-<run_id>/. Counts are defaults: repo-medium@1 (2,097 files), bash-only@1, think_scale 0.1.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 builds the seeded repository and commits it to the bare repo hub.git.",
+   "where": "caption setup step 1",
+   "sources": [
+    {
+     "src": "computed:repo_shape('repo-medium@1', 0, 'text') has 2,097 files, 34,775,179 bytes"
+    }
+   ]
+  },
+  {
+   "text": "every rank checks that it sees hub.git and makes its agent's directory, not its HOME.",
+   "where": "caption setup step 2"
+  },
+  {
+   "text": "every turn is planned now, so no planning falls inside a timed span.",
+   "where": "caption setup step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "every rank reads t0 at one release instant.",
+   "where": "caption prepare step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "the agents start together at the shared start time.",
+   "where": "caption startup step 1"
+  },
+  {
+   "text": "the agent starts git as a child; the span opens before the pipes.",
+   "where": "caption startup step 2"
+  },
+  {
+   "text": "each agent's git child reads the shared pack.",
+   "where": "caption startup step 3"
+  },
+  {
+   "text": "git checks out the tree into the agent's own clone; the span ends when git has exited.",
+   "where": "caption startup step 4",
+   "sources": [
+    {
+     "src": "computed:repo_shape('repo-medium@1', 0, 'text') has 2,097 files, 34,775,179 bytes"
+    }
+   ]
+  },
+  {
+   "text": "think gaps are inside the window but outside every span.",
+   "where": "caption steady step 1",
+   "sources": [
+    {
+     "src": "computed:turns(0).think[0] is 2.352 s and think[1] 0.459 s at think_scale 0.1"
+    }
+   ]
+  },
+  {
+   "text": "the agent starts one shell child in its clone for the call.",
+   "where": "caption steady step 2"
+  },
+  {
+   "text": "the tool process reads files of the agent's own clone.",
+   "where": "caption steady step 3",
+   "sources": [
+    {
+     "src": "computed:CommandTable(AgentToolsParams(), repo_shape('repo-medium@1', 0, 'text')).turns(0) gives turn 0 of agent 0: test, python3 -m unittest -q p006.p002.p002.p000.p003.test_m0000"
+    },
+    {
+     "src": "computed:CommandTable(AgentToolsParams(), repo_shape('repo-medium@1', 0, 'text')).turns(4) gives turn 0 of agent 4: search, grep -rn --include=*.py zq2e2ff4f6 ."
+    },
+    {
+     "src": "explain.json:caveats[1]"
+    }
+   ]
+  },
+  {
+   "text": "one turn is one child from its pipes to its exit.",
+   "where": "caption steady step 4"
+  },
+  {
+   "text": "the output is hashed after the span; the next gap follows.",
+   "where": "caption steady step 5"
+  },
+  {
+   "text": "every output digest must match the replay.",
+   "where": "caption verify step 1"
+  },
+  {
+   "text": "every file and the git status must match the planned edits.",
+   "where": "caption verify step 2"
+  },
+  {
+   "text": "All stages shown. Startup: one timed op per agent, one clone. Steady: one timed op per turn, one tool process. Verify replays every output.",
+   "where": "caption final",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "now",
+   "where": "legend"
+  },
+  {
+   "text": "metadata call or process start",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.summary"
+    },
+    {
+     "src": "explain.json:caveats[1]"
+    }
+   ]
+  },
+  {
+   "text": "write",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.summary"
+    },
+    {
+     "src": "explain.json:caveats[1]"
+    }
+   ]
+  },
+  {
+   "text": "read from the server",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.summary"
+    },
+    {
+     "src": "explain.json:caveats[1]"
+    }
+   ]
+  },
+  {
+   "text": "read from the node's page cache",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.summary"
+    },
+    {
+     "src": "explain.json:caveats[1]"
+    }
+   ]
+  },
+  {
+   "text": "agent 0 (rank 0) · AI coding agent · node 0",
+   "where": "lane a0 caller"
+  },
+  {
+   "text": "tool (child of rank 0) · child process · node 0",
+   "where": "lane c0 caller"
+  },
+  {
+   "text": "ranks 1-3 too",
+   "where": "node 0 note"
+  },
+  {
+   "text": "agent 4 (rank 4) · AI coding agent · node 1",
+   "where": "lane a4 caller"
+  },
+  {
+   "text": "ranks 5-7 too",
+   "where": "node 1 note"
+  },
+  {
+   "text": "node 0",
+   "where": "node box"
+  },
+  {
+   "text": "node 1",
+   "where": "node box"
+  },
+  {
+   "text": "shared filesystem server",
+   "where": "server box"
+  },
+  {
+   "text": "NFS or Lustre, seen by every node",
+   "where": "server box"
+  },
+  {
+   "text": "SETUP · untimed · build the repository, plan every turn",
+   "where": "phase band setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "before any clock runs, rank 0 builds the repository and every rank plans its agent's calls.",
+   "where": "caption setup intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 only: 2,097 files, 33 MiB, one pack",
+   "where": "row note setup 1",
+   "sources": [
+    {
+     "src": "computed:repo_shape('repo-medium@1', 0, 'text') has 2,097 files, 34,775,179 bytes"
+    }
+   ]
+  },
+  {
+   "text": "write src/, git commit + repack into hub.git",
+   "where": "row setup 1",
+   "sources": [
+    {
+     "src": "computed:repo_shape('repo-medium@1', 0, 'text') has 2,097 files, 34,775,179 bytes"
+    }
+   ]
+  },
+  {
+   "text": "every rank checks it sees hub.git",
+   "where": "row note setup 2"
+  },
+  {
+   "text": "stat hub.git; mkdir agent0",
+   "where": "row setup 2"
+  },
+  {
+   "text": "agent 4: mkdir agent4",
+   "where": "row setup 2 (concurrent)"
+  },
+  {
+   "text": "Each rank plans every call and think gap of its agent from the seed. At 1 agent per rank (default) it forks no process.",
+   "where": "row setup 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "PREPARE · untimed · barrier, aligned start",
+   "where": "phase band prepare",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "the runner meets every rank and releases them into startup at one instant.",
+   "where": "caption prepare intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "cache=as-is: nothing is dropped. A barrier, counter reads and an agreement; startup sets aligned_start.",
+   "where": "row prepare 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "STARTUP · timed · 1 op = 1 agent clones hub.git",
+   "where": "phase band startup",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "every agent waits for one shared start time, then clones; the clone is one git child.",
+   "where": "caption startup intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "wait until t0 + 2 ms + 20 us, outside every span (agent 4 too)",
+   "where": "row startup 1"
+  },
+  {
+   "text": "git clone --quiet --no-hardlinks hub.git agent0/ws",
+   "where": "row note startup 2"
+  },
+  {
+   "text": "pipe() x2, fork + exec git clone",
+   "where": "row startup 2"
+  },
+  {
+   "text": "rank 0 wrote it on node 0: may come from its page cache",
+   "where": "row note startup 3"
+  },
+  {
+   "text": "git reads hub.git's pack",
+   "where": "row startup 3"
+  },
+  {
+   "text": "agent 4's git: same pack",
+   "where": "row startup 3 (concurrent)"
+  },
+  {
+   "text": "the op's bytes are the tree's 34,775,179",
+   "where": "row note startup 4",
+   "sources": [
+    {
+     "src": "computed:repo_shape('repo-medium@1', 0, 'text') has 2,097 files, 34,775,179 bytes"
+    }
+   ]
+  },
+  {
+   "text": "git writes agent0/ws/: 2,097 files, .git",
+   "where": "row startup 4",
+   "sources": [
+    {
+     "src": "computed:repo_shape('repo-medium@1', 0, 'text') has 2,097 files, 34,775,179 bytes"
+    }
+   ]
+  },
+  {
+   "text": "agent 4: writes agent4/ws/",
+   "where": "row startup 4 (concurrent)",
+   "sources": [
+    {
+     "src": "computed:repo_shape('repo-medium@1', 0, 'text') has 2,097 files, 34,775,179 bytes"
+    }
+   ]
+  },
+  {
+   "text": "STEADY · timed · 1 op = 1 turn = 1 tool process",
+   "where": "phase band steady",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "each agent sleeps its think gap, then runs one turn; each turn is one timed op.",
+   "where": "caption steady intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "sleep the planned think gap, 2.35 s before turn 0, outside any span",
+   "where": "row steady 1",
+   "sources": [
+    {
+     "src": "computed:turns(0).think[0] is 2.352 s and think[1] 0.459 s at think_scale 0.1"
+    }
+   ]
+  },
+  {
+   "text": "the span opens before the pipes",
+   "where": "row note steady 2"
+  },
+  {
+   "text": "pipe() x2, fork + exec /bin/sh -c '<command>'",
+   "where": "row steady 2"
+  },
+  {
+   "text": "turn 0 of agent 0 is a test call; its clone was written from node 0, so the page cache may serve it",
+   "where": "row note steady 3",
+   "sources": [
+    {
+     "src": "computed:CommandTable(AgentToolsParams(), repo_shape('repo-medium@1', 0, 'text')).turns(0) gives turn 0 of agent 0: test, python3 -m unittest -q p006.p002.p002.p000.p003.test_m0000"
+    },
+    {
+     "src": "computed:CommandTable(AgentToolsParams(), repo_shape('repo-medium@1', 0, 'text')).turns(4) gives turn 0 of agent 4: search, grep -rn --include=*.py zq2e2ff4f6 ."
+    },
+    {
+     "src": "explain.json:caveats[1]"
+    }
+   ]
+  },
+  {
+   "text": "python3 -m unittest: read test_m0000 + imports",
+   "where": "row steady 3",
+   "sources": [
+    {
+     "src": "computed:CommandTable(AgentToolsParams(), repo_shape('repo-medium@1', 0, 'text')).turns(0) gives turn 0 of agent 0: test, python3 -m unittest -q p006.p002.p002.p000.p003.test_m0000"
+    },
+    {
+     "src": "computed:CommandTable(AgentToolsParams(), repo_shape('repo-medium@1', 0, 'text')).turns(4) gives turn 0 of agent 4: search, grep -rn --include=*.py zq2e2ff4f6 ."
+    },
+    {
+     "src": "explain.json:caveats[1]"
+    }
+   ]
+  },
+  {
+   "text": "agent 4: grep -rn reads its clone",
+   "where": "row steady 3 (concurrent)",
+   "sources": [
+    {
+     "src": "computed:CommandTable(AgentToolsParams(), repo_shape('repo-medium@1', 0, 'text')).turns(0) gives turn 0 of agent 0: test, python3 -m unittest -q p006.p002.p002.p000.p003.test_m0000"
+    },
+    {
+     "src": "computed:CommandTable(AgentToolsParams(), repo_shape('repo-medium@1', 0, 'text')).turns(4) gives turn 0 of agent 4: search, grep -rn --include=*.py zq2e2ff4f6 ."
+    },
+    {
+     "src": "explain.json:caveats[1]"
+    }
+   ]
+  },
+  {
+   "text": "the child exits and its pipes close: the span ends",
+   "where": "row steady 4"
+  },
+  {
+   "text": "kill and reap the child's group, hash the normalized output into 16 bytes, outside the span",
+   "where": "row steady 5"
+  },
+  {
+   "text": "VERIFY · untimed · replay every call, check every file",
+   "where": "phase band verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "after the clocks stop, each rank replays its agent's calls and checks the clone.",
+   "where": "caption verify intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "replay each call's output from the seed and the agent's edits; compare digests",
+   "where": "row verify 1"
+  },
+  {
+   "text": "must match the repository with the agent's edits",
+   "where": "row note verify 2"
+  },
+  {
+   "text": "read + blake2b every file of agent0/ws/; git status --porcelain",
+   "where": "row verify 2"
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "server tree"
+  },
+  {
+   "text": "├ src/",
+   "where": "server tree",
+   "sources": [
+    {
+     "src": "computed:repo_shape('repo-medium@1', 0, 'text') has 2,097 files, 34,775,179 bytes"
+    }
+   ]
+  },
+  {
+   "text": "2,097 files",
+   "where": "server tree",
+   "sources": [
+    {
+     "src": "computed:repo_shape('repo-medium@1', 0, 'text') has 2,097 files, 34,775,179 bytes"
+    }
+   ]
+  },
+  {
+   "text": "├ hub.git/",
+   "where": "server tree"
+  },
+  {
+   "text": "bare, 1 pack",
+   "where": "server tree"
+  },
+  {
+   "text": "├ agent0/",
+   "where": "server tree"
+  },
+  {
+   "text": "made in setup",
+   "where": "server tree"
+  },
+  {
+   "text": "├ agent0/ws/",
+   "where": "server tree"
+  },
+  {
+   "text": "clone",
+   "where": "server tree"
+  },
+  {
+   "text": "└ agent4/ws/",
+   "where": "server tree"
+  },
+  {
+   "text": "clone",
+   "where": "server tree"
+  },
+  {
+   "text": "untimed",
+   "where": "bracket setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket prepare",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED",
+   "where": "stopwatch startup",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "1 op = 1 clone",
+   "where": "stopwatch startup",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED",
+   "where": "stopwatch steady",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "1 op = 1 turn",
+   "where": "stopwatch steady",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "steady p50_ns, p99_ns",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "one sample = one whole turn of the mix; the think gap and hashing are not in it.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "startup latency.max_ns",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "the slowest agent's clone.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "steady ops_per_s",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "turns per second over the longest rank window; it counts the think gaps.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "Not shown: herd phases, the spawn control, cleanup, and harness=home (all off by default).",
+   "where": "footer",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+# SPDX-License-Identifier: MIT
+# Fake date: `date +%s` answers the real epoch second plus $FAKE_CLOCK_SKEW, and
+# every other call runs the real date.
+set -eu
+
+if [ "$*" = "+%s" ]; then
+  echo $(($(/bin/date +%s) + ${FAKE_CLOCK_SKEW:-0}))
+else
+  exec /bin/date "$@"
+fi

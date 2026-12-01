@@ -1,0 +1,12 @@
+[global]
+ioengine=sync
+rw=write
+bs=4k
+size=4M
+time_based=1
+runtime=3
+rate=1m
+ramp_time=1s
+
+[w]
+numjobs=2

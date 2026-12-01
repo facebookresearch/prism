@@ -1,0 +1,4 @@
+cell_label,phase,metric,baseline,target,baseline_median,target_median,ratio,baseline_min,baseline_max,target_min,target_max,baseline_repeats,target_repeats,baseline_reasons,target_reasons,confounds,interleaved,rate_metric,baseline_cell,target_cell
+metadata.create ranks=1,create,ops_per_s,ext4:/mnt/a,xfs:/mnt/b,100.0,90.0,0.9,100.0,100.0,90.0,90.0,1,1,,,fs_type,false,ops_per_s,d85f3f1e1e99,43a626b3010a
+metadata.create ranks=1,create,latency_p50_ns,ext4:/mnt/a,xfs:/mnt/b,10000000.0,11111111.0,1.1111111,10000000.0,10000000.0,11111111.0,11111111.0,1,1,,,fs_type,false,ops_per_s,d85f3f1e1e99,43a626b3010a
+metadata.create ranks=1,create,latency_p90_ns,ext4:/mnt/a,xfs:/mnt/b,10000000.0,11111111.0,1.1111111,10000000.0,10000000.0,11111111.0,11111111.0,1,1,,,fs_type,false,ops_per_s,d85f3f1e1e99,43a626b3010a

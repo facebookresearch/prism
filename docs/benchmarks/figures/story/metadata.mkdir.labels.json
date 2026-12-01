@@ -1,0 +1,1177 @@
+{
+ "name": "metadata.mkdir",
+ "style": "story",
+ "inputs_sha256": "82ac5f9bab3e56c6a2426f5b5b774dbdcea2701ce037d18a59cf68da023ecb81",
+ "loop_s": 27,
+ "checkpoints": [
+  1.5,
+  4.3,
+  6.3,
+  8.5,
+  11.5,
+  14.5,
+  16.8,
+  19,
+  22,
+  25.3
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 3,
+   "beat": "s1"
+  },
+  {
+   "t0": 3,
+   "t1": 5.5,
+   "beat": "p1"
+  },
+  {
+   "t0": 5.5,
+   "t1": 7,
+   "beat": "p2"
+  },
+  {
+   "t0": 7,
+   "t1": 10,
+   "beat": "m1"
+  },
+  {
+   "t0": 10,
+   "t1": 13,
+   "beat": "m2"
+  },
+  {
+   "t0": 13,
+   "t1": 16,
+   "beat": "m3"
+  },
+  {
+   "t0": 16,
+   "t1": 17.5,
+   "beat": "m4"
+  },
+  {
+   "t0": 17.5,
+   "t1": 20.5,
+   "beat": "v1"
+  },
+  {
+   "t0": 20.5,
+   "t1": 23.5,
+   "beat": "t1"
+  },
+  {
+   "t0": 23.5,
+   "t1": 27,
+   "beat": "n"
+  }
+ ],
+ "labels": [
+  {
+   "text": "metadata.mkdir: what one run does, panel by panel",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Each rank creates flat, empty directories, one mkdir per op, in its own parent directory. Panels play in order; the blue bar says what is happening now. All values are defaults.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    },
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls in their own parent directories at the same time.",
+   "where": "who strip"
+  },
+  {
+   "text": "Each rank calls os.mkdir from Python in its own process: no thread, no child process, no GPU. metadata.mkdir requires nothing.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "The figure draws a mount every node shares. layout=per_rank also runs on a node-local target. Either way, preparation lists each node's own rank directories.",
+   "where": "who strip"
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "caller box",
+   "where": "legend"
+  },
+  {
+   "text": "storage under test (--target)",
+   "where": "legend"
+  },
+  {
+   "text": "call or write",
+   "where": "legend"
+  },
+  {
+   "text": "read: data back",
+   "where": "legend"
+  },
+  {
+   "text": "timed span",
+   "where": "legend"
+  },
+  {
+   "text": "untimed",
+   "where": "legend"
+  },
+  {
+   "text": "1 Setup, untimed. The lowest rank creates the workdir prism-<run_id>/. Then each rank makes its own parent rank-<r:05d>/ with one mkdir.",
+   "where": "caption s1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "2 Prepare, untimed. cache=as-is, so nothing is dropped. The lowest rank of each node lists its 4 rank directories and finds no files.",
+   "where": "caption p1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "2 Prepare ends. Then, in no stage time, a barrier and an agreement across all 8 ranks; each rank reads its own clock: t0.",
+   "where": "caption p2"
+  },
+  {
+   "text": "3 mkdir, op 1 of 100,000, timed: rank 0 makes rank-00000/d0000000. Rank 4 makes rank-00004/d0000000 on its own clock.",
+   "where": "caption m1",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "3 mkdir, ops 2 and 3, timed: d0000001, then d0000002. One span per mkdir, in index order.",
+   "where": "caption m2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "3 mkdir, ops 4 to 100,000, timed: each mkdir adds one entry to the rank's parent, which grows to 100,000.",
+   "where": "caption m3"
+  },
+  {
+   "text": "3 mkdir: no stonewall (duration_s=null), so each rank stops after its last op and reads its own t1.",
+   "where": "caption m4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "4 Verify, untimed. Each rank lists its parent once with scandir: exactly its 100,000 entries, each a directory.",
+   "where": "caption v1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "5 Teardown, untimed. Each rank removes its directories by name with rmdir, without listing, then its parent.",
+   "where": "caption t1",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "What the numbers mean: rate = all mkdirs / the longest rank window; latency = one mkdir span.",
+   "where": "caption n",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].formula"
+    }
+   ]
+  },
+  {
+   "text": "All six panels at once (motion reduced). Read them in order: 1 setup, 2 prepare, 3 timed mkdirs, 4 verify, 5 teardown, then 6 the numbers.",
+   "where": "caption (reduced motion)"
+  },
+  {
+   "text": "--target mount, drawn shared by every node",
+   "where": "panel 1 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[1]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 1 root"
+  },
+  {
+   "text": "rank-00000/  rank 0",
+   "where": "panel 1 row p0"
+  },
+  {
+   "text": "empty, no d*",
+   "where": "panel 1 row e0"
+  },
+  {
+   "text": "rank-00001/",
+   "where": "panel 1 row p1"
+  },
+  {
+   "text": "rank-00002/",
+   "where": "panel 1 row p2"
+  },
+  {
+   "text": "rank-00003/",
+   "where": "panel 1 row p3"
+  },
+  {
+   "text": "rank-00004/  rank 4",
+   "where": "panel 1 row p4"
+  },
+  {
+   "text": "empty, no d*",
+   "where": "panel 1 row e1"
+  },
+  {
+   "text": "rank-00005/",
+   "where": "panel 1 row p5"
+  },
+  {
+   "text": "rank-00006/",
+   "where": "panel 1 row p6"
+  },
+  {
+   "text": "rank-00007/",
+   "where": "panel 1 row p7"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 1 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 1 caller 1",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "panel 1 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "mkdir(rank-00000, 0777)",
+   "where": "panel 1 lane 0 syscalls"
+  },
+  {
+   "text": "the rank's own parent; EEXIST is ignored",
+   "where": "panel 1 lane 0 target"
+  },
+  {
+   "text": "mkdir(rank-00004, 0777)",
+   "where": "panel 1 lane 1 syscalls"
+  },
+  {
+   "text": "the same on node 1",
+   "where": "panel 1 lane 1 target"
+  },
+  {
+   "text": "Before this, the lowest rank on the target creates the workdir prism-<run_id>/, and the first rank of each node creates it when it cannot see it. Setup is one agreed step, so every parent exists before the phase starts. Each parent stays empty until phase 3.",
+   "where": "panel 1 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].outside"
+    }
+   ]
+  },
+  {
+   "text": "Setup",
+   "where": "panel 1 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency (kept as setup_ns)",
+   "where": "panel 1 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "--target mount, drawn shared by every node",
+   "where": "panel 2 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[1]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 2 root"
+  },
+  {
+   "text": "rank-00000/  rank 0",
+   "where": "panel 2 row p0"
+  },
+  {
+   "text": "empty, no d*",
+   "where": "panel 2 row e0"
+  },
+  {
+   "text": "rank-00001/",
+   "where": "panel 2 row p1"
+  },
+  {
+   "text": "rank-00002/",
+   "where": "panel 2 row p2"
+  },
+  {
+   "text": "rank-00003/",
+   "where": "panel 2 row p3"
+  },
+  {
+   "text": "rank-00004/  rank 4",
+   "where": "panel 2 row p4"
+  },
+  {
+   "text": "empty, no d*",
+   "where": "panel 2 row e1"
+  },
+  {
+   "text": "rank-00005/",
+   "where": "panel 2 row p5"
+  },
+  {
+   "text": "rank-00006/",
+   "where": "panel 2 row p6"
+  },
+  {
+   "text": "rank-00007/",
+   "where": "panel 2 row p7"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 2 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 2 caller 1",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "panel 2 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    }
+   ]
+  },
+  {
+   "text": "scandir node 0's rank dirs",
+   "where": "panel 2 lane 0 syscalls"
+  },
+  {
+   "text": "4 empty rank dirs",
+   "where": "panel 2 lane 0 target",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "scandir node 1's rank dirs",
+   "where": "panel 2 lane 1 syscalls"
+  },
+  {
+   "text": "4 empty rank dirs",
+   "where": "panel 2 lane 1 target"
+  },
+  {
+   "text": "cache=as-is: no fadvise and no cache_drop hook run (fadvise could only drop file pages, not dentries or inodes). Each walk lists the 4 empty rank directories on its node. The barrier and agreement before t0 come after prepare_ns ends and are in no stage time.",
+   "where": "panel 2 note"
+  },
+  {
+   "text": "Prepare: the page cache is left as it is",
+   "where": "panel 2 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency (kept as prepare_ns)",
+   "where": "panel 2 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "--target mount, drawn shared by every node",
+   "where": "panel 3 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[1]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 3 root"
+  },
+  {
+   "text": "rank-00000/  rank 0",
+   "where": "panel 3 row p0"
+  },
+  {
+   "text": "d0000000  op 1",
+   "where": "panel 3 row a0"
+  },
+  {
+   "text": "d0000001  op 2",
+   "where": "panel 3 row a1"
+  },
+  {
+   "text": "d0000002  op 3",
+   "where": "panel 3 row a2"
+  },
+  {
+   "text": "...",
+   "where": "panel 3 row ad"
+  },
+  {
+   "text": "d0099999  last op",
+   "where": "panel 3 row aZ"
+  },
+  {
+   "text": "rank-00001/",
+   "where": "panel 3 row p1"
+  },
+  {
+   "text": "rank-00002/",
+   "where": "panel 3 row p2"
+  },
+  {
+   "text": "rank-00003/",
+   "where": "panel 3 row p3"
+  },
+  {
+   "text": "rank-00004/  rank 4",
+   "where": "panel 3 row p4"
+  },
+  {
+   "text": "d0000000  op 1",
+   "where": "panel 3 row b0"
+  },
+  {
+   "text": "d0000001  op 2",
+   "where": "panel 3 row b1"
+  },
+  {
+   "text": "d0000002  op 3",
+   "where": "panel 3 row b2"
+  },
+  {
+   "text": "...",
+   "where": "panel 3 row bd"
+  },
+  {
+   "text": "d0099999  last op",
+   "where": "panel 3 row bZ"
+  },
+  {
+   "text": "rank-00005/",
+   "where": "panel 3 row p5"
+  },
+  {
+   "text": "rank-00006/",
+   "where": "panel 3 row p6"
+  },
+  {
+   "text": "rank-00007/",
+   "where": "panel 3 row p7"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 3 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "loops 100,000 times",
+   "where": "panel 3 caller 0 line 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 3 caller 1",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "inside one op's span",
+   "where": "panel 3 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "mkdir(\".../d0000000\", 0777)",
+   "where": "panel 3 lane 0 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "op 1: one span, 0 bytes, returns 0",
+   "where": "panel 3 lane 0 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "mkdir d0000001, d0000002",
+   "where": "panel 3 lane 1 syscalls"
+  },
+  {
+   "text": "ops 2 and 3, in index order",
+   "where": "panel 3 lane 1 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "mkdir d0000003 ... d0099999",
+   "where": "panel 3 lane 2 syscalls"
+  },
+  {
+   "text": "ops 4 to 100,000; the parent grows",
+   "where": "panel 3 lane 2 target"
+  },
+  {
+   "text": "the same mkdirs, own clock",
+   "where": "panel 3 lane 3 syscalls"
+  },
+  {
+   "text": "rank-00004/d0000000 to d0099999",
+   "where": "panel 3 lane 3 target"
+  },
+  {
+   "text": "rank 0:",
+   "where": "panel 3 strip 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 0 seg 0"
+  },
+  {
+   "text": "d0000000",
+   "where": "panel 3 strip 0 seg 1"
+  },
+  {
+   "text": "d0000001",
+   "where": "panel 3 strip 0 seg 2"
+  },
+  {
+   "text": "d0000002",
+   "where": "panel 3 strip 0 seg 3"
+  },
+  {
+   "text": "... 99,996 more ...",
+   "where": "panel 3 strip 0 seg 4",
+   "sources": [
+    {
+     "src": "computed:100,000 ops minus the 4 drawn = 99,996"
+    }
+   ]
+  },
+  {
+   "text": "d0099999",
+   "where": "panel 3 strip 0 seg 5"
+  },
+  {
+   "text": "t1: rank 0's own",
+   "where": "panel 3 strip 0 seg 6"
+  },
+  {
+   "text": "rank 4:",
+   "where": "panel 3 strip 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 1 seg 0"
+  },
+  {
+   "text": "d0000000",
+   "where": "panel 3 strip 1 seg 1"
+  },
+  {
+   "text": "d0000001",
+   "where": "panel 3 strip 1 seg 2"
+  },
+  {
+   "text": "d0000002",
+   "where": "panel 3 strip 1 seg 3"
+  },
+  {
+   "text": "... 99,996 more ...",
+   "where": "panel 3 strip 1 seg 4",
+   "sources": [
+    {
+     "src": "computed:100,000 ops minus the 4 drawn = 99,996"
+    }
+   ]
+  },
+  {
+   "text": "d0099999",
+   "where": "panel 3 strip 1 seg 5"
+  },
+  {
+   "text": "t1: rank 4's own",
+   "where": "panel 3 strip 1 seg 6"
+  },
+  {
+   "text": "Each green box is one timed span: one mkdir between two clock reads. Box widths only show that spans differ; rank 4 ends later here, at its own t1, and the ranks never wait for each other. The gaps between boxes are loop work: in the window t0 to t1, so in the rate, but in no latency. Each d* row exists only from its own op on; the dimmed rows are made in step c.",
+   "where": "panel 3 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Timed directory creates: phase mkdir",
+   "where": "panel 3 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: one span per mkdir",
+   "where": "panel 3 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "--target mount, drawn shared by every node",
+   "where": "panel 4 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[1]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 4 root"
+  },
+  {
+   "text": "rank-00000/  rank 0",
+   "where": "panel 4 row p0"
+  },
+  {
+   "text": "d0000000  op 1",
+   "where": "panel 4 row a0"
+  },
+  {
+   "text": "d0000001  op 2",
+   "where": "panel 4 row a1"
+  },
+  {
+   "text": "d0000002  op 3",
+   "where": "panel 4 row a2"
+  },
+  {
+   "text": "...",
+   "where": "panel 4 row ad"
+  },
+  {
+   "text": "d0099999  last op",
+   "where": "panel 4 row aZ"
+  },
+  {
+   "text": "rank-00001/",
+   "where": "panel 4 row p1"
+  },
+  {
+   "text": "rank-00002/",
+   "where": "panel 4 row p2"
+  },
+  {
+   "text": "rank-00003/",
+   "where": "panel 4 row p3"
+  },
+  {
+   "text": "rank-00004/  rank 4",
+   "where": "panel 4 row p4"
+  },
+  {
+   "text": "d0000000  op 1",
+   "where": "panel 4 row b0"
+  },
+  {
+   "text": "d0000001  op 2",
+   "where": "panel 4 row b1"
+  },
+  {
+   "text": "d0000002  op 3",
+   "where": "panel 4 row b2"
+  },
+  {
+   "text": "...",
+   "where": "panel 4 row bd"
+  },
+  {
+   "text": "d0099999  last op",
+   "where": "panel 4 row bZ"
+  },
+  {
+   "text": "rank-00005/",
+   "where": "panel 4 row p5"
+  },
+  {
+   "text": "rank-00006/",
+   "where": "panel 4 row p6"
+  },
+  {
+   "text": "rank-00007/",
+   "where": "panel 4 row p7"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 4 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 4 caller 1",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "panel 4 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].timed"
+    }
+   ]
+  },
+  {
+   "text": "scandir(rank-00000)",
+   "where": "panel 4 lane 0 syscalls"
+  },
+  {
+   "text": "100,000 names, each a dir, no symlink",
+   "where": "panel 4 lane 0 target"
+  },
+  {
+   "text": "scandir(rank-00004)",
+   "where": "panel 4 lane 1 syscalls"
+  },
+  {
+   "text": "the same check of its own parent",
+   "where": "panel 4 lane 1 target"
+  },
+  {
+   "text": "The client's directory cache may serve the listing's entries. A missing, extra, or wrong-type entry fails the run with verify_mismatch (exit 4). A storage error leaves the entry unchecked and, with no mismatch, ends in scenario_error (exit 4).",
+   "where": "panel 4 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "Verify",
+   "where": "panel 4 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency (kept as verify_ns)",
+   "where": "panel 4 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].timed"
+    }
+   ]
+  },
+  {
+   "text": "--target mount, drawn shared by every node",
+   "where": "panel 5 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[1]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 5 root"
+  },
+  {
+   "text": "rank-00000/  rank 0",
+   "where": "panel 5 row p0"
+  },
+  {
+   "text": "d0000000  op 1",
+   "where": "panel 5 row a0"
+  },
+  {
+   "text": "d0000001  op 2",
+   "where": "panel 5 row a1"
+  },
+  {
+   "text": "d0000002  op 3",
+   "where": "panel 5 row a2"
+  },
+  {
+   "text": "...",
+   "where": "panel 5 row ad"
+  },
+  {
+   "text": "d0099999  last op",
+   "where": "panel 5 row aZ"
+  },
+  {
+   "text": "rank-00001/",
+   "where": "panel 5 row p1"
+  },
+  {
+   "text": "rank-00002/",
+   "where": "panel 5 row p2"
+  },
+  {
+   "text": "rank-00003/",
+   "where": "panel 5 row p3"
+  },
+  {
+   "text": "rank-00004/  rank 4",
+   "where": "panel 5 row p4"
+  },
+  {
+   "text": "d0000000  op 1",
+   "where": "panel 5 row b0"
+  },
+  {
+   "text": "d0000001  op 2",
+   "where": "panel 5 row b1"
+  },
+  {
+   "text": "d0000002  op 3",
+   "where": "panel 5 row b2"
+  },
+  {
+   "text": "...",
+   "where": "panel 5 row bd"
+  },
+  {
+   "text": "d0099999  last op",
+   "where": "panel 5 row bZ"
+  },
+  {
+   "text": "rank-00005/",
+   "where": "panel 5 row p5"
+  },
+  {
+   "text": "rank-00006/",
+   "where": "panel 5 row p6"
+  },
+  {
+   "text": "rank-00007/",
+   "where": "panel 5 row p7"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 5 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 5 caller 1",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "panel 5 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].timed"
+    }
+   ]
+  },
+  {
+   "text": "rmdir d0000000 ... d0099999",
+   "where": "panel 5 lane 0 syscalls"
+  },
+  {
+   "text": "by name, no listing",
+   "where": "panel 5 lane 0 target"
+  },
+  {
+   "text": "rmdir(rank-00000)",
+   "where": "panel 5 lane 1 syscalls"
+  },
+  {
+   "text": "then the rank's parent",
+   "where": "panel 5 lane 1 target"
+  },
+  {
+   "text": "the same for rank-00004",
+   "where": "panel 5 lane 2 syscalls"
+  },
+  {
+   "text": "100,000 rmdirs, then the parent",
+   "where": "panel 5 lane 2 target"
+  },
+  {
+   "text": "Teardown costs one rmdir per created directory. When every rank has met, the rank that made the workdir prism-<run_id>/ removes it, so no entry of the run is left.",
+   "where": "panel 5 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].outside"
+    }
+   ]
+  },
+  {
+   "text": "Teardown",
+   "where": "panel 5 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency (kept as teardown_ns)",
+   "where": "panel 5 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].timed"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s (dirs/s)",
+   "where": "meaning 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].name"
+    },
+    {
+     "src": "explain.json:metrics[0].unit"
+    }
+   ]
+  },
+  {
+   "text": "mkdirs completed by all ranks / the longest rank window (t1 - t0). Each rank has its own t1. Higher is better. It also counts PRISM's own per-op work between spans, which is not in latency.",
+   "where": "meaning 0 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[0].read"
+    }
+   ]
+  },
+  {
+   "text": "latency p50 / p99",
+   "where": "meaning 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].name"
+    }
+   ]
+  },
+  {
+   "text": "nearest-rank percentiles of the spans (green boxes) of all ranks: one mkdir each. This example pools 800,000 samples, exact; 11 or more ranks get a log-histogram estimate.",
+   "where": "meaning 1 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].read"
+    },
+    {
+     "src": "computed:8 ranks x 100,000 = 800,000 <= 1,000,000; 11 x 100,000 = 1,100,000 > 1,000,000"
+    }
+   ]
+  },
+  {
+   "text": "straggler_ratio",
+   "where": "meaning 2 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4].name"
+    }
+   ]
+  },
+  {
+   "text": "the slowest rank's duration / the lower-median rank duration, since the default has no stonewall. exhausted_ranks is null.",
+   "where": "meaning 2 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4].formula"
+    },
+    {
+     "src": "explain.json:metrics[2].formula"
+    }
+   ]
+  },
+  {
+   "text": "bytes, throughput_bps",
+   "where": "meaning 3 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[7].name"
+    }
+   ]
+  },
+  {
+   "text": "always 0: a mkdir moves no data.",
+   "where": "meaning 3 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[7].read"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "panel 6 title"
+  },
+  {
+   "text": "Drawn at defaults: files_per_rank=100,000, layout=per_rank, fsync_dir=false, duration_s=null (no stonewall). Off by default and not drawn: layout=shared, where every rank makes r<r:05d>-d<i:07d> in one parent shared/, and the fsync_dir parent sync after the last op.",
+   "where": "footer",
+   "sources": [
+    {
+     "src": "explain.json:measures.summary"
+    }
+   ]
+  }
+ ]
+}

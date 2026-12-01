@@ -1,0 +1,33 @@
+{
+  "kind": "plan",
+  "plan": {
+    "scenarios": [
+      "data.read"
+    ],
+    "targets": [
+      "/mnt/datasets"
+    ],
+    "ranks": {
+      "min": 8,
+      "max": 8
+    },
+    "criteria": [],
+    "params": {
+      "data.read": {
+        "file_size": {
+          "min": 268435456,
+          "max": 268435456
+        },
+        "files_per_rank": {
+          "min": 16,
+          "max": 16
+        },
+        "cache": {
+          "in": [
+            "cold"
+          ]
+        }
+      }
+    }
+  }
+}

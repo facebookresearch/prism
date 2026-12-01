@@ -1,0 +1,122 @@
+# site: launch.ranks_per_node=4
+# scenarios: coord.visibility, swarm.board, swarm.state
+# node-hours per system: at most 80.98 at limits.max_job_minutes=20, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: consistency-matrix
+intent: measure how soon readers on another node see new posts on a message board, also from a writer that never closes it or that copies each edit over it, and new file names, by read pattern, each beside a one-node control, and how keyed state updates change when the keys share fewer directories
+# No criteria: a promised property violated in any record fails the verdict, and
+# the answer lines of prism report give the delays by read pattern. The 8-rank
+# board and name jobs are 2 nodes with 1 writer and 4 judged readers on the
+# other node, and the 4-rank jobs are 1 node, where all ranks share one client,
+# as the control. In the held jobs the writer opens the board once and appends
+# each generation of 16 posts through that descriptor without closing it, as a
+# log's writer does, with no sync, fdatasync, or fsync after it. Without a sync
+# an NFS server gets the posts only when the writer's client writes them back,
+# and until then the readers of the digest cells reopen the board with no pause,
+# so run those cells last, staged with --only. The jobs replace, append, quiet,
+# same-node, names, and names-open equal those of board-consistency.yaml and
+# share their job ids, so records of either plan count for both.
+targets:
+  fs: /mnt/shared/prism
+defaults:
+  repeat: 3
+jobs:
+  - name: replace
+    scenario: swarm.board
+    target: fs
+    ranks: 8
+    params: &board
+      publish: replace
+      boards: 1
+      flushes: 240
+      flush_interval_ms: 100
+      post_size: 1024
+      posts_per_flush: 1
+      timeout_s: 120
+      duration_s: 600
+      placement: cross_node
+    matrix:
+      check: [size, digest]
+  - name: append
+    scenario: swarm.board
+    target: fs
+    ranks: 8
+    params: {<<: *board, publish: append}
+    matrix:
+      check: [size, digest, held]
+  - name: quiet
+    scenario: swarm.board
+    target: fs
+    ranks: 8
+    params: {<<: *board, publish: append, quiet_ms: 30000}
+    matrix:
+      check: [size, held]
+  - name: same-node
+    scenario: swarm.board
+    target: fs
+    ranks: 4
+    params: {<<: *board, check: size, placement: same_node}
+  - name: names
+    scenario: coord.visibility
+    target: fs
+    ranks: 8
+    params: &names {duration_s: null, rounds: 2000, timeout_s: 90, pairing: cross_node, poll: scandir}
+  # On NFS an open of a name that another node just created can fail from the
+  # client's cache of missing names until the directory's cached attributes
+  # expire, 30 to 60 s by default (nfs(5)), so nearly every open poll can wait
+  # that long (inferred). A timeout_s of 90, above acdirmax, lets each poll see
+  # the name, and 12 rounds of at most 90 s end within 18 minutes, inside the
+  # 20-minute limit. 2,000 rounds would take hours. On one node the client sees
+  # its own creates at once, so the same-node job keeps 2,000 rounds for both
+  # polls.
+  - name: names-open
+    scenario: coord.visibility
+    target: fs
+    ranks: 8
+    params: {<<: *names, rounds: 12, poll: open}
+  - name: names-same-node
+    scenario: coord.visibility
+    target: fs
+    ranks: 4
+    params: {duration_s: null, rounds: 2000, timeout_s: 90, pairing: same_node}
+    matrix:
+      poll: [open, scandir]
+  - name: held-cross
+    scenario: swarm.board
+    target: fs
+    ranks: 8
+    params: &held {<<: *board, publish: append, posts_per_flush: 16, writer_fd: held}
+    matrix:
+      flush: [none, fdatasync]
+      check: [size, digest, held]
+  - name: held-fsync
+    scenario: swarm.board
+    target: fs
+    ranks: 8
+    params: {<<: *held, flush: fsync, check: digest}
+  - name: held-same-node
+    scenario: swarm.board
+    target: fs
+    ranks: 4
+    params: {<<: *held, flush: none, check: size, placement: same_node}
+  # A forum written by copy, with edits that keep or shrink the size.
+  - name: board-forum
+    scenario: swarm.board
+    target: fs
+    ranks: 8
+    params: {check: digest, flushes: 60, duration_s: null, timeout_s: 120}
+    matrix: {publish: [replace, rewrite, copyfile], change: [grow, same_size, shrink]}
+  # Race cadence at the NFS attribute timers (nfs(5)): 0, acregmin, acdirmin.
+  - name: board-cadence
+    scenario: swarm.board
+    target: fs
+    ranks: 8
+    params: {publish: copyfile, flushes: 10, duration_s: null, timeout_s: 900}
+    matrix: {flush_interval_ms: [0, 3000, 30000], poll_interval_ms: [0, 3000]}
+  # Keyed state spread over 1, 4, or 16 directories.
+  - name: state-key-dirs
+    scenario: swarm.state
+    target: fs
+    ranks: 8
+    params: {duration_s: 60}
+    matrix: {key_dirs: [1, 4, 16], style: [lock_replace, link]}

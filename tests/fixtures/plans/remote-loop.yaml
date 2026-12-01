@@ -1,0 +1,11 @@
+schema: prism.plan/v1
+name: remote-loop
+intent: Two short sleeps that prove the remote campaign loop.
+targets: {scratch: null}
+# A loaded host wakes a sleep late by more than the default 100 us tolerance, and
+# the loop, not the sleep's accuracy, is under test.
+jobs:
+  - {name: a, scenario: selftest.sleep, target: scratch, ranks: 1, params: {ops: 20, tolerance_ns: 1000000000}}
+  - {name: b, scenario: selftest.sleep, target: scratch, ranks: 1, params: {ops: 30, tolerance_ns: 1000000000}}
+criteria:
+  - {job: a, phase: sleep, metric: ops_per_s, op: ">=", value: 1, unit: ops/s, aggregate: median, timing: any}

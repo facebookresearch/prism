@@ -1,0 +1,507 @@
+{
+  "$defs": {
+    "Association": {
+      "additionalProperties": false,
+      "description": "One `sacctmgr` association of the user: an account, the partition it is\nlimited to or None for every partition, its QOS names, and whether its account\nis the user's `DefaultAccount`.",
+      "properties": {
+        "account": {
+          "title": "Account",
+          "type": "string"
+        },
+        "default": {
+          "title": "Default",
+          "type": "boolean"
+        },
+        "default_qos": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Default Qos"
+        },
+        "partition": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Partition"
+        },
+        "qos": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Qos",
+          "type": "array"
+        }
+      },
+      "required": [
+        "account",
+        "partition",
+        "qos",
+        "default_qos",
+        "default"
+      ],
+      "title": "Association",
+      "type": "object"
+    },
+    "Libc": {
+      "additionalProperties": false,
+      "description": "The C library that the first `ldd --version` line names, or a musl loader when\nthat line names no glibc.",
+      "properties": {
+        "family": {
+          "enum": [
+            "glibc",
+            "musl",
+            "unknown"
+          ],
+          "title": "Family",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version"
+        }
+      },
+      "required": [
+        "family",
+        "version"
+      ],
+      "title": "Libc",
+      "type": "object"
+    },
+    "Mount": {
+      "additionalProperties": false,
+      "description": "One mount as the login node sees it. Sizes are 0 for a mount the user cannot\nwrite. `shared_fs` is a hint from the fstype and source, which the user\nconfirms.",
+      "properties": {
+        "avail_bytes": {
+          "title": "Avail Bytes",
+          "type": "integer"
+        },
+        "fstype": {
+          "title": "Fstype",
+          "type": "string"
+        },
+        "shared_fs": {
+          "title": "Shared Fs",
+          "type": "boolean"
+        },
+        "size_bytes": {
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string"
+        },
+        "writable": {
+          "title": "Writable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "target",
+        "fstype",
+        "source",
+        "size_bytes",
+        "avail_bytes",
+        "writable",
+        "shared_fs"
+      ],
+      "title": "Mount",
+      "type": "object"
+    },
+    "Partition": {
+      "additionalProperties": false,
+      "description": "One Slurm partition as `sinfo` lists it. `default` marks the partition sinfo\nstars, `time_limit_min` is None when unlimited, and `arch` lists the CPU\narchitectures of its nodes.",
+      "properties": {
+        "arch": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Arch",
+          "type": "array"
+        },
+        "available": {
+          "title": "Available",
+          "type": "boolean"
+        },
+        "default": {
+          "title": "Default",
+          "type": "boolean"
+        },
+        "gres": {
+          "title": "Gres",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "nodes": {
+          "title": "Nodes",
+          "type": "integer"
+        },
+        "time_limit_min": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Time Limit Min"
+        }
+      },
+      "required": [
+        "name",
+        "available",
+        "default",
+        "time_limit_min",
+        "nodes",
+        "gres",
+        "arch"
+      ],
+      "title": "Partition",
+      "type": "object"
+    },
+    "PythonEnv": {
+      "additionalProperties": false,
+      "description": "One Python 3.10+ interpreter: the `path` the probe ran, its `version`, the\n`tag` the bundle wrapper derives from its version, machine, and libc, whether\nit finds `torch`, and whether it came from `PATH` or\n`~/.conda/environments.txt`.",
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "path",
+            "conda"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "tag": {
+          "title": "Tag",
+          "type": "string"
+        },
+        "torch": {
+          "title": "Torch",
+          "type": "boolean"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "version",
+        "tag",
+        "torch",
+        "source"
+      ],
+      "title": "PythonEnv",
+      "type": "object"
+    },
+    "SchedulerFacts": {
+      "additionalProperties": false,
+      "description": "`kind` is `slurm` when `sinfo` answered within 10 s, and every other field is\nempty or None for `none` except `sinfo_stderr`, the first line `sinfo` printed\nwhen it failed, or `sinfo: not found on PATH`.",
+      "properties": {
+        "associations": {
+          "items": {
+            "$ref": "#/$defs/Association"
+          },
+          "title": "Associations",
+          "type": "array"
+        },
+        "cluster": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cluster"
+        },
+        "kind": {
+          "enum": [
+            "slurm",
+            "none"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "min_job_age_s": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Min Job Age S"
+        },
+        "partitions": {
+          "items": {
+            "$ref": "#/$defs/Partition"
+          },
+          "title": "Partitions",
+          "type": "array"
+        },
+        "sinfo_stderr": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sinfo Stderr"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version"
+        }
+      },
+      "required": [
+        "kind",
+        "sinfo_stderr",
+        "version",
+        "cluster",
+        "partitions",
+        "associations",
+        "min_job_age_s"
+      ],
+      "title": "SchedulerFacts",
+      "type": "object"
+    },
+    "Tools": {
+      "additionalProperties": false,
+      "description": "Whether `command -v` finds each tool on the login node. `qsub`, `flux`, and\n`bsub` hint at PBS, Flux, or LSF, which prism remote does not support.",
+      "properties": {
+        "base64": {
+          "title": "Base64",
+          "type": "boolean"
+        },
+        "bsub": {
+          "title": "Bsub",
+          "type": "boolean"
+        },
+        "fio": {
+          "title": "Fio",
+          "type": "boolean"
+        },
+        "flux": {
+          "title": "Flux",
+          "type": "boolean"
+        },
+        "git": {
+          "title": "Git",
+          "type": "boolean"
+        },
+        "nvidia_smi": {
+          "title": "Nvidia Smi",
+          "type": "boolean"
+        },
+        "qsub": {
+          "title": "Qsub",
+          "type": "boolean"
+        },
+        "tar": {
+          "title": "Tar",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "base64",
+        "tar",
+        "fio",
+        "git",
+        "nvidia_smi",
+        "qsub",
+        "flux",
+        "bsub"
+      ],
+      "title": "Tools",
+      "type": "object"
+    },
+    "Transport": {
+      "additionalProperties": false,
+      "description": "Whether random bytes sent base64 in the script came back intact on stdout.",
+      "properties": {
+        "bytes": {
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "roundtrip_ok": {
+          "title": "Roundtrip Ok",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "roundtrip_ok",
+        "bytes"
+      ],
+      "title": "Transport",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What a probe found on a login node, with the access argv it ran through and\nthe `--workdir` it checked, which is None without one. `home` comes from\n`getent passwd`, never `$HOME`. `pythons` keeps 3.10+ interpreters in probe\norder, one per realpath. `env_dirs` holds the variables that are set.",
+  "properties": {
+    "access_argv": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Access Argv",
+      "type": "array"
+    },
+    "arch": {
+      "title": "Arch",
+      "type": "string"
+    },
+    "env_dirs": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Env Dirs",
+      "type": "object"
+    },
+    "gpus": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Gpus"
+    },
+    "home": {
+      "title": "Home",
+      "type": "string"
+    },
+    "host": {
+      "title": "Host",
+      "type": "string"
+    },
+    "libc": {
+      "$ref": "#/$defs/Libc"
+    },
+    "modules": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Modules",
+      "type": "array"
+    },
+    "mounts": {
+      "items": {
+        "$ref": "#/$defs/Mount"
+      },
+      "title": "Mounts",
+      "type": "array"
+    },
+    "os": {
+      "title": "Os",
+      "type": "string"
+    },
+    "pythons": {
+      "items": {
+        "$ref": "#/$defs/PythonEnv"
+      },
+      "title": "Pythons",
+      "type": "array"
+    },
+    "scheduler": {
+      "$ref": "#/$defs/SchedulerFacts"
+    },
+    "schema": {
+      "const": "prism.facts/v1",
+      "default": "prism.facts/v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "tools": {
+      "$ref": "#/$defs/Tools"
+    },
+    "transport": {
+      "$ref": "#/$defs/Transport"
+    },
+    "user": {
+      "title": "User",
+      "type": "string"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "workdir": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Workdir"
+    }
+  },
+  "required": [
+    "access_argv",
+    "workdir",
+    "host",
+    "user",
+    "home",
+    "os",
+    "arch",
+    "libc",
+    "pythons",
+    "modules",
+    "scheduler",
+    "mounts",
+    "env_dirs",
+    "tools",
+    "gpus",
+    "transport",
+    "warnings"
+  ],
+  "title": "Facts",
+  "type": "object"
+}

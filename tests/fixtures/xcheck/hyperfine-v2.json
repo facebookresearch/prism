@@ -1,0 +1,112 @@
+{
+  "schema_version": 2,
+  "metadata": {
+    "hyperfine_version": "2.0.0",
+    "start_time": "2026-11-09T10:00:28Z",
+    "platform": {
+      "os": "Linux",
+      "architecture": "x86_64"
+    }
+  },
+  "primary_metric": "time_wall_clock",
+  "results": [
+    {
+      "command": "true",
+      "measurements": [
+        {
+          "time_wall_clock": {
+            "value": 0.00159558,
+            "unit": "second"
+          },
+          "time_cpu": {
+            "value": 0.001303,
+            "unit": "second"
+          },
+          "exit_code": 0
+        },
+        {
+          "time_wall_clock": {
+            "value": 0.0015192550000000002,
+            "unit": "second"
+          },
+          "time_cpu": {
+            "value": 0.00123,
+            "unit": "second"
+          },
+          "exit_code": 0
+        },
+        {
+          "time_wall_clock": {
+            "value": 0.001286103,
+            "unit": "second"
+          },
+          "time_cpu": {
+            "value": 0.001032,
+            "unit": "second"
+          },
+          "exit_code": 0
+        }
+      ],
+      "summary": {
+        "time_wall_clock": {
+          "unit": "second",
+          "count": 3,
+          "mean": 0.0014669793333333334,
+          "stddev": 0.00016122519150657986,
+          "median": 0.0015192550000000002,
+          "min": 0.001286103,
+          "max": 0.00159558
+        }
+      }
+    },
+    {
+      "command": "sleep 0.001",
+      "measurements": [
+        {
+          "time_wall_clock": {
+            "value": 0.0030802530000000002,
+            "unit": "second"
+          },
+          "time_cpu": {
+            "value": 0.0017239999999999998,
+            "unit": "second"
+          },
+          "exit_code": 0
+        },
+        {
+          "time_wall_clock": {
+            "value": 0.002952239,
+            "unit": "second"
+          },
+          "time_cpu": {
+            "value": 0.001674,
+            "unit": "second"
+          },
+          "exit_code": 0
+        },
+        {
+          "time_wall_clock": {
+            "value": 0.002704867,
+            "unit": "second"
+          },
+          "time_cpu": {
+            "value": 0.0013729999999999999,
+            "unit": "second"
+          },
+          "exit_code": 0
+        }
+      ],
+      "summary": {
+        "time_wall_clock": {
+          "unit": "second",
+          "count": 3,
+          "mean": 0.002912453,
+          "stddev": 0.00019082939133162905,
+          "median": 0.002952239,
+          "min": 0.002704867,
+          "max": 0.0030802530000000002
+        }
+      }
+    }
+  ]
+}

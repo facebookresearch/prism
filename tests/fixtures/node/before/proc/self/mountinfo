@@ -1,0 +1,2 @@
+22 1 0:21 / /proc rw,nosuid,nodev,noexec,relatime shared:12 - proc proc rw
+96 22 0:52 / /mnt/nfs rw,relatime shared:40 - nfs4 10.1.0.7:/export rw,vers=4.2

@@ -1,0 +1,524 @@
+{
+ "name": "swarm.board",
+ "title": "swarm.board: readers on node 1 poll a board that rank 0 republishes",
+ "titleSrc": [
+  "facts:title",
+  "facts:one_liner"
+ ],
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "job_src": [
+   "facts:runs_on.requirements[2]"
+  ],
+  "follows": "The figure follows rank 0 on node 0, the one writer (boards=1), and rank 4 on node 1, a reader that judges board b0. Ranks 5 to 7 poll b0 the same way at the same time. Ranks 1 to 3 share the writer's node, so they judge no board: they join every round's meetings but make no file call in the timed phases and record no op.",
+  "follows_src": [
+   "computed:cross_readers(0, range(1, 8), 4, 'cross_node') gives [4, 5, 6, 7]; rank r is on node r // 4"
+  ],
+  "notes": [
+   {
+    "text": "Every caller is a CPU process: the rank makes its own stat, open, read, write, and rename calls from Python. swarm.board needs no GPU or torch (requires is empty) and starts no threads or child processes.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "Roles: ranks below boards (default 1) each write one board, so rank 0 writes boards/b0, and every other rank reads. placement=cross_node (default) lets only readers on another node judge a board, here ranks 4 to 7. The two meetings of each round are TCP messages through rank 0, not file calls.",
+    "src": [
+     "computed:cross_readers(0, range(1, 8), 4, 'cross_node') gives [4, 5, 6, 7]; rank r is on node r // 4"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r1",
+    "kind": "cpu",
+    "rank": 1,
+    "src": [
+     "computed:cross_readers(0, range(1, 8), 4, 'cross_node') gives [4, 5, 6, 7]; rank r is on node r // 4"
+    ]
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "desc": "Sequence diagram of swarm.board at its defaults, drawn for 8 ranks on 2 nodes, 4 per node. Every caller is a CPU process. Rank 0 on node 0 is the one writer; rank 1 on node 0 shares the writer's node, so under placement=cross_node it judges no board and makes no file call in the timed phases; rank 4 on node 1 is one of the 4 readers, ranks 4 to 7, that judge board b0. Setup: every rank probes the mount, and rank 0 makes boards/ and creates b0 empty. Each of the 20 rounds of the timed phase visibility: all 8 ranks meet over TCP, rank 0 writes generation k+1, (k+1) x 40 KiB, to b0.tmp and renames it over b0, all ranks meet again, then rank 4's op span starts: it stats b0 with no sleep until the size is (k+1) x 40 KiB, then opens b0, reads it to end of file, and closes it, which ends the span. In the race window rank 0 times each publish of generations 21 to 40 in race-publish. Each op of rank 4 is one try in race: a stat, plus a whole read when the size changed. Verify: rank 0 reads b0 back, which must be generation 40. Teardown: rank 0 unlinks b0.",
+ "descSrc": [
+  "facts:phases[0].span",
+  "facts:phases[1].span",
+  "facts:phases[2].span",
+  "facts:phases[4].span",
+  "facts:phases[5].span",
+  "computed:cross_readers(0, range(1, 8), 4, 'cross_node') gives [4, 5, 6, 7]; rank r is on node r // 4"
+ ],
+ "legend": [
+  [
+   "meta",
+   "metadata call"
+  ],
+  [
+   "write",
+   "write"
+  ],
+  [
+   "read",
+   "read: from the server"
+  ],
+  [
+   "cread",
+   "read: from the node's page cache"
+  ]
+ ],
+ "timing": {
+  "row": 1.9,
+  "head": 1.3,
+  "hold": 4
+ },
+ "lanes": [
+  {
+   "id": "r0",
+   "x": 186,
+   "caller": "r0",
+   "w": 120
+  },
+  {
+   "id": "r1",
+   "x": 330,
+   "caller": "r1",
+   "w": 120
+  },
+  {
+   "id": "r4",
+   "x": 470,
+   "caller": "r4",
+   "w": 110
+  }
+ ],
+ "nodes": [
+  {
+   "node": 0,
+   "x0": 124,
+   "x1": 400,
+   "note": {
+    "text": "ranks 2, 3 like rank 1",
+    "src": [
+     "computed:cross_readers(0, range(1, 8), 4, 'cross_node') gives [4, 5, 6, 7]; rank r is on node r // 4"
+    ]
+   }
+  },
+  {
+   "node": 1,
+   "x0": 410,
+   "x1": 532,
+   "note": {
+    "text": "ranks 5 to 7 too",
+    "src": [
+     "computed:cross_readers(0, range(1, 8), 4, 'cross_node') gives [4, 5, 6, 7]; rank r is on node r // 4"
+    ]
+   }
+  }
+ ],
+ "server": {
+  "x": 742,
+  "x0": 544,
+  "title": "shared filesystem server",
+  "sub": "seen by every node, such as NFS or Lustre",
+  "src": [
+   "facts:runs_on.requirements[3]"
+  ],
+  "tree": [
+   {
+    "id": "root",
+    "path": "<target>/"
+   },
+   {
+    "id": "probe",
+    "path": "├ .prism-direct-probe-*",
+    "note": "setup only",
+    "noteX": 760
+   },
+   {
+    "id": "boards",
+    "path": "└ prism-<run_id>/boards/"
+   },
+   {
+    "id": "tmp",
+    "path": "   ├ b0.tmp",
+    "note": "during a publish",
+    "noteX": 700
+   },
+   {
+    "id": "b0",
+    "path": "   └ b0",
+    "note": "gen g: g x 40 KiB",
+    "noteX": 700,
+    "src": [
+     "computed:posts_per_flush * post_size = 4 * 10240 = 40,960 B (40 KiB) per generation; generation g holds g * 4 posts, g * 40,960 B",
+     "facts:measures.details[0]"
+    ]
+   }
+  ]
+ },
+ "phases": [
+  {
+   "name": "setup",
+   "timed": false,
+   "band": "SETUP · untimed · probe the mount, create the empty board",
+   "intro": "before any clock runs, every rank probes the mount and rank 0 creates b0 empty.",
+   "src": [
+    "facts:phases[0].span"
+   ],
+   "rows": [
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Every rank checks that there are more ranks than boards and that the writer b0 has a reader on another node.",
+     "caption": "the ranks check the layout before they touch the mount."
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "tree": [
+      "probe"
+     ],
+     "label": "O_DIRECT probe: write 4 KiB, read back, unlink",
+     "note": "every rank, its own file in <target>/; rank 0 shown",
+     "caption": "each rank writes, reads back, and removes a 4 KiB probe file of its own in <target>/."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "A local filesystem on 2 nodes stops the run (exit 2). Each rank checks that the boards it would keep fit in its share of memory.",
+     "caption": "the ranks learn which checks this run can fail on."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "boards"
+     ],
+     "label": "mkdir(boards/)",
+     "note": "one directory for every board",
+     "caption": "rank 0, the writer, makes the boards directory."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "b0"
+     ],
+     "label": "open(b0, O_WRONLY|O_CREAT|O_TRUNC) + close",
+     "note": "b0 holds 0 bytes: generation 0",
+     "caption": "rank 0 creates b0 empty, generation 0; no bytes are written."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "In memory: rank 0 builds generation 1 of b0, and ranks 4 to 7 each build generation 40 to compare with.",
+     "caption": "each later generation is built in the phase window, outside every op span.",
+     "src": [
+      "computed:cross_readers(0, range(1, 8), 4, 'cross_node') gives [4, 5, 6, 7]; rank r is on node r // 4"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "visibility",
+   "timed": true,
+   "band": "VISIBILITY · timed · 1 op = one reader's poll of b0 in one round",
+   "intro": "20 rounds (flushes=20); in each, rank 0 publishes one generation and each judging reader times one poll.",
+   "timer": [
+    "1 op =",
+    "1 reader's",
+    "poll of b0"
+   ],
+   "timerSrc": [
+    "facts:measures.op"
+   ],
+   "src": [
+    "facts:phases[1].span",
+    "facts:phases[1].outside"
+   ],
+   "rows": [
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Round k: rank 4 reads its clock (a). Meeting 1: all 8 ranks tell rank 0 over TCP whether they want the round. Once 300 s (duration_s) have passed on every rank, the phase ends here.",
+     "caption": "the round starts with a meeting of all 8 ranks; it is in the phase window but in no op span."
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "tree": [
+      "tmp"
+     ],
+     "label": "open(b0.tmp, O_WRONLY|O_CREAT|O_TRUNC) + write + close",
+     "note": "generation k+1: (k+1) x 40 KiB, written with write_full; no fsync (durability=close); no op span",
+     "caption": "rank 0 writes the whole board, generation k+1, to b0.tmp and closes it; the writer records no op.",
+     "src": [
+      "computed:posts_per_flush * post_size = 4 * 10240 = 40,960 B (40 KiB) per generation; generation g holds g * 4 posts, g * 40,960 B"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "tmp",
+      "b0"
+     ],
+     "label": "rename(b0.tmp, b0)",
+     "note": "a new file takes the name b0: generation k+1; b0.tmp is gone",
+     "caption": "the rename puts generation k+1 under the name b0 in one step."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Meeting 2: all 8 ranks tell rank 0 whether any failed. Rank 0 then builds generation k+2 in memory, and rank 4 reads its clock (b) and starts its op span. Ranks 1 to 3 judge no board and go to the next round.",
+     "caption": "after the second meeting each judging reader starts its stopwatch on its own clock."
+    },
+    {
+     "from": "r4",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "b0"
+     ],
+     "label": "stat(b0): the old size",
+     "note": "not visible yet: stat again at once, no sleep; on NFS the size may come from node 1's cached attributes",
+     "caption": "rank 4 stats b0; a size other than (k+1) x 40 KiB means it tries again with no sleep."
+    },
+    {
+     "from": "r4",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "b0"
+     ],
+     "label": "stat(b0): (k+1) x 40,960 B",
+     "note": "the new size: this try sees generation k+1",
+     "caption": "a stat shows the new size: rank 4 has seen generation k+1.",
+     "src": [
+      "computed:posts_per_flush * post_size = 4 * 10240 = 40,960 B (40 KiB) per generation; generation g holds g * 4 posts, g * 40,960 B"
+     ]
+    },
+    {
+     "from": "r4",
+     "kind": "read",
+     "timed": true,
+     "tree": [
+      "b0"
+     ],
+     "label": "open + read to EOF + close",
+     "note": "(k+1) x 40 KiB; from the server, or from node 1's page cache if rank 5, 6, or 7 read it first; the span ends: one sample",
+     "caption": "rank 4 reads b0 whole and its span ends: one latency sample. Ranks 5 to 7 poll the same way on their own clocks.",
+     "also": {
+      "from": "r4",
+      "kind": "cread",
+      "label": "or: node 1's page cache",
+      "src": [
+       "computed:cross_readers(0, range(1, 8), 4, 'cross_node') gives [4, 5, 6, 7]; ranks 5 to 7 share node 1 with rank 4"
+      ]
+     }
+    },
+    {
+     "type": "local",
+     "from": "r4",
+     "label": "Outside the span: rank 4 judges the round's poll at once and keeps no read. A try that starts 90 s (timeout_s) after b ends the poll as late. In this example 4 readers x 20 rounds give 80 polls.",
+     "caption": "the poll is judged right after the span; the next round starts with meeting 1.",
+     "src": [
+      "facts:phases[1].outside",
+      "computed:4 judging readers (ranks 4 to 7) * 20 rounds = 80 polls"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "race",
+   "timed": true,
+   "band": "RACE WINDOW · one publish or one try",
+   "intro": "rank 0 publishes 20 more generations back to back while each judging reader tries b0 over and over.",
+   "timer": [
+    "1 op =",
+    "one publish",
+    "or one try"
+   ],
+   "timerSrc": [
+    "facts:phases[2].span"
+   ],
+   "src": [
+    "facts:phases[2].span",
+    "facts:phases[2].outside"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "write",
+     "tree": [
+      "tmp"
+     ],
+     "label": "open(b0.tmp, O_WRONLY|O_CREAT|O_TRUNC) + write + close",
+     "timed": true,
+     "note": "generations 21 to 40 back to back (flush_interval_ms=0), each built right after the publish before it, outside the span; the write of b0.tmp starts one race-publish op",
+     "caption": "rank 0 writes generation g, for g = 21 to 40, to b0.tmp with no pause."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "tmp",
+      "b0"
+     ],
+     "label": "rename(b0.tmp, b0)",
+     "timed": true,
+     "note": "the rename puts generation g at b0. The span ends when the call returns.",
+     "caption": "each rename puts the next generation under the name b0 while readers try it."
+    },
+    {
+     "from": "r4",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "b0"
+     ],
+     "label": "stat(b0)",
+     "note": "every try starts its own op span; the same size as the last read means no read; next try at once (poll_interval_ms=0)",
+     "caption": "each try of rank 4 is one op: the stopwatch starts, then it stats b0."
+    },
+    {
+     "from": "r4",
+     "kind": "read",
+     "timed": true,
+     "tree": [
+      "b0"
+     ],
+     "label": "open + read to EOF + close",
+     "note": "on the first try and when the size changed; from the server, or from node 1's page cache; the span ends",
+     "caption": "when the size changed, rank 4 reads b0 whole inside the same span.",
+     "also": {
+      "from": "r4",
+      "kind": "cread",
+      "label": "or: node 1's page cache",
+      "src": [
+       "computed:cross_readers(0, range(1, 8), 4, 'cross_node') gives [4, 5, 6, 7]; ranks 5 to 7 share node 1 with rank 4"
+      ]
+     }
+    },
+    {
+     "type": "local",
+     "from": "r4",
+     "label": "Rank 4 stops when a read equals generation 40, or 90 s (timeout_s) after its start of the phase. It judges each read between tries: a torn, short, missing, or older board breaks atomic_replace.",
+     "caption": "each reader stops at generation 40 or at its timeout; each read is judged between tries.",
+     "src": [
+      "facts:metrics[4]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "verify",
+   "timed": false,
+   "band": "VERIFY · untimed · read b0 back",
+   "intro": "after the clocks stop, rank 0 checks its own board.",
+   "src": [
+    "facts:phases[4].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "cread",
+     "tree": [
+      "b0"
+     ],
+     "label": "open(b0) + read until EOF + close",
+     "note": "must be generation 40, 1,638,400 B, or verify_mismatch (exit 4); may come from node 0's page cache",
+     "caption": "rank 0 reads b0 back whole, untimed; it must be generation 40.",
+     "src": [
+      "computed:2 * flushes * posts_per_flush * post_size = 2 * 20 * 4 * 10240 = 1,638,400 B"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "teardown",
+   "timed": false,
+   "band": "TEARDOWN · untimed · the writer removes its board",
+   "intro": "rank 0 removes its own files; readers remove nothing.",
+   "src": [
+    "facts:phases[5].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "b0"
+     ],
+     "label": "unlink(b0); unlink(b0.tmp)",
+     "note": "the last rename already removed b0.tmp, so that unlink finds nothing, which is ignored",
+     "caption": "rank 0 unlinks b0; b0.tmp is already gone."
+    }
+   ]
+  }
+ ],
+ "finalCaption": "All stages shown. A visibility op is one reader's poll in one round, a race op one try, and a race-publish op one publish. Meetings are in no op span.",
+ "finalCaptionSrc": [
+  "facts:phases[1].span",
+  "facts:phases[1].outside",
+  "facts:phases[2].span",
+  "facts:phases[2].outside"
+ ],
+ "numbersTitle": "What the reported numbers mean",
+ "numbersSrc": [
+  "facts:metrics"
+ ],
+ "numbers": [
+  {
+   "name": "visibility latency p50, p99, max",
+   "text": "one sample = one reader's poll in one round, from b to the end of the whole read; 80 samples in this example. It leaves out the publish.",
+   "src": [
+    "facts:metrics[0]",
+    "computed:4 judging readers (ranks 4 to 7) * 20 rounds = 80 polls"
+   ]
+  },
+  {
+   "name": "delay_p50_ns ... delay_max_ns",
+   "text": "upper bound of the delay from the publish to the first try that saw it: from a, before meeting 1, to the end of that try, under check=size the stat that saw the new size.",
+   "src": [
+    "facts:metrics[1]"
+   ]
+  },
+  {
+   "name": "race latency",
+   "text": "one try under poll load: a stat, plus a whole read when the size changed.",
+   "src": [
+    "facts:metrics[6]"
+   ]
+  },
+  {
+   "name": "semantics[]",
+   "text": "close_to_open, visible_within_timeout, atomic_replace. NFS (without nocto) and Lustre promise close_to_open and atomic_replace; a promised violation fails the run.",
+   "src": [
+    "facts:metrics[4]"
+   ]
+  },
+  {
+   "name": "ops_per_s, throughput_bps",
+   "text": "in visibility they include the meetings and the publish: a round rate, not a storage rate.",
+   "src": [
+    "facts:metrics[5]"
+   ]
+  }
+ ],
+ "footer": "Not drawn: publish=append, rewrite, or copyfile, change=same_size or shrink, check=digest or held, writer_fd=held and its append phase, quiet_ms, key_dirs, durability=fsync, more boards, placement=same_node.",
+ "example": "Defaults: boards=1, publish=replace, change=grow, post_size=10 KiB, posts_per_flush=4, flushes=20, check=size, writer_fd=close, placement=cross_node, timeout_s=90, duration_s=300, both intervals 0. Paths are under <target>/prism-<run_id>/."
+}

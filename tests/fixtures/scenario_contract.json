@@ -1,0 +1,327 @@
+{
+  "checked": {
+    "checkpoint.torch_save": [
+      {
+        "cache": "as-is",
+        "device": "cpu",
+        "events": 2,
+        "target_bytes": "64KiB"
+      }
+    ],
+    "coord.append": [
+      {
+        "records_per_rank": 5
+      },
+      {
+        "ranks": 2,
+        "records_per_rank": 5
+      }
+    ],
+    "coord.claim": [
+      {
+        "tasks_per_rank": 5
+      },
+      {
+        "ranks": 2,
+        "tasks_per_rank": 5
+      }
+    ],
+    "coord.lock": [
+      {
+        "duration_s": null,
+        "ops_per_rank": 5
+      },
+      {
+        "duration_s": null,
+        "hold_ms": 1,
+        "ops_per_rank": 5
+      },
+      {
+        "duration_s": null,
+        "lock_kind": "flock",
+        "ops_per_rank": 5,
+        "ranks": 2
+      }
+    ],
+    "coord.replace": [
+      {
+        "file_size": 4096,
+        "ranks": 2,
+        "replaces": 5,
+        "timeout_s": 2
+      }
+    ],
+    "coord.visibility": [
+      {
+        "duration_s": null,
+        "pairing": "same_node",
+        "ranks": 2,
+        "rounds": 5,
+        "timeout_s": 2
+      }
+    ],
+    "data.read": [
+      {
+        "block_size": 4096,
+        "duration_s": null,
+        "file_size": [
+          8192
+        ],
+        "files_per_rank": 2
+      },
+      {
+        "block_size": 4096,
+        "dir_files": 1,
+        "duration_s": null,
+        "file_size": [
+          8192
+        ],
+        "files_per_rank": 2,
+        "list": true
+      },
+      {
+        "access": "random",
+        "block_size": 4096,
+        "duration_s": null,
+        "file_size": [
+          16384
+        ],
+        "files_per_rank": 2,
+        "range_bytes": 4096,
+        "read_fraction": 0.5
+      }
+    ],
+    "data.write": [
+      {
+        "block_size": 4096,
+        "durability": "fsync",
+        "duration_s": null,
+        "file_size": [
+          8192
+        ],
+        "files_per_rank": 2
+      },
+      {
+        "block_size": 4096,
+        "durability": "none",
+        "duration_s": null,
+        "file_size": [
+          8192
+        ],
+        "files_per_rank": 2
+      }
+    ],
+    "metadata.create": [
+      {
+        "files_per_rank": 5
+      },
+      {
+        "file_size": 4096,
+        "files_per_rank": 5
+      }
+    ],
+    "metadata.delete": [
+      {
+        "files_per_rank": 5
+      }
+    ],
+    "metadata.list": [
+      {
+        "files_per_rank": 5,
+        "listings": 3
+      },
+      {
+        "dirs": 10,
+        "duration_s": 1,
+        "entries_per_dir": 5,
+        "fresh": true,
+        "scan_rate": 10
+      }
+    ],
+    "metadata.mkdir": [
+      {
+        "files_per_rank": 5
+      }
+    ],
+    "metadata.mkdir_tree": [
+      {
+        "fanout": 4,
+        "tree_depth": 3
+      }
+    ],
+    "metadata.rename": [
+      {
+        "files_per_rank": 5
+      }
+    ],
+    "metadata.stat": [
+      {
+        "files_per_rank": 5
+      },
+      {
+        "files_per_rank": 5,
+        "names": "missing"
+      },
+      {
+        "files_per_rank": 5,
+        "revisit_s": [
+          0.01
+        ]
+      }
+    ],
+    "swarm.board": [
+      {
+        "duration_s": null,
+        "flushes": 2,
+        "placement": "same_node",
+        "post_size": 64,
+        "posts_per_flush": 1,
+        "ranks": 2,
+        "timeout_s": 2
+      }
+    ],
+    "swarm.checkout": [
+      {
+        "duration_s": null,
+        "experiments_per_rank": 2,
+        "num_files": 4,
+        "readers": 0,
+        "total_bytes": "16KiB"
+      },
+      {
+        "duration_s": null,
+        "experiments_per_rank": 1,
+        "num_files": 4,
+        "placement": "same_node",
+        "ranks": 2,
+        "readers": 0,
+        "total_bytes": "16KiB"
+      }
+    ],
+    "swarm.eventlog": [
+      {
+        "consumers": 0,
+        "duration_s": null,
+        "records_per_s": 0,
+        "records_per_writer": 50,
+        "segment_bytes": "16KiB"
+      },
+      {
+        "consumers": 1,
+        "duration_s": null,
+        "placement": "same_node",
+        "poll_interval_ms": 0,
+        "ranks": 2,
+        "records_per_s": 0,
+        "records_per_writer": 50,
+        "segment_bytes": "16KiB",
+        "timeout_s": 5
+      },
+      {
+        "consume": "tail",
+        "consumers": 1,
+        "duration_s": null,
+        "placement": "same_node",
+        "poll_interval_ms": 0,
+        "ranks": 2,
+        "records_per_s": 0,
+        "records_per_writer": 50,
+        "segment_bytes": "16KiB",
+        "timeout_s": 5
+      },
+      {
+        "consumers": 0,
+        "duration_s": null,
+        "flush": "fdatasync",
+        "flush_every": 4,
+        "records_per_s": 0,
+        "records_per_writer": 50,
+        "segment_bytes": "16KiB",
+        "writer_fd": "close"
+      }
+    ],
+    "swarm.state": [
+      {
+        "duration_s": null,
+        "ops_per_rank": 5,
+        "placement": "same_node"
+      },
+      {
+        "duration_s": null,
+        "ops_per_rank": 5,
+        "placement": "same_node",
+        "ranks": 2
+      },
+      {
+        "duration_s": null,
+        "key_dirs": 4,
+        "keys": 8,
+        "ops_per_rank": 5,
+        "placement": "same_node"
+      },
+      {
+        "duration_s": null,
+        "key_dirs": 4,
+        "keys": 8,
+        "ops_per_rank": 5,
+        "placement": "same_node",
+        "ranks": 2
+      }
+    ],
+    "workflow.copy_tree": [
+      {
+        "events": 2,
+        "method": "copy_file_range",
+        "num_files": 4,
+        "total_bytes": "16KiB"
+      }
+    ],
+    "workflow.git_clone": [
+      {
+        "events": 2,
+        "num_files": 4,
+        "total_bytes": "16KiB"
+      },
+      {
+        "events": 1,
+        "mode": "worktree",
+        "num_files": 4,
+        "ranks": 2,
+        "total_bytes": "16KiB"
+      },
+      {
+        "events": 2,
+        "mode": "status",
+        "num_files": 4,
+        "total_bytes": "16KiB"
+      }
+    ],
+    "workflow.python_import": [
+      {
+        "events": 2
+      }
+    ],
+    "workflow.tar": [
+      {
+        "events": 2,
+        "num_files": 4,
+        "total_bytes": "16KiB"
+      }
+    ]
+  },
+  "exempt": {
+    "agent.session": "bytes: a startup op copies the source tree into its workspace and reads the copy back, so its span moves 196608 bytes where the record counts the tree's 65536, and the startup phase takes no stonewall (measured with agents_per_rank 1); the startup raw doc's startup_moved_bytes records the 196608",
+    "agent.tools": "stonewall: every other check passes, but phase startup has no stonewall by design, since each agent starts its workspace once, so a run with duration_s set records none for it (measured)",
+    "checkpoint.dcp_load": "lifecycle: dcp.load reads through file objects that torch opens itself with Path.open, so no op makes a call the checker logs, its window reads 0 ns, and the runner rejects it (measured)",
+    "checkpoint.dcp_load_full": "lifecycle: dcp.load reads through file objects that torch opens itself with Path.open, so no op makes a call the checker logs, its window reads 0 ns, and the runner rejects it (measured)",
+    "checkpoint.dcp_save": "bytes: dcp.save writes through file objects that torch opens itself with Path.open, so the spans move 0 of the 1149842 bytes the record counts, and verify raises scenario_error, not verify_mismatch, once .metadata is gone (measured)",
+    "checkpoint.torch_load": "bytes: torch.load reads 1104590 bytes through its file object, 40726 more than the 1063864 of the file that the record counts (measured)",
+    "coord.pingpong": "bytes: on two ranks, with 5 rounds of 64 bytes, each initiator op also writes the round's 8 bytes into flag and reads 8 bytes of ack until the partner's round lands, so its spans moved 496 and 504 bytes in two runs where the record counts the 320 of data (measured)",
+    "fio.job": "window: fio moves the bytes in its own process and the phase takes fio's own time, 1000000000 ns, with no call the checker logs (measured)",
+    "selftest.sleep": "ops: its ops only sleep, so none of its 100 ops makes a storage call, and verify has no state to perturb (measured)",
+    "swarm.publish": "lifecycle: on two ranks the publisher has no op and makes no call in phase evaluate, where only evaluators read, so its window reads 0 ns on its FakeClock and the runner rejects it (measured)",
+    "swarm.sqlite": "lifecycle: SQLite does its file IO in C, so no op makes a call the checker logs, its window reads 0 ns, and the runner rejects it (measured)",
+    "workflow.conda": "lifecycle: the check job has no conda, so the run exits 3 with missing_dependency. With conda and an explicit spec the case takes over 15 s, past the 2 s a unit test may take, and fails verify, which compares each env's package list with the spec and so misses the child flip of a file in a clone (measured)",
+    "workflow.untar": "bytes: each op reads the 40960-byte archive and writes its 16384-byte payload, so 2 ops move 114688 bytes in their spans where the record counts the payload's 32768 (measured)"
+  }
+}

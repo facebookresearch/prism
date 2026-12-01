@@ -1,0 +1,40 @@
+{
+  "scenarios": [
+    "data.write"
+  ],
+  "targets": [
+    "/mnt/scratch"
+  ],
+  "ranks": {
+    "min": 64,
+    "max": 64
+  },
+  "criteria": [
+    {
+      "metric": "throughput_steady_bps",
+      "op": ">="
+    }
+  ],
+  "params": {
+    "data.write": {
+      "file_size": {
+        "min": 4294967296,
+        "max": 4294967296
+      },
+      "files_per_rank": {
+        "min": 2,
+        "max": 2
+      },
+      "io_mode": {
+        "in": [
+          "direct"
+        ]
+      },
+      "durability": {
+        "in": [
+          "fsync"
+        ]
+      }
+    }
+  }
+}

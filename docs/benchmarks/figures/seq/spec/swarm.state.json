@@ -1,0 +1,500 @@
+{
+ "name": "swarm.state",
+ "title": "swarm.state: a shared key-value store updated by every rank",
+ "titleSrc": [
+  "facts:title"
+ ],
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 update the same store at the same time, each on the keys of its own draws, and queue at a key's sidecar lock while another rank holds it.",
+  "follows_src": [
+   "facts:measures.details[5]"
+  ],
+  "notes": [
+   {
+    "text": "Every caller is a CPU process: the rank makes its lock calls, reads, writes, and renames itself. swarm.state has no GPU or torch code, starts no threads or child processes, and requires nothing.",
+    "src": [
+     "facts:runs_on.summary",
+     "facts:measures.details[3]"
+    ]
+   },
+   {
+    "text": "All 8 ranks share one store of 64 keys (keys=64, the default). Each op draws one key, key k weighted 1/(k+1)^1.1, so key 0 takes about 25% of draws. In this example rank 0's ops 0 to 2 draw keys 1, 7, 3 and rank 4's draw keys 8, 1, 13.",
+    "src": [
+     "computed:1 / sum(1 / (k + 1) ** 1.1 for k in range(64)) = 0.2505, so key 0 takes about 25% of draws",
+     "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "desc": "Sequence diagram of swarm.state at its defaults, drawn for 8 ranks on 2 nodes. Rank 0 on node 0 and rank 4 on node 1 share one store of 64 small key files under state/ on a mount every node sees. In setup rank 0 writes version 0 of every key, and every rank opens every key's sidecar lock file and keeps the fd. In the timed phase update each op is one key update: flock(LOCK_EX) on the key's sidecar, open and readv of the key, a damage check, open, write, and close of a temporary file k<i>.<rank>.tmp holding version + 1, counter + 1, and the rank, rename of it over the key, and flock(LOCK_UN). A rank that finds the lock held waits inside its own op span. A read may come from the node's page cache when that node wrote the value. After the phase rank 0 reads every key and compares each key's counter with the updates written to it.",
+ "legend": [
+  [
+   "meta",
+   "lock or metadata call"
+  ],
+  [
+   "write",
+   "write"
+  ],
+  [
+   "read",
+   "read from the server"
+  ],
+  [
+   "cread",
+   "read: may come from page cache"
+  ]
+ ],
+ "legendSrc": [
+  "facts:measures.details[4]"
+ ],
+ "timing": {
+  "row": 1.9,
+  "head": 1.3,
+  "hold": 4
+ },
+ "lanes": [
+  {
+   "id": "r0",
+   "x": 190,
+   "caller": "r0",
+   "w": 126
+  },
+  {
+   "id": "pc",
+   "x": 322,
+   "cache": true,
+   "node": 0,
+   "label": "page cache of node 0",
+   "w": 110
+  },
+  {
+   "id": "r4",
+   "x": 463,
+   "caller": "r4",
+   "w": 120
+  }
+ ],
+ "nodes": [
+  {
+   "node": 0,
+   "x0": 126,
+   "x1": 390,
+   "note": {
+    "text": "ranks 1 to 3 too"
+   }
+  },
+  {
+   "node": 1,
+   "x0": 400,
+   "x1": 528,
+   "note": {
+    "text": "ranks 5 to 7 too"
+   }
+  }
+ ],
+ "server": {
+  "x": 742,
+  "x0": 540,
+  "title": "shared filesystem server: one store of 64 keys",
+  "sub": "NFS, Lustre, or another shared FS that every node mounts",
+  "tree": [
+   {
+    "id": "root",
+    "path": "<target>/prism-<run_id>/state/"
+   },
+   {
+    "id": "k0",
+    "path": "├ k00000",
+    "src": [
+     "computed:1 / sum(1 / (k + 1) ** 1.1 for k in range(64)) = 0.2505, so key 0 takes about 25% of draws"
+    ],
+    "note": "key 0: about 25% of draws",
+    "noteX": 700
+   },
+   {
+    "id": "l0",
+    "path": "├ k00000.lock",
+    "note": "its sidecar lock file",
+    "noteX": 700
+   },
+   {
+    "id": "k1",
+    "path": "├ k00001",
+    "src": [
+     "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    ],
+    "note": "rank 0's op 0",
+    "noteX": 700
+   },
+   {
+    "id": "l1",
+    "path": "├ k00001.lock",
+    "note": "every rank holds an fd",
+    "noteX": 700
+   },
+   {
+    "id": "t1",
+    "path": "├ k00001.0.tmp",
+    "note": "rank 0's tmp, only inside an op",
+    "noteX": 700
+   },
+   {
+    "id": "k8",
+    "path": "├ k00008",
+    "src": [
+     "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+    ],
+    "note": "rank 4's op 0",
+    "noteX": 700
+   },
+   {
+    "id": "l8",
+    "path": "├ k00008.lock"
+   },
+   {
+    "id": "t8",
+    "path": "├ k00008.4.tmp",
+    "note": "rank 4's tmp",
+    "noteX": 700
+   },
+   {
+    "id": "mid",
+    "path": "├ ...",
+    "note": "keys 2 to 62, each with .lock",
+    "noteX": 700
+   },
+   {
+    "id": "k63",
+    "path": "└ k00063",
+    "note": "the least drawn; + its .lock",
+    "noteX": 700
+   }
+  ]
+ },
+ "phases": [
+  {
+   "name": "setup",
+   "timed": false,
+   "band": "SETUP · untimed · check the mounts, write version 0, open the sidecars",
+   "intro": "before any clock runs, rank 0 writes every key and every rank opens every sidecar.",
+   "src": [
+    "facts:phases[0].span"
+   ],
+   "rows": [
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "A job across nodes on a local mount stops: context_conflict, exit 2. Each rank draws its 200 keys now, outside the timing.",
+     "caption": "each rank makes its 200 key draws before any clock runs."
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "to": "pc",
+     "tree": [
+      "k0",
+      "k1",
+      "k8",
+      "k63"
+     ],
+     "label": "open(k<i>, O_WRONLY|O_CREAT|O_TRUNC), write 6144 B, close  (x64)",
+     "note": "rank 0 only: version 0, counter 0, writer 0 of every key; buffered, and on NFS close sends it to the server (inferred)",
+     "caption": "rank 0 alone writes version 0 of all 64 keys, 6144 bytes each."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "l0",
+      "l1",
+      "l8"
+     ],
+     "label": "open(k<i>.lock, O_RDWR|O_CREAT, 0644)  (x64)",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: the same 64 opens"
+     },
+     "note": "each rank keeps its 64 fds until teardown: closing any fd of a file drops the rank's fcntl locks on it",
+     "caption": "every rank opens all 64 sidecar lock files and keeps the fds."
+    }
+   ]
+  },
+  {
+   "name": "cache prep",
+   "timed": false,
+   "band": "CACHE PREP · untimed · cache=as-is: nothing is evicted",
+   "intro": "the runner measures the page cache and starts the clocks.",
+   "src": [
+    "facts:phases[1].span"
+   ],
+   "rows": [
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "The lowest rank of each node, rank 0 and rank 4, stats the files under the workdir and measures how much of them sits in its page cache, for the record. Barrier, agreement, then each rank reads its own clock: t0.",
+     "caption": "nothing is evicted or read; each node's lowest rank measures residency, then a barrier and each rank's t0.",
+     "src": [
+      "facts:phases[1].span"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "update",
+   "timed": true,
+   "band": "UPDATE · timed · 1 op = lock, read, write tmp, rename, unlock",
+   "intro": "each rank updates the keys of its draws; one update attempt is one timed op.",
+   "timer": [
+    "1 op =",
+    "1 key",
+    "update,",
+    "wait",
+    "included"
+   ],
+   "src": [
+    "facts:phases[2].span",
+    "facts:measures.op"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "l1"
+     ],
+     "label": "flock(fd of k00001.lock, LOCK_EX)",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: flock k00008.lock"
+     },
+     "note": "op 0 draws key 1 for rank 0 and key 8 for rank 4 (seed=0). A rank whose key another rank holds waits here, inside its own op span, with no time limit",
+     "caption": "the op span starts and rank 0 locks key 1's sidecar; rank 4 locks key 8's at the same time.",
+     "src": [
+      "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4",
+      "facts:measures.details[5]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "cread",
+     "timed": true,
+     "tree": [
+      "k1"
+     ],
+     "label": "open(k00001, O_RDONLY); readv 6144 B; readv returns 0; close",
+     "note": "buffer of 6145 bytes, so a longer value shows. Rank 0 wrote this value on node 0, so node 0's page cache may serve it",
+     "caption": "rank 0 reads the whole key; node 0 wrote it, so the read may come from its page cache."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Damage check: length, seeded filler, both headers equal. Next value: version + 1, counter + 1, writer 0.",
+     "caption": "rank 0 checks the value and builds the next one; a damaged value ends the attempt unwritten.",
+     "src": [
+      "facts:measures.details[0]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "to": "pc",
+     "timed": true,
+     "tree": [
+      "t1"
+     ],
+     "label": "open(k00001.0.tmp, O_WRONLY|O_CREAT|O_TRUNC); write 6144 B; close",
+     "note": "durability=close: no fsync (fsync only under durability=fsync)",
+     "caption": "it writes the next value to its own temporary file, k00001.0.tmp."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "t1",
+      "k1"
+     ],
+     "label": "rename(k00001.0.tmp, k00001)",
+     "note": "the key is replaced whole: a reader sees the old value or the new one",
+     "caption": "the rename replaces the key with the new value in one step."
+    },
+    {
+     "from": "r4",
+     "kind": "read",
+     "timed": true,
+     "tree": [
+      "k8"
+     ],
+     "label": "rank 4: open, readv k00008",
+     "note": "in this example node 1 has not read k00008 before, so the data comes from the server",
+     "caption": "meanwhile rank 4 reads key 8 from the server."
+    },
+    {
+     "from": "r4",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "t8"
+     ],
+     "label": "rank 4: write k00008.4.tmp",
+     "note": "open, write 6144 B, close of its own tmp; buffered on node 1, and on NFS close sends it to the server (inferred)",
+     "caption": "rank 4 writes the next value of key 8 to its own temporary file."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "l1"
+     ],
+     "label": "flock(fd of k00001.lock, LOCK_UN)",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: rename, LOCK_UN"
+     },
+     "note": "rank 0's span ends: 6144 bytes read + 6144 written = 12,288 bytes for this op",
+     "caption": "rank 0 unlocks and its op span ends; rank 4 ends its op the same way.",
+     "src": [
+      "computed:one update without damage moves the 6144 bytes read_full returns plus the 6144 bytes write_full moves, 12,288 bytes"
+     ]
+    },
+    {
+     "type": "local",
+     "from": "r4",
+     "label": "Op 1: rank 0 draws key 7, rank 4 draws key 1. If another rank holds k00001.lock, rank 4's flock waits inside its span. Each rank repeats to ops_per_rank=200 or until duration_s=300 s pass on its own clock, then reads t1.",
+     "caption": "the ranks go on with their own draws, queueing at a key's lock when another rank holds it; each stops after 200 ops or 300 s.",
+     "src": [
+      "computed:zipf_key(0, rank, n, 64, 1.1) for n = 0, 1, 2 gives keys 1, 7, 3 for rank 0 and keys 8, 1, 13 for rank 4"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "verify",
+   "timed": false,
+   "band": "VERIFY · untimed · count the updates",
+   "intro": "after the clocks stop, rank 0 reads every key and compares the counters with the updates written.",
+   "src": [
+    "facts:phases[3].span"
+   ],
+   "rows": [
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Every rank sends rank 0 its per-key ops, estales, unread ops, damaged reads, wins, and lock waits.",
+     "caption": "every rank sends rank 0 what it did."
+    },
+    {
+     "from": "r0",
+     "kind": "cread",
+     "tree": [
+      "k0",
+      "k1",
+      "k8",
+      "k63"
+     ],
+     "label": "open, read to end of file: k00000 ... k00063",
+     "note": "a key whose newest value node 0 wrote may come from node 0's page cache",
+     "caption": "rank 0 reads every key."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Each key's counter must equal its updates written. Each lost or extra update is one close_to_open violation, each damaged or missing phase read one atomic_replace violation; a promised one fails the run: verify_mismatch, exit 4.",
+     "caption": "lost updates and damaged reads are violations, which fail the run where the mount promises the check.",
+     "src": [
+      "facts:metrics[4]",
+      "facts:metrics[5]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "teardown",
+   "timed": false,
+   "band": "TEARDOWN · untimed · close and remove",
+   "intro": "every rank closes its fds; rank 0 removes the store.",
+   "src": [
+    "facts:phases[4].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "root"
+     ],
+     "label": "close(64 sidecar fds); after a barrier: remove state/",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: close(64 fds)"
+     },
+     "note": "rank 0 alone removes state/ with every key and lock file",
+     "caption": "each rank closes its sidecar fds; after a barrier rank 0 removes state/."
+    }
+   ]
+  }
+ ],
+ "finalCaption": "All stages shown. One timed op = one key update attempt, the wait for the key's lock included. Setup, cache prep, verify, and teardown are untimed.",
+ "finalCaptionSrc": [
+  "facts:phases[2].span",
+  "facts:measures.op"
+ ],
+ "numbersTitle": "What the reported numbers mean",
+ "numbersSrc": [
+  "facts:metrics"
+ ],
+ "numbers": [
+  {
+   "name": "semantics[] close_to_open",
+   "text": "checked = updates written; violations = lost or extra updates, from each key's final counter. promised only on local mounts, not on NFS or Lustre.",
+   "src": [
+    "facts:metrics[4]"
+   ]
+  },
+  {
+   "name": "semantics[] atomic_replace",
+   "text": "every phase read that returned bytes or found the key missing; a damaged or missing value is a violation. promised on local, NFS, and Lustre.",
+   "src": [
+    "facts:metrics[5]"
+   ]
+  },
+  {
+   "name": "latency p50_ns, p99_ns",
+   "text": "one sample = one update attempt that met no storage error, the lock wait included, pooled over ranks.",
+   "src": [
+    "facts:metrics[0]"
+   ]
+  },
+  {
+   "name": "ops_per_s",
+   "text": "attempts of all ranks / the longest rank window; an attempt that met a storage error counts in errno_counts instead.",
+   "src": [
+    "facts:metrics[1]"
+   ]
+  }
+ ],
+ "footer": "Drawn at defaults: style=lock_replace, lock_kind=flock, keys=64, key_dirs=1, zipf_s=1.1, value_size=6144, ops_per_rank=200, durability=close, duration_s=300. Not drawn: style=link (each key a directory of version files published with link(2), a lost race retried inside the op) and lock_kind=fcntl (lockf in place of flock).",
+ "footerSrc": [
+  "facts:phases[2].span"
+ ],
+ "example": "One store, <target>/prism-<run_id>/state/: 64 keys k00000 to k00063 of 6144 bytes, each with a sidecar k<i>.lock."
+}

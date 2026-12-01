@@ -1,0 +1,10 @@
+{
+  "kind": "scenario",
+  "name": "agent.append_log",
+  "calls": [
+    "fsync",
+    "write"
+  ],
+  "calls_any": [],
+  "moves_bytes": true
+}

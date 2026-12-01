@@ -1,0 +1,16 @@
+schema: prism.plan/v1
+name: small-creates
+intent: create small files on /mnt/scratch at 16 ranks
+targets:
+  scratch: /mnt/scratch
+defaults:
+  repeat: 3
+jobs:
+  - name: create
+    scenario: metadata.create
+    target: scratch
+    ranks: 16
+    params:
+      files_per_rank: 5000
+      file_size: 0
+      duration_s: null

@@ -1,0 +1,68 @@
+schema: prism.plan/v1
+name: dir-scan-scaling
+intent: >-
+  How the cost of one directory scan grows with the entries in the directory at
+  a fixed scan rate, and how an agent's scan of its workspace grows with the
+  files in it.
+# docs/studying-performance.md, "Studying directory-scan scaling", explains the
+# numbers. Every list job scans each directory once (fresh), so dirs covers the
+# job's scans: 600 at 10 scans/s for 60 s under shared, and 38 per rank, the
+# ceiling of 600 over 16 ranks, under per_rank. The two layouts of one size keep
+# their datasets side by side in one dataset_dir, which later repeats reuse. The
+# agent jobs keep the mean file size at 4 MiB / 1000 while the file count grows.
+targets:
+  scratch: null
+defaults:
+  repeat: 3
+jobs:
+  - name: list-20-shared
+    scenario: metadata.list
+    target: scratch
+    ranks: 16
+    params: {entries_per_dir: 20, layout: shared, dirs: 600, stat_entries: true, fresh: true, duration_s: 60, dataset_dir: prism-scan-20}
+    matrix: {scan_rate: [2, 10]}
+  - name: list-20-per-rank
+    scenario: metadata.list
+    target: scratch
+    ranks: 16
+    params: {entries_per_dir: 20, layout: per_rank, dirs: 38, stat_entries: true, fresh: true, duration_s: 60, dataset_dir: prism-scan-20}
+    matrix: {scan_rate: [2, 10]}
+  - name: list-200-shared
+    scenario: metadata.list
+    target: scratch
+    ranks: 16
+    params: {entries_per_dir: 200, layout: shared, dirs: 600, stat_entries: true, fresh: true, duration_s: 60, dataset_dir: prism-scan-200}
+    matrix: {scan_rate: [2, 10]}
+  - name: list-200-per-rank
+    scenario: metadata.list
+    target: scratch
+    ranks: 16
+    params: {entries_per_dir: 200, layout: per_rank, dirs: 38, stat_entries: true, fresh: true, duration_s: 60, dataset_dir: prism-scan-200}
+    matrix: {scan_rate: [2, 10]}
+  - name: list-2000-shared
+    scenario: metadata.list
+    target: scratch
+    ranks: 16
+    params: {entries_per_dir: 2000, layout: shared, dirs: 600, stat_entries: true, fresh: true, duration_s: 60, dataset_dir: prism-scan-2000}
+    matrix: {scan_rate: [2, 10]}
+  - name: list-2000-per-rank
+    scenario: metadata.list
+    target: scratch
+    ranks: 16
+    params: {entries_per_dir: 2000, layout: per_rank, dirs: 38, stat_entries: true, fresh: true, duration_s: 60, dataset_dir: prism-scan-2000}
+    matrix: {scan_rate: [2, 10]}
+  - name: scan-1k
+    scenario: agent.session
+    target: scratch
+    ranks: 8
+    params: {num_files: 1000, total_bytes: 4MiB, files_per_dir: 200, search: scan, peer_reads: 0, iterations: 100000, duration_s: 300}
+  - name: scan-10k
+    scenario: agent.session
+    target: scratch
+    ranks: 8
+    params: {num_files: 10000, total_bytes: 40MiB, files_per_dir: 200, search: scan, peer_reads: 0, iterations: 100000, duration_s: 300}
+  - name: scan-100k
+    scenario: agent.session
+    target: scratch
+    ranks: 8
+    params: {num_files: 100000, total_bytes: 400MiB, files_per_dir: 200, search: scan, peer_reads: 0, iterations: 100000, duration_s: 300}

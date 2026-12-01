@@ -1,0 +1,14 @@
+[
+  {
+    "scenario": "agent.session",
+    "phase": "startup",
+    "quantity": "ops_per_rank",
+    "reason": "Phase startup is one workspace start per agent, a herd that every agent starts at one instant, so its percentiles are over agents, not over one rank's ops. The steady phase holds the per-rank op count."
+  },
+  {
+    "scenario": "agent.tools",
+    "phase": "startup",
+    "quantity": "ops_per_rank",
+    "reason": "Phase startup is one clone per agent, a herd that every agent starts at one instant, so its percentiles are over agents, not over one rank's ops. The steady phase holds the per-rank op count."
+  }
+]

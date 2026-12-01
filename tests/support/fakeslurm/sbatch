@@ -1,0 +1,119 @@
+#!/bin/sh
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+# SPDX-License-Identifier: MIT
+# Fake sbatch. --test-only accepts, or rejects with $FAKE_TESTONLY_ERR on stderr,
+# as slurmctld would. A real submit appends a line to $FAKE/state/sbatch.count and
+# its args to $FAKE/state/sbatch.argv, then SBATCH_ARRAY_INX=<value> when that array
+# variable is set, sleeps $FAKE_SBATCH_DELAY seconds, then
+# registers the job in $FAKE/state/jobs/<id> as `<state> <comment> <name>` and runs
+# the script in its own process group, whose id goes to $FAKE/state/<id>.pgid. The
+# entry goes when the script ends, even by SIGKILL, as slurmctld notices a dead batch
+# step. The job stays PENDING while $FAKE/state/hold exists, and ends without running
+# once its entry is gone, as after scancel or the test's teardown, or once the
+# process $FAKE_OWNER, the test session that set the fake up, has exited, so a held
+# job outlives neither its entry nor the session that set the fake up.
+# A real submit prints the job id only after the job's bookkeeping process has
+# started. `ps` then lists that process for a held job, with `__job $FAKE/state <id>`
+# in its args.
+# --export takes ALL only, the form prism_submit sends, and fails on any other value.
+# The job keeps sbatch's environment, as --export=ALL gives it.
+# --dependency=singleton runs it under a flock on its job name. Python stands in for
+# flock(1) and setsid(1), which are util-linux and absent on macOS.
+set -eu
+
+# Blocks until it holds an exclusive flock on the open fd $1, which keeps the lock
+# after Python exits, as flock(1) does.
+lock() { python3 -c 'import fcntl, sys; fcntl.flock(int(sys.argv[1]), fcntl.LOCK_EX)' "$1"; }
+
+# The job's bookkeeping: this script again, as the leader of a new session.
+run_job() {
+  S=$1 id=$2 singleton=$3 script=$4 output=$5
+  : >"$S/$id.started"
+  while [ -e "$S/hold" ]; do
+    [ -e "$S/jobs/$id" ] || exit 0
+    [ -z "${FAKE_OWNER:-}" ] || kill -0 "$FAKE_OWNER" 2>/dev/null || exit 0
+    sleep 0.1
+  done
+  if [ -n "$singleton" ]; then
+    exec 9>"$S/name-$singleton.lock"
+    lock 9
+  fi
+  # scancel of a pending job removes its entry.
+  read -r _ rest <"$S/jobs/$id" || exit 0
+  echo "RUNNING $rest" >"$S/jobs/$id.tmp"
+  mv "$S/jobs/$id.tmp" "$S/jobs/$id"
+  # The group id is written from inside, because a python3 launcher may run the
+  # interpreter as its child, so $! need not name the new group.
+  python3 -c 'import os, sys
+os.setpgid(0, 0)
+open(sys.argv[1], "w").write(f"{os.getpid()}\n")
+os.execvp(sys.argv[2], sys.argv[2:])' "$S/$id.pgid" \
+    env SLURM_JOB_ID="$id" bash "$script" >>"$output" 2>&1 &
+  wait "$!" || true
+  rm -f "$S/jobs/$id"
+}
+
+if [ "${1:-}" = __job ]; then
+  shift
+  run_job "$@"
+  exit 0
+fi
+
+test_only=0 parsable=0 name='' comment='' output=/dev/null singleton=''
+script=''
+for arg in "$@"; do
+  case $arg in
+    --test-only) test_only=1 ;;
+    --parsable) parsable=1 ;;
+    --no-requeue) ;;
+    --export=ALL) ;;
+    --export=*) echo "sbatch: error: the fake takes --export=ALL only, not $arg" >&2; exit 1 ;;
+    --job-name=*) name=${arg#--job-name=} ;;
+    --comment=*) comment=${arg#--comment=} ;;
+    --output=*) output=${arg#--output=} ;;
+    --dependency=singleton) singleton=1 ;;
+    -*) ;;
+    *) script=$arg ;;
+  esac
+done
+
+if [ "$test_only" = 1 ]; then
+  if [ -n "${FAKE_TESTONLY_ERR:-}" ]; then
+    echo "sbatch: error: $FAKE_TESTONLY_ERR" >&2
+    exit 1
+  fi
+  echo 'sbatch: Job 4242 to start at 2026-01-01T00:00:00' >&2
+  exit 0
+fi
+
+S=$FAKE/state
+mkdir -p "$S/jobs"
+echo x >>"$S/sbatch.count"
+printf '%s\n' "$*${SBATCH_ARRAY_INX+ SBATCH_ARRAY_INX=$SBATCH_ARRAY_INX}" >>"$S/sbatch.argv"
+sleep "${FAKE_SBATCH_DELAY:-0}"
+exec 8>"$S/id.lock"
+lock 8
+id=$(($(cat "$S/last_id" 2>/dev/null || echo 1000) + 1))
+echo "$id" >"$S/last_id"
+exec 8>&-
+echo "PENDING $comment $name" >"$S/jobs/$id"
+
+python3 -c 'import os, sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])' \
+  sh "$0" __job "$S" "$id" "${singleton:+$name}" "$script" "$output" \
+  </dev/null >/dev/null 2>&1 &
+
+i=0
+until [ -e "$S/$id.started" ]; do
+  i=$((i + 1))
+  if [ "$i" -gt 1000 ]; then
+    echo "sbatch: error: the process of job $id did not start" >&2
+    exit 1
+  fi
+  sleep 0.01
+done
+
+if [ "$parsable" = 1 ]; then
+  echo "$id${FAKE_CLUSTER:+;$FAKE_CLUSTER}"
+else
+  echo "Submitted batch job $id"
+fi

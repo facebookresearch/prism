@@ -1,0 +1,18 @@
+schema: prism.plan/v1
+name: dryrun
+intent: Six short jobs that walk the local scheduler from the first submit to the report.
+targets: {scratch: null}
+defaults: {repeat: 2}
+jobs:
+  - name: create
+    scenario: metadata.create
+    target: scratch
+    matrix: {ranks: [1, 2]}
+    params: {files_per_rank: 1000, duration_s: 2}
+  - name: sleep
+    scenario: selftest.sleep
+    target: scratch
+    ranks: 2
+    params: {ops: 100, tolerance_ns: 1000000000}
+criteria:
+  - {job: sleep, phase: sleep, metric: ops_per_s, op: ">=", value: 1, unit: ops/s, aggregate: median, timing: any}

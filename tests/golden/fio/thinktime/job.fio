@@ -1,0 +1,12 @@
+[global]
+ioengine=sync
+thread=0
+rw=write
+bs=4k
+size=16k
+time_based=1
+runtime=6
+thinktime=2000ms
+thinktime_blocks=1
+
+[w]

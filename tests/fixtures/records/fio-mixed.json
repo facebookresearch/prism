@@ -1,0 +1,171 @@
+{
+  "schema_version": "prism.record/v1",
+  "run_id": "fio.job-20260928T120000Z-0000000b",
+  "job_id": "b2c3d4e5f6a1",
+  "scenario": "fio.job",
+  "params": {
+    "job": "tiny"
+  },
+  "status": "ok",
+  "error": null,
+  "started_at": "2026-09-28T12:00:00.000000Z",
+  "finished_at": "2026-09-28T12:00:05.250000Z",
+  "tool": {
+    "version": "0.1.0.dev0",
+    "python": "/opt/venv/bin/python",
+    "platform": "Linux-6.16.1-x86_64",
+    "torch_version": null
+  },
+  "ranks": {
+    "world_size": 1,
+    "num_nodes": 1,
+    "ranks_per_node": 1,
+    "launcher": "local",
+    "nodes": [
+      "host-a"
+    ],
+    "node_hosts": [
+      "host-a"
+    ]
+  },
+  "target": {
+    "path_template": "/mnt/fixture",
+    "path": "/mnt/fixture",
+    "fs_type": "ext4",
+    "block_size": 4096,
+    "direct_io_supported": true,
+    "mount_source": "/dev/loop0",
+    "mount_options": {
+      "rw": "",
+      "relatime": ""
+    }
+  },
+  "targets": null,
+  "neighbor": null,
+  "timing": {
+    "clock": "perf_counter_ns",
+    "barrier_spread_ns": 0,
+    "rtt_p99_ns": 1000000,
+    "skew_bound_ns": 1000000,
+    "drift_err_ns": 0
+  },
+  "cache": {
+    "policy": "as-is",
+    "drop_method": "none",
+    "residency_before_pct": 0.0
+  },
+  "durability": null,
+  "io_mode": "direct",
+  "data_pattern": null,
+  "phases": [
+    {
+      "name": "read-and-write-80",
+      "kind": "measured",
+      "role": null,
+      "pass": null,
+      "started_at": "2026-09-28T12:00:01.000000Z",
+      "world_size": 1,
+      "wall_ns": 1000000000,
+      "skew_bound_ns": 1000000,
+      "bytes": 8192000000,
+      "logical_bytes": null,
+      "ops": 125000,
+      "throughput_bps": 8192000000.0,
+      "throughput_bps_lower": 8183816183.816185,
+      "ops_per_s": 125000.0,
+      "straggler_ratio": 1.0,
+      "timing_quality": "good",
+      "stonewall_ns": null,
+      "exhausted_ranks": null,
+      "start_spread_ns": 0,
+      "latency": {
+        "n": 125000,
+        "min_ns": 384000,
+        "max_ns": 6144000,
+        "mean_ns": 768000.0,
+        "p50_ns": 768000,
+        "p90_ns": 1536000,
+        "p99_ns": 3072000,
+        "p999_ns": 6144000,
+        "method": "fio_histogram",
+        "relative_error": 0.015625
+      },
+      "concurrency_ratio": 1.0,
+      "onset_latency": {
+        "n": 1,
+        "min_ns": 384000,
+        "max_ns": 1536000,
+        "mean_ns": 768000.0,
+        "p50_ns": 768000,
+        "p90_ns": 384000,
+        "p99_ns": 768000,
+        "p999_ns": 1536000,
+        "method": "exact",
+        "relative_error": 0.0
+      },
+      "herd_ratio": 1.0,
+      "first_op_offset_max_ns": 0,
+      "bytes_per_s": [
+        8192000000
+      ],
+      "throughput_peak_1s_bps": null,
+      "throughput_steady_bps": null,
+      "directions": {
+        "read": {
+          "bytes": 6553600000,
+          "ops": 100000,
+          "throughput_bps": 6553600000.0,
+          "ops_per_s": 100000.0,
+          "latency": {
+            "n": 100000,
+            "min_ns": 192000,
+            "max_ns": 3072000,
+            "mean_ns": 384000.0,
+            "p50_ns": 384000,
+            "p90_ns": 768000,
+            "p99_ns": 1536000,
+            "p999_ns": 3072000,
+            "method": "fio_histogram",
+            "relative_error": 0.0
+          }
+        },
+        "write": {
+          "bytes": 1638400000,
+          "ops": 25000,
+          "throughput_bps": 1638400000.0,
+          "ops_per_s": 25000.0,
+          "latency": {
+            "n": 25000,
+            "min_ns": 512000,
+            "max_ns": 8192000,
+            "mean_ns": 1024000.0,
+            "p50_ns": 1024000,
+            "p90_ns": 2048000,
+            "p99_ns": 4096000,
+            "p999_ns": 8192000,
+            "method": "fio_histogram",
+            "relative_error": 0.0
+          }
+        }
+      },
+      "client": null,
+      "server_observed_bytes": null,
+      "sweep_nodes": null,
+      "neighbor_effect": null,
+      "per_rank": [
+        {
+          "rank": 0,
+          "duration_ns": 1000000000,
+          "bytes": 8192000000,
+          "ops": 125000,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 0,
+          "target": null
+        }
+      ]
+    }
+  ],
+  "semantics": [],
+  "client_idle": null
+}

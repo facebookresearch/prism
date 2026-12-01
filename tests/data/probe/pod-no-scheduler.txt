@@ -1,0 +1,30 @@
+# Captured by probe.sh on the lane host, a pod with no Slurm; host, user, path, and GPU names are scrubbed, four mounts are kept, and the echo digest is edited so the round trip fails.
+host	lanehost
+user	alice
+home	/users/alice
+uname	Linux	x86_64
+ldd	ldd (GNU libc) 2.34
+ldd	Copyright (C) 2021 Free Software Foundation, Inc.
+python	path	/usr/bin/python3	3.9.25	cp39-x86_64-glibc	/usr/bin/python3.9	False
+python	conda	/users/alice/.conda/envs/bench/bin/python	3.11.15	cp311-x86_64-glibc	/users/alice/.conda/envs/bench/bin/python3.11	True
+sinfo_rc	127
+tool	base64
+tool	tar
+tool	git
+tool	nvidia-smi
+findmnt_rc	0
+mount	/ btrfs /dev/vda3
+mount	/dev devtmpfs devtmpfs
+mount	/dev/shm tmpfs tmpfs
+space	/	0	
+space	/dev	0	
+mount	/proc proc proc
+space	/proc	0	
+space	/dev/shm	1	574423818240 567043907584
+gpu_rc	0
+gpu	GPU 0: NVIDIA GPU
+gpu	GPU 1: NVIDIA GPU
+gpu	GPU 2: NVIDIA GPU
+gpu	GPU 3: NVIDIA GPU
+roundtrip_sha256	0000000000000000000000000000000000000000000000000000000000000000
+roundtrip	AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v

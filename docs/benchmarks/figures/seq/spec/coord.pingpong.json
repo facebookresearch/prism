@@ -1,0 +1,496 @@
+{
+ "name": "coord.pingpong",
+ "title": "coord.pingpong: two ranks on two nodes hand a file back and forth",
+ "titleSrc": [
+  "facts:title",
+  "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+ ],
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0, the initiator of pair0, and its partner, rank 4 on node 1. Ranks 1 to 3 run pair1 to pair3 with ranks 5 to 7 in the same way, each pair on its own files, at the same time.",
+  "follows_src": [
+   "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+  ],
+  "notes": [
+   {
+    "text": "Every caller is a CPU process: the rank makes each open, write, pwrite, pread, readv, and close itself. coord.pingpong requires nothing, has no GPU or torch code, and starts no threads or child processes.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "pairing=cross_node (default) pairs rank r with rank r + 4 in this example, so each pair spans the two nodes. The lower rank of each pair is its initiator and records the pair's ops; the partner records none.",
+    "src": [
+     "facts:measures.details[0]"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "desc": "Sequence diagram of coord.pingpong at its defaults, 8 ranks on 2 nodes. Rank 0 on node 0, the initiator of pair0, and rank 4 on node 1, its partner, call the shared filesystem server. Setup first has every rank create, read back, and unlink a 4 KiB O_DIRECT probe file in <target>/, then creates pair0/ with data (65,536 zero bytes) and the 8-byte files flag, ack and ready. In each timed round rank 0 rewrites data in place, writes the round into flag, and polls ack; rank 4 polls flag, reads data whole, and writes ack, which ends rank 0's span. Then rank 4 writes ready, which rank 0 waits for outside any span. A poll try that finds no new round may be served from the poller's page cache; the try that finds the round reads the server. Teardown removes the pair's files.",
+ "legend": [
+  [
+   "meta",
+   "metadata call"
+  ],
+  [
+   "write",
+   "write"
+  ],
+  [
+   "read",
+   "read: bytes come back"
+  ],
+  [
+   "cread",
+   "read: may come from the node's page cache"
+  ]
+ ],
+ "legendSrc": [
+  "facts:phases[1].span"
+ ],
+ "timing": {
+  "row": 1.9,
+  "head": 1.3,
+  "hold": 4
+ },
+ "lanes": [
+  {
+   "id": "r0",
+   "x": 206,
+   "caller": "r0",
+   "w": 150
+  },
+  {
+   "id": "r4",
+   "x": 400,
+   "caller": "r4",
+   "w": 150
+  }
+ ],
+ "nodes": [
+  {
+   "node": 0,
+   "x0": 126,
+   "x1": 290,
+   "note": {
+    "text": "ranks 1 to 3 too",
+    "src": [
+     "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+    ]
+   }
+  },
+  {
+   "node": 1,
+   "x0": 318,
+   "x1": 482,
+   "note": {
+    "text": "ranks 5 to 7 too",
+    "src": [
+     "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+    ]
+   }
+  }
+ ],
+ "server": {
+  "x": 742,
+  "x0": 500,
+  "title": "shared filesystem server",
+  "sub": "NFS or Lustre, seen by both nodes",
+  "src": [
+   "facts:runs_on.requirements[3]"
+  ],
+  "tree": [
+   {
+    "id": "root",
+    "path": "<target>/prism-<run_id>/"
+   },
+   {
+    "id": "pair0",
+    "path": "├ pair0/",
+    "note": "rank 0 made it",
+    "noteX": 680
+   },
+   {
+    "id": "data",
+    "path": "│ ├ data",
+    "note": "65,536 B, round k",
+    "noteX": 680
+   },
+   {
+    "id": "ctr",
+    "path": "│ └ flag ack ready",
+    "note": "8 B counters",
+    "noteX": 680
+   },
+   {
+    "id": "more",
+    "path": "└ pair1/ pair2/ pair3/",
+    "note": "ranks 1-3 with 5-7",
+    "noteX": 702,
+    "src": [
+     "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+    ]
+   },
+   {
+    "id": "probe",
+    "path": "<target>/.prism-direct-probe-*",
+    "note": "setup only",
+    "src": [
+     "facts:phases[0].span"
+    ]
+   }
+  ]
+ },
+ "phases": [
+  {
+   "name": "setup",
+   "timed": false,
+   "band": "SETUP · untimed · a probe file per rank, then the pair's 4 files",
+   "intro": "before any clock runs, every rank probes the mount, rank 0 creates pair0's files and builds its 200 rounds in memory, and rank 4 allocates 200 empty buffers.",
+   "src": [
+    "facts:phases[0].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "write",
+     "tree": [
+      "probe"
+     ],
+     "label": "probe: open(O_CREAT|O_DIRECT), write 4 KiB",
+     "also": {
+      "from": "r4",
+      "kind": "write",
+      "label": "the same probe",
+      "src": [
+       "facts:phases[0].span"
+      ]
+     },
+     "note": "each rank reads it back with O_DIRECT, then unlinks it",
+     "caption": "every rank first probes <target>/ with its own 4 KiB O_DIRECT file, reads it back, and unlinks it, to describe the mount.",
+     "src": [
+      "facts:phases[0].span"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "pair0"
+     ],
+     "label": "mkdir pair0/",
+     "note": "only the initiator creates pair0/ and its 4 files",
+     "caption": "rank 0, the initiator of pair0, makes the pair's directory."
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "tree": [
+      "data"
+     ],
+     "label": "open(data, O_CREAT|O_EXCL), write, close",
+     "note": "65,536 zero bytes (payload_size=64 KiB)",
+     "caption": "it creates data as 65,536 zero bytes."
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "tree": [
+      "ctr"
+     ],
+     "label": "the same for flag, ack, ready",
+     "note": "8 zero bytes each: round 0",
+     "caption": "and flag, ack and ready as 8 zero bytes each, so each holds round 0."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "No file call: rank 0 builds rounds 1 to 200 in memory (stamp k, seeded body, stamp k); rank 4 allocates 200 buffers of 65,537 bytes.",
+     "caption": "each rank of the pair then holds 200 x 64 KiB in memory, so no data is made or hashed in the timed phase.",
+     "src": [
+      "computed:200 rounds x 65,536 B = 13,107,200 B (12.5 MiB) on the initiator; 200 x 65,537 B on the partner"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pingpong",
+   "timed": true,
+   "band": "PINGPONG · timed · 1 op = one round of rank 0, data write to ack",
+   "intro": "after t0, rank 0 runs 200 rounds; each op span runs from its write of data to the read that finds the ack.",
+   "timer": [
+    "1 op =",
+    "data write",
+    "to ack"
+   ],
+   "src": [
+    "facts:phases[1].span",
+    "facts:measures.op"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "data"
+     ],
+     "label": "open(data, O_WRONLY)",
+     "also": {
+      "from": "r4",
+      "kind": "cread",
+      "label": "poll flag: open, pread 9 B, close",
+      "src": []
+     },
+     "note": "no O_TRUNC: data is overwritten in place, its size stays 65,536",
+     "caption": "op 1: the stopwatch starts and rank 0 opens data for writing. Rank 4 already polls flag, which still holds 0; after its first try, a try that finds 0 may come from node 1's page cache.",
+     "src": [
+      "facts:measures.details[3]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "data"
+     ],
+     "label": "write(fd, 65,536 B), close(fd)",
+     "note": "round 1: stamp 1, seeded body, stamp 1. durability=close, no fsync: on NFS the close sends the data to the server (close-to-open, nfs(5))",
+     "caption": "one write of round 1's 65,536 bytes, then close ends the write (durability=close, default)."
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "ctr"
+     ],
+     "label": "open(flag, O_WRONLY), pwrite 8 B at 0, close",
+     "note": "flag = 1",
+     "caption": "rank 0 writes the round number into flag. A short pwrite goes on from where it stopped."
+    },
+    {
+     "from": "r4",
+     "kind": "read",
+     "timed": true,
+     "tree": [
+      "ctr"
+     ],
+     "label": "open(flag), pread 9 B, close",
+     "note": "holds 1: rank 4 stops polling; no sleep between tries",
+     "caption": "rank 4's next poll of flag finds 1; this try reads the new round from the server. A pread that returns fewer than 8 bytes reads on from where it stopped."
+    },
+    {
+     "from": "r4",
+     "kind": "read",
+     "timed": true,
+     "tree": [
+      "data"
+     ],
+     "label": "open(data), readv, readv, close",
+     "also": {
+      "from": "r0",
+      "kind": "cread",
+      "label": "poll ack: open, pread, close",
+      "src": []
+     },
+     "note": "65,536 B, then 0 at end of file, into a 65,537-byte buffer; close-to-open: must be round 1",
+     "caption": "rank 4 reads data whole. On NFS the open checks data with the server; a read served from an older copy in node 1's page cache would count as a stale read. Rank 0 polls ack meanwhile; a try that finds 0 may come from node 0's page cache.",
+     "src": [
+      "facts:measures.details[3]"
+     ]
+    },
+    {
+     "from": "r4",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "ctr"
+     ],
+     "label": "open(ack, O_WRONLY), pwrite 8 B, close",
+     "note": "ack = 1",
+     "caption": "rank 4 writes the round into ack."
+    },
+    {
+     "from": "r0",
+     "kind": "read",
+     "timed": true,
+     "tree": [
+      "ctr"
+     ],
+     "label": "open(ack), pread 9 B, close",
+     "note": "holds 1: the stopwatch stops; one latency sample of 65,536 B",
+     "caption": "rank 0's next poll of ack finds 1, read from the server, and op 1's stopwatch stops."
+    },
+    {
+     "from": "r4",
+     "kind": "write",
+     "tree": [
+      "ctr"
+     ],
+     "label": "open(ready, O_WRONLY), pwrite 8 B, close",
+     "also": {
+      "from": "r0",
+      "kind": "cread",
+      "label": "poll ready: open, pread, close",
+      "src": []
+     },
+     "note": "between ops: in the phase window, in no span",
+     "caption": "untimed: rank 4 writes ready = 1. Rank 0 polls ready after its op; a try that still finds 0 may come from node 0's page cache.",
+     "src": [
+      "facts:phases[1].outside"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "read",
+     "tree": [
+      "ctr"
+     ],
+     "label": "open(ready), pread 9 B, close",
+     "note": "holds 1: the untimed wait ends, op 2 starts",
+     "caption": "rank 0's poll that finds ready = 1 reads the server and ends its wait, before op 2.",
+     "src": [
+      "facts:phases[1].outside"
+     ]
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Rounds 2 to 200 repeat these calls with stamp k (rounds=200, default). Pairs 1 to 3 run at the same time, each at its own pace. After op 200, rank 0 reads t1.",
+     "caption": "rounds 2 to 200 repeat it; rank 0's clock reading after its last op is t1."
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "tree": [
+      "ctr"
+     ],
+     "label": "after t1: pwrite flag = 2^64-1",
+     "note": "stop mark; rank 4 no longer polls flag after round 200",
+     "caption": "after t1, untimed, rank 0 writes the stop mark into flag; it ends a partner's loop only when an initiator stopped early."
+    }
+   ]
+  },
+  {
+   "name": "verify",
+   "timed": false,
+   "band": "VERIFY · untimed · reread the marks",
+   "intro": "after the clocks stop, each side rereads its pair's file once.",
+   "src": [
+    "facts:phases[2].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "read",
+     "tree": [
+      "ctr"
+     ],
+     "label": "open(ack), pread 9 B, close",
+     "note": "verify reread: must hold 200, the round rank 4 read last",
+     "caption": "rank 0 rereads ack once by path."
+    },
+    {
+     "from": "r4",
+     "kind": "read",
+     "tree": [
+      "data"
+     ],
+     "label": "open(data), readv, readv, close",
+     "note": "verify reread into the buffer of round 200, checked like a phase read",
+     "caption": "rank 4 rereads data once by path."
+    }
+   ]
+  },
+  {
+   "name": "teardown",
+   "timed": false,
+   "band": "TEARDOWN · untimed · remove the pair's files",
+   "intro": "each initiator removes its pair's directory.",
+   "src": [
+    "facts:phases[3].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "pair0",
+      "data",
+      "ctr"
+     ],
+     "label": "shutil.rmtree(pair0/)",
+     "note": "unlinks the 4 files, then rmdir; rank 4 removes nothing",
+     "caption": "rank 0 removes pair0/ and its files."
+    }
+   ]
+  }
+ ],
+ "finalCaption": "All stages shown. One timed op = one round of rank 0, from its write of data to the read that finds rank 4's ack. Setup, the ready wait, verify, and teardown are untimed.",
+ "finalCaptionSrc": [
+  "facts:phases[1].span",
+  "facts:phases[1].outside",
+  "facts:measures.op"
+ ],
+ "numbersTitle": "What the reported numbers mean",
+ "numbersSrc": [
+  "facts:metrics"
+ ],
+ "numbers": [
+  {
+   "name": "latency p50_ns, p99_ns",
+   "text": "one sample = one round of an initiator, data write to ack; partners add none. The catalog headline is p99; the run page leads with ops_per_s.",
+   "src": [
+    "facts:metrics[0]"
+   ]
+  },
+  {
+   "name": "ops, bytes",
+   "text": "rounds whose ack wait found the round, 4 pairs x 200 = 800 in this example; bytes = ops x 65,536.",
+   "src": [
+    "facts:metrics[1]",
+    "facts:metrics[3]",
+    "computed:4 pairs x 200 rounds = 800 ops; 800 x 65,536 B = 52,428,800 B (50 MiB)"
+   ]
+  },
+  {
+   "name": "ops_per_s",
+   "text": "hand-offs per second over the longest rank window, ready waits included; not 1 / latency.",
+   "src": [
+    "facts:metrics[2]"
+   ]
+  },
+  {
+   "name": "close_to_open",
+   "text": "checked counts both ranks' judgments, plus the final rereads. A short, stale, or torn read, or a reread that misses the last round, is a violation. Promised only on Lustre, since NFS does not promise it for same-size rewrites and a local filesystem cannot span 2 nodes.",
+   "src": [
+    "facts:metrics[4]"
+   ]
+  }
+ ],
+ "footer": "Not shown: a wait past timeout_s=30, or a storage error on its try at or past that deadline, ends the pair's rounds and writes a stop mark into the files the peer polls. An earlier error in a poll ends only that try, but one in an ack poll fails that op.",
+ "footerSrc": [
+  "facts:phases[1].span"
+ ],
+ "example": "pairing=cross_node pairs rank r with r + 4 here: pair0 is ranks 0 and 4. Paths are under <target>/prism-<run_id>/. Sizes and counts are defaults.",
+ "exampleSrc": [
+  "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+ ]
+}

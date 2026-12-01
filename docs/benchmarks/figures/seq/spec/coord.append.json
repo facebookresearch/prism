@@ -1,0 +1,428 @@
+{
+ "name": "coord.append",
+ "title": "coord.append: ranks append records to one O_APPEND log",
+ "titleSrc": [
+  "facts:title"
+ ],
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0, which also reads and judges the log in verify, and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 append their own records to the same log concurrently, each on its own clock.",
+  "notes": [
+   {
+    "text": "Every caller is a CPU process: the rank calls os.open, os.write, os.close, and os.read itself, and rank 0 unlinks log in teardown. coord.append has no GPU or torch code, starts no threads, forks no process at the default procs_per_rank=1, and requires nothing.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "In this example 8 ranks append 1,000 records each (records_per_rank=1000) of 512 B (record_size=512): 8,000 appends to one log of 4,096,000 B.",
+    "src": [
+     "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "desc": "Sequence diagram of coord.append at its defaults, 8 ranks on 2 nodes, 4 per node. Rank 0 on node 0 and rank 4 on node 1 call the shared filesystem server. Setup builds each rank's 1,000 records of 512 B in memory and opens the one shared log with O_WRONLY|O_APPEND|O_CREAT. In the timed phase each op is one buffered write of one record into the node's page cache. O_APPEND asks for the end of the file. On NFS the client finds the end itself (open(2)), so a record can land elsewhere, and verify counts that. The client may contact the server inside a span, as Lustre takes an EOF lock. After t1 each rank's fd is closed, untimed, with no fsync. In verify rank 0 opens log, reads it whole in 5 reads of up to 1 MiB, and closes it. Part of the bytes may come from node 0's page cache. Rank 0 cuts them into 512-byte chunks and counts torn, lost, repeated and foreign records. In teardown rank 0 unlinks the log.",
+ "legend": [
+  [
+   "meta",
+   "metadata call"
+  ],
+  [
+   "write",
+   "write"
+  ],
+  [
+   "read",
+   "read: bytes come back"
+  ],
+  [
+   "cread",
+   "box on a page-cache lane: part may come from that cache"
+  ]
+ ],
+ "timing": {
+  "row": 1.9,
+  "head": 1.3,
+  "hold": 4
+ },
+ "lanes": [
+  {
+   "id": "r0",
+   "x": 180,
+   "caller": "r0",
+   "w": 110
+  },
+  {
+   "id": "pc",
+   "x": 290,
+   "cache": true,
+   "node": 0,
+   "label": "page cache of node 0",
+   "w": 92,
+   "src": [
+    "facts:measures.details[2]"
+   ]
+  },
+  {
+   "id": "r4",
+   "x": 404,
+   "caller": "r4",
+   "w": 96
+  },
+  {
+   "id": "pc1",
+   "x": 518,
+   "cache": true,
+   "node": 1,
+   "label": "page cache of node 1",
+   "w": 92,
+   "src": [
+    "facts:measures.details[2]"
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "node": 0,
+   "x0": 120,
+   "x1": 352,
+   "note": {
+    "text": "ranks 1 to 3 too"
+   }
+  },
+  {
+   "node": 1,
+   "x0": 362,
+   "x1": 562,
+   "note": {
+    "text": "ranks 5 to 7 too"
+   }
+  }
+ ],
+ "server": {
+  "x": 752,
+  "x0": 574,
+  "title": "shared filesystem server: the log",
+  "sub": "NFS or Lustre, seen by every node (--target)",
+  "tree": [
+   {
+    "id": "root",
+    "path": "<target>/prism-<run_id>/"
+   },
+   {
+    "id": "log",
+    "path": "└ log",
+    "note": "one file, all 8 ranks append",
+    "noteX": 700,
+    "src": [
+     "facts:measures.details[3]"
+    ]
+   },
+   {
+    "id": "c1",
+    "path": "  chunk 1     bytes 0-511",
+    "note": "512 B (record_size)",
+    "noteX": 800
+   },
+   {
+    "id": "c2",
+    "path": "  chunk 2     bytes 512-1023"
+   },
+   {
+    "id": "cn",
+    "path": "  ... chunk 8000",
+    "note": "8,000 records in total",
+    "noteX": 800,
+    "src": [
+     "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+    ]
+   },
+   {
+    "id": "eof",
+    "path": "  end of file",
+    "note": "where O_APPEND asks to write",
+    "noteX": 700
+   }
+  ]
+ },
+ "phases": [
+  {
+   "name": "setup",
+   "timed": false,
+   "band": "SETUP · untimed · build records, open the shared log",
+   "intro": "before any clock runs, each rank builds its records and opens the one log.",
+   "src": [
+    "facts:phases[0].span"
+   ],
+   "rows": [
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Each rank reads its own mount. Across nodes, a local filesystem stops the run here (context_conflict, exit 2).",
+     "caption": "a local filesystem is not shared across nodes."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Build records 0 to 999 of rank 0 in memory: 512 B each, a 32-byte stamp (writer index, here the rank, seq, blake2b digest) and padding.",
+     "caption": "each rank builds its 1,000 records before the clock runs, so the phase holds only the writes."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "log"
+     ],
+     "label": "open(<target>/prism-<run_id>/log, O_WRONLY|O_APPEND|O_CREAT, 0644)",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: same open"
+     },
+     "note": "every rank opens the same file and keeps the fd for the phase",
+     "caption": "rank 0 and rank 4 open the same file in append mode and keep the fd."
+    }
+   ]
+  },
+  {
+   "name": "prepare",
+   "timed": false,
+   "band": "PREPARE · untimed · cache=as-is, nothing dropped",
+   "intro": "the runner leaves the page cache as it is and lines up the ranks.",
+   "src": [
+    "facts:phases[1].span"
+   ],
+   "rows": [
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "cache=as-is: nothing dropped or loaded. Barrier, agreement, then each rank reads its clock: t0.",
+     "caption": "a barrier, then each rank reads its clock (t0)."
+    }
+   ]
+  },
+  {
+   "name": "append",
+   "timed": true,
+   "band": "APPEND · timed · 1 op = one write of one 512 B record",
+   "intro": "each rank appends its 1,000 records. One write is one timed op.",
+   "timer": [
+    "1 op =",
+    "1 write",
+    "512 B"
+   ],
+   "timerSrc": [
+    "facts:measures.op"
+   ],
+   "src": [
+    "facts:phases[2].span",
+    "facts:measures.op"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "to": "pc",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "eof"
+     ],
+     "label": "write(fd, record 0 of rank 0, 512 B)",
+     "also": {
+      "from": "r4",
+      "to": "pc1",
+      "label": "rank 4: its record 0"
+     },
+     "note": "O_APPEND asks for the end of the file. On NFS the client finds the end itself (open(2)), so a record can land elsewhere, which verify counts. Buffered: returns once the page cache holds it, but the client may still contact the server in the span (Lustre takes an EOF lock)",
+     "caption": "op 1: rank 0 writes record 0. The stopwatch runs only around this one write."
+    },
+    {
+     "from": "r0",
+     "to": "pc",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "eof"
+     ],
+     "label": "same for records 1 to 999 (ops 2 to 1000)",
+     "also": {
+      "from": "r4",
+      "to": "pc1",
+      "label": "rank 4: records 1-999"
+     },
+     "note": "no barrier between ops, so records of all 8 ranks interleave in any order",
+     "caption": "ops 2 to 1,000 repeat it. Ranks never wait for each other, so records interleave."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Only after a storage error: the op counts under its errno, the fd is closed, and the next op opens log again with O_WRONLY|O_APPEND inside its span.",
+     "caption": "a failed write never counts as an op, and the next op reopens the log."
+    }
+   ]
+  },
+  {
+   "name": "close",
+   "timed": false,
+   "band": "CLOSE · untimed · after t1, no fsync (durability=none)",
+   "intro": "after t1 the runner closes each rank's log fd.",
+   "src": [
+    "facts:phases[3].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "log"
+     ],
+     "label": "close(fd)",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: close"
+     },
+     "note": "on NFS a buffered write's error shows here, and a failed close leaves that fd's records unsure",
+     "caption": "each rank closes its fd after t1, untimed."
+    },
+    {
+     "from": "pc",
+     "kind": "write",
+     "tree": [
+      "c1",
+      "c2",
+      "cn"
+     ],
+     "label": "pages not yet written back go to the server",
+     "also": {
+      "from": "pc1",
+      "label": "node 1 too"
+     },
+     "note": "no fsync: writeback may start any time after a write returns. On NFS the close flushes the rest",
+     "caption": "the benchmark makes no sync call in the phase. The client may write back earlier."
+    }
+   ]
+  },
+  {
+   "name": "verify",
+   "timed": false,
+   "band": "VERIFY · untimed · rank 0 reads the whole log and judges it",
+   "intro": "after every close and a barrier, rank 0 reads the log back.",
+   "src": [
+    "facts:phases[4].span"
+   ],
+   "rows": [
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Every rank sends rank 0 its appended count and any unsure or unwritten records.",
+     "caption": "rank 0 learns which records every rank wrote."
+    },
+    {
+     "from": "r0",
+     "kind": "read",
+     "via": "pc",
+     "tree": [
+      "log",
+      "c1",
+      "c2",
+      "cn"
+     ],
+     "label": "open(log), read 1 MiB until 0 (5 calls, 4,096,000 B), close(fd)",
+     "note": "node 0's ranks wrote some of these pages, so part may come from node 0's page cache",
+     "caption": "rank 0 reads the whole log. Part of it may come from node 0's page cache.",
+     "src": [
+      "computed:4096000 B read in 1 MiB (1048576 B) calls: 3 full reads, one of 950272 B, then one that returns 0, so 5 os.read calls"
+     ]
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Cut into 8,000 chunks of 512 B. Count short, corrupt, foreign and repeated chunks, and missing records: one append_atomic check.",
+     "caption": "each chunk must hold one whole record that a rank wrote, once.",
+     "src": [
+      "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "teardown",
+   "timed": false,
+   "band": "TEARDOWN · untimed · remove the log",
+   "intro": "after a barrier, rank 0 removes the log.",
+   "src": [
+    "facts:phases[5].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "log"
+     ],
+     "label": "unlink(log)",
+     "note": "rank 0 only, after every rank reaches the barrier",
+     "caption": "rank 0 unlinks the log."
+    }
+   ]
+  }
+ ],
+ "finalCaption": "All stages shown. One timed op = one buffered write of one record. Setup, the close, verify and teardown are untimed.",
+ "finalCaptionSrc": [
+  "facts:phases[2].span",
+  "facts:measures.op"
+ ],
+ "numbersTitle": "What the reported numbers mean",
+ "numbersSrc": [
+  "facts:metrics"
+ ],
+ "numbers": [
+  {
+   "name": "append_atomic violations",
+   "text": "short, corrupt, foreign or repeated chunks plus missing records. Above 0 means appends were not atomic.",
+   "src": [
+    "facts:metrics[0]"
+   ]
+  },
+  {
+   "name": "append_atomic checked",
+   "text": "records judged: 8,000 in this example when no write, reopen or close fails.",
+   "src": [
+    "facts:metrics[1]",
+    "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+   ]
+  },
+  {
+   "name": "promised",
+   "text": "true only on local mounts, where a violation fails the run. False on NFS and Lustre: reported, not fatal.",
+   "src": [
+    "facts:metrics[2]"
+   ]
+  },
+  {
+   "name": "ops_per_s, latency p50/p99",
+   "text": "buffered append writes as the client sees them, not records reaching the server.",
+   "src": [
+    "facts:metrics[3]",
+    "facts:metrics[4]"
+   ]
+  }
+ ],
+ "footer": "Drawn at defaults: record_size=512, records_per_rank=1000, duration_s=null. Not shown: the stonewall that duration_s sets, the runner's mkdir of prism-<run_id>/ before setup, and its removal after teardown when no step failed.",
+ "example": "In this example 8 ranks x 1,000 records of 512 B, one log under <target>/prism-<run_id>/. Record size and count are defaults."
+}

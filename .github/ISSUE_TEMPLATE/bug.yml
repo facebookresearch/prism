@@ -1,0 +1,96 @@
+name: Bug report
+description: Report a failed run, a wrong number, or a crash.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. A record names your hosts and storage:
+
+        - Host names, in `ranks.nodes` and `ranks.node_hosts`, and the scheduler's node names, in `ranks.node_names`.
+        - The rendezvous address, in the message of a `rank_lost` error.
+        - Mount sources, in `target`, `targets`, and `node_facts`.
+        - Mount options, in the same blocks. They hold NFS `addr` and `clientaddr` IP addresses, user and group ids such as the FUSE options `user_id` and `group_id`, and the CIFS options `username` and `domain`.
+        - Paths, in `target`, `tool.python`, `params`, `error`, and `phases[].slow_ops[].path`.
+        - The Lustre filesystem name, in the lock namespace keys of `phases[].client[].ldlm` and `phases[].client[].mdc_max_rpcs_in_flight`, such as `<fsname>-MDT0000-mdc-<id>`.
+        - The kernel release, in `tool.platform` and `node_facts`.
+
+        The scrub reads records with PRISM's own models, so run it with the same PRISM installed that wrote them: in a clone of this repository at that version, run `pip install .`, then `python tools/scrub_records.py [--plan PLAN] [--dir] [--rules FILE] [--denylist FILE] out records [records ...]`. `out` must be absent or empty. It writes a scrubbed copy of each record to `out/<run_id>.json`. It also writes a scrubbed copy of each side file that a record lists and that sits beside it, a raw doc or the gzipped ranks file, at the same path under `out`, and puts the copy's sha256 in the record. Then it prints a JSON report.
+
+        It replaces these values with placeholders:
+
+        - The ranks' host names and node names.
+        - The target paths and network mount sources.
+        - Every IP address except loopback, unspecified, and documentation addresses, and the ones the last list names.
+        - The mount options `user_id` and `group_id` of the targets, of the nodes' mounts of the targets, and of the mounts that a raw side file holds.
+        - The Lustre filesystem name and client instances.
+        - Slurm job ids.
+        - The nodes' kernels and CPU models.
+        - The tools' paths and version lines.
+        - `tool.python` and `tool.platform`.
+
+        In the same mounts, it drops each option that is not generic, such as `rw` or `noatime`, and not on its list for the filesystem type. It has lists for NFS, Lustre, FUSE, xfs, tmpfs, and btrfs. For any other type, such as ext4 or cifs, it keeps only the generic options. For example, it drops the cifs options `username` and `domain`. The report lists the names it dropped.
+
+        Pass `--plan` with the plan that ran the records. The tool renames the plan the same way and writes it beside the records. It gives each record the job id that the renamed plan expands to without a run profile.
+
+        A bug report needs none of the other options. `--dir` scrubs a whole campaign dir for publishing, `--rules` applies your own `regex<TAB>replacement` lines after the renames, and `--denylist` refuses output that a line of a leak scan denylist matches.
+
+        It writes nothing and exits 2 when:
+
+        - `out` holds files.
+        - A record file or a side file cannot be read, or a plan does not load.
+        - A record file or its scrubbed copy is not a valid record, a raw side file is not JSON, or a ranks file or its scrubbed copy is not a valid gzipped ranks file.
+        - Two targets would get the same placeholder path.
+        - The records hold more IPv4 addresses than `192.0.2.0/24` has free.
+        - A record's params or neighbor changed and no `--plan` expands to its job id.
+        - A record, a written plan, or a side file still holds a value that the tool renames, such as `n170` when it renames host `n17`.
+        - A record field that the tool checks, a written plan, or a side file holds a host name of three or more labels, a path outside the placeholders and the system directories, or a kernel address.
+        - A record or a side file still names an option that the tool dropped, as `name=value` or as an item of a comma-separated list, such as the list of options that ends a `coord.visibility` semantics example. A word that only shares the name, such as `data` in `short read of data, 4 KiB left`, passes.
+
+        The message names the string and where it is. Replace the string by hand and run the tool again.
+
+        In a record or a side file it leaves:
+
+        - Host names of one or two labels that are not a rank's host name, such as a rendezvous host.
+        - Host names whose first label names a Python module, such as `time.site.example`, outside a URL or `user@host`.
+        - Host names inside a longer dotted name, such as `filer.corp.example.v2` or `my_filer.corp.example`.
+        - Paths right after a `:`, such as the second entry of `PATH=/usr/bin:/scratch/alice/bin` or a cgroup path `0::/user.slice/user-4242.slice`.
+        - Paths right after a `}` or a `~`, such as `${PRISM_LOCAL}/ws` or `~/prism-work`.
+        - Dotted-quad values of a field whose name ends in `version`, wherever they appear, which it reads as version numbers, not IP addresses.
+        - Four numbers inside a longer dotted name, such as the SNMP OID `1.3.6.1.4`, unless the same four numbers also appear alone. Then it renames every copy.
+        - An IPv6 address that a dot and a digit follow, such as `fd00::5` in the rpcbind address `fd00::5.8.1`, unless the same address also appears alone. Then it renames every copy.
+        - IP addresses that a letter, a digit, or `_` touches, such as `10.0.0.1` in `ip10.0.0.1`.
+
+        Before you paste, replace by hand each value that you cannot share.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The command you ran, its exit code, what it printed, and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: prism --version
+      placeholder: prism 0.1.0.dev0
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Filtered prism env output
+      description: >-
+        Run `prism env --target <dir> --json | jq '{tool: .tool | {version, source_digest, torch_version}, host: .host | {python, cpu_count}, target: .target | {fs_type, block_size, direct_io_supported}, requirements}'`
+        with `--target` set to the directory you benchmarked. The filter keeps your build, which `source_digest` names, your Python, the filesystem type, and the requirements.
+        It drops the host name, the rendezvous address, the paths, and the mount source and options that the full output holds.
+        `tools/scrub_records.py` does not read `prism env` output.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: record
+    attributes:
+      label: The failing record
+      description: The JSON record that the failed run wrote to its `--out` directory. If it is too long, paste its `status`, `error`, and `tool` blocks. Scrub it with `tools/scrub_records.py` first, and replace by hand what the note above says the scrub leaves.
+      render: json

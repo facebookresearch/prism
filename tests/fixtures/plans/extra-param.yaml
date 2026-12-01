@@ -1,0 +1,21 @@
+schema: prism.plan/v1
+name: extra-param
+intent: A job sets a param its scenario does not have.
+targets:
+  scratch: /tmp/prism-fixture
+jobs:
+  - name: create
+    scenario: metadata.create
+    target: scratch
+    ranks: 1
+    params:
+      files_per_rank: 100
+      bogus: 1
+criteria:
+  - job: create
+    phase: create
+    metric: ops_per_s
+    op: ">="
+    value: 1000
+    unit: ops/s
+    aggregate: median

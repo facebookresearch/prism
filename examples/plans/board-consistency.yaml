@@ -1,0 +1,72 @@
+# site: launch.ranks_per_node=4
+# scenarios: coord.visibility, swarm.board
+# node-hours per system: at most 20.50 at limits.max_job_minutes=20, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: board-consistency
+intent: measure how soon readers on another node see new posts on a message board, and new file names, by read pattern
+# No criteria: a promised property violated in any record fails the verdict, and
+# the answer lines of prism report give the delays by read pattern. The 8-rank
+# jobs are 2 nodes, so they need 4 ranks per node. In each board job rank 0 writes
+# the one board and the 4 ranks on the other node are the judged readers. check:
+# digest reads the board by reopening it, size by a stat poll, and held through a
+# descriptor kept open, which needs publish: append. In the quiet cells each reader
+# polls the unchanged board for 30 s before each post, and that time counts
+# against the 600 s limit. The same-node job runs the replaced board's stat poll at
+# 4 ranks on 1 node, where all ranks share one client, as the control. The two
+# names jobs pair rank r with rank r + 4 across the 2 nodes.
+targets:
+  fs: /mnt/shared/prism
+defaults:
+  repeat: 3
+jobs:
+  - name: replace
+    scenario: swarm.board
+    target: fs
+    ranks: 8
+    params: &board
+      publish: replace
+      boards: 1
+      flushes: 240
+      flush_interval_ms: 100
+      post_size: 1024
+      posts_per_flush: 1
+      timeout_s: 120
+      duration_s: 600
+      placement: cross_node
+    matrix:
+      check: [size, digest]
+  - name: append
+    scenario: swarm.board
+    target: fs
+    ranks: 8
+    params: {<<: *board, publish: append}
+    matrix:
+      check: [size, digest, held]
+  - name: quiet
+    scenario: swarm.board
+    target: fs
+    ranks: 8
+    params: {<<: *board, publish: append, quiet_ms: 30000}
+    matrix:
+      check: [size, held]
+  - name: same-node
+    scenario: swarm.board
+    target: fs
+    ranks: 4
+    params: {<<: *board, check: size, placement: same_node}
+  - name: names
+    scenario: coord.visibility
+    target: fs
+    ranks: 8
+    params: &names {duration_s: null, rounds: 2000, timeout_s: 90, pairing: cross_node, poll: scandir}
+  # On NFS an open of a name that another node just created can fail from the
+  # client's cache of missing names until the directory's cached attributes
+  # expire, 30 to 60 s by default (nfs(5)), so nearly every open poll can wait
+  # that long (inferred). A timeout_s of 90, above acdirmax, lets each poll see
+  # the name, and 12 rounds of at most 90 s end within 18 minutes, inside the
+  # 20-minute limit. 2,000 rounds would take hours.
+  - name: names-open
+    scenario: coord.visibility
+    target: fs
+    ranks: 8
+    params: {<<: *names, rounds: 12, poll: open}

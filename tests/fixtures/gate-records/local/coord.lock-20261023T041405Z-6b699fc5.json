@@ -1,0 +1,192 @@
+{
+  "schema_version": "prism.record/v1",
+  "run_id": "coord.lock-20261023T041405Z-6b699fc5",
+  "job_id": null,
+  "scenario": "coord.lock",
+  "params": {
+    "lock_kind": "fcntl",
+    "lock_files": 1,
+    "ops_per_rank": 200,
+    "durability": "close"
+  },
+  "status": "ok",
+  "error": null,
+  "started_at": "2026-10-23T04:14:05.418250Z",
+  "finished_at": "2026-10-23T04:14:05.441309Z",
+  "tool": {
+    "version": "0.1.0.dev0",
+    "python": "/opt/venv/bin/python",
+    "platform": "Linux-x86_64",
+    "torch_version": "2.14.1"
+  },
+  "ranks": {
+    "world_size": 4,
+    "num_nodes": 1,
+    "ranks_per_node": 4,
+    "launcher": "env",
+    "nodes": [
+      "host-00"
+    ],
+    "node_hosts": [
+      "host-00"
+    ]
+  },
+  "target": {
+    "path_template": "/mnt/btrfs",
+    "path": "/mnt/btrfs",
+    "fs_type": "btrfs",
+    "block_size": 4096,
+    "direct_io_supported": true,
+    "mount_source": "/dev/vda3",
+    "mount_options": {
+      "rw": "",
+      "relatime": "",
+      "compress-force": "zstd:3",
+      "ssd": "",
+      "discard": "",
+      "space_cache": "v2",
+      "subvolid": "5",
+      "subvol": "/"
+    }
+  },
+  "targets": null,
+  "neighbor": null,
+  "timing": {
+    "clock": "perf_counter_ns",
+    "barrier_spread_ns": 48429,
+    "rtt_p99_ns": 101123,
+    "skew_bound_ns": 98990,
+    "drift_err_ns": 1688
+  },
+  "cache": {
+    "policy": "as-is",
+    "drop_method": "none",
+    "residency_before_pct": 0.0
+  },
+  "durability": null,
+  "io_mode": null,
+  "data_pattern": null,
+  "phases": [
+    {
+      "name": "lock",
+      "kind": "measured",
+      "role": null,
+      "pass": null,
+      "started_at": "2026-10-23T04:14:05.425456Z",
+      "world_size": 4,
+      "wall_ns": 8469139,
+      "skew_bound_ns": 72107,
+      "bytes": 6400,
+      "logical_bytes": null,
+      "ops": 800,
+      "throughput_bps": 755684.8458857506,
+      "throughput_bps_lower": 749305.1950499963,
+      "ops_per_s": 94460.60573571883,
+      "straggler_ratio": 1.078530751693924,
+      "timing_quality": "good",
+      "stonewall_ns": null,
+      "exhausted_ranks": null,
+      "start_spread_ns": 19858,
+      "latency": {
+        "n": 800,
+        "min_ns": 1963,
+        "max_ns": 797144,
+        "mean_ns": 37527.41375,
+        "p50_ns": 25969,
+        "p90_ns": 80581,
+        "p99_ns": 220563,
+        "p999_ns": null,
+        "method": "exact",
+        "relative_error": 0.0
+      },
+      "concurrency_ratio": 0.9100228488397699,
+      "onset_latency": {
+        "n": 4,
+        "min_ns": 35865,
+        "max_ns": 113471,
+        "mean_ns": 72907.75,
+        "p50_ns": 56766,
+        "p90_ns": null,
+        "p99_ns": null,
+        "p999_ns": null,
+        "method": "exact",
+        "relative_error": 0.0
+      },
+      "herd_ratio": 2.1859139743540377,
+      "first_op_offset_max_ns": 23896,
+      "bytes_per_s": [
+        6400
+      ],
+      "throughput_peak_1s_bps": null,
+      "throughput_steady_bps": null,
+      "directions": null,
+      "client": [
+        {
+          "node": 0,
+          "target": null,
+          "op_class": null,
+          "rpc_ops": null,
+          "rpc_retrans": null,
+          "queue_mean_ns": null,
+          "rtt_mean_ns": null,
+          "exe_mean_ns": null
+        }
+      ],
+      "server_observed_bytes": null,
+      "sweep_nodes": null,
+      "neighbor_effect": null,
+      "per_rank": [
+        {
+          "rank": 0,
+          "duration_ns": 8469139,
+          "bytes": 1600,
+          "ops": 200,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 0,
+          "target": null
+        },
+        {
+          "rank": 1,
+          "duration_ns": 7779217,
+          "bytes": 1600,
+          "ops": 200,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 0,
+          "target": null
+        },
+        {
+          "rank": 2,
+          "duration_ns": 7852478,
+          "bytes": 1600,
+          "ops": 200,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 0,
+          "target": null
+        },
+        {
+          "rank": 3,
+          "duration_ns": 8364090,
+          "bytes": 1600,
+          "ops": 200,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 0,
+          "target": null
+        }
+      ]
+    }
+  ],
+  "semantics": [
+    {
+      "property": "fcntl_exclusion",
+      "promised": true,
+      "checked": 800,
+      "violations": 0,
+      "example": null
+    }
+  ],
+  "client_idle": null
+}

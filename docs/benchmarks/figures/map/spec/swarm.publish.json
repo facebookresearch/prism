@@ -1,0 +1,686 @@
+{
+ "name": "swarm.publish",
+ "alt": "System map of swarm.publish at its defaults with an example of 8 ranks on 2 nodes. Left: rank 0, a publisher with the stopwatch, on node 0, whose op spans are in publish only, and rank 7, the evaluator that judges ranks 0, 1, 2, on node 1. Middle: the shared mount every node sees. Right: the tree under <target>/prism-<run_id>/: attempts/p0/ with a0.staging/, a0/ holding d0000/ with 1000 files, MANIFEST.tmp and MANIFEST, then a1/ to a3/, the other publishers' directories, and published/ with attempt counts. Setup builds each publisher's tree in its node temp dir (untimed). Rank 7 builds the seeded tree's bytes and allocates an attempt buffer, two copies of total_bytes in memory. Publish times rank 0's copy of the tree into a0.staging/, the rename to a0/, and the MANIFEST receipt written last, four times, while rank 7 looks for each receipt with no op span. After the window rank 7 rereads with blake2b. Prepare drops the attempts each node's evaluator reads. Evaluate times each of rank 7's 12 attempt reads on rank 7's own clock. The op reads MANIFEST and fills one attempt buffer with every file's bytes. Between ops the evaluator compares each size with the receipt and each file's bytes with the seeded tree. wall_ns and rates include the compare. Latency leaves it out. Rank 0 has no op there. Verify has rank 7 reread its 12 attempts with blake2b once more. Teardown then removes attempts/ and published/, so the whole tree is gone after step 10.",
+ "title": {
+  "text": "swarm.publish: publish a tree, read it from another node",
+  "cite": [
+   "facts:title"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0, a publisher on node 0, and rank 7, the evaluator on node 1 that judges ranks 0, 1, 2. Ranks 1, 2, 4, 5, 6 publish the same way, and rank 3 on node 0 judges ranks 4, 5, 6.",
+  "follows_src": [
+   "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3",
+   "facts:measures.details[6]"
+  ],
+  "notes": [
+   {
+    "text": "Roles at the defaults: evaluators=null gives 2 evaluators on nodes of 2 or more ranks, the highest rank of each of the last 2 nodes (ranks 3 and 7 in this example). The other 6 ranks publish.",
+    "src": [
+     "facts:measures.details[3]"
+    ]
+   },
+   {
+    "text": "Each rank plays one agent of a research swarm, a publisher or an evaluator, in its own process. It is a plain CPU process: no agent model, thread, fork, or child process, and swarm.publish requires nothing (no torch, no GPU).",
+    "src": [
+     "facts:measures.details[7]"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r3",
+    "kind": "cpu",
+    "rank": 3
+   },
+   {
+    "id": "r7",
+    "kind": "cpu",
+    "rank": 7,
+    "follow": true
+   }
+  ]
+ },
+ "nodes": [
+  {
+   "node": 0,
+   "callers": [
+    {
+     "caller": "r0",
+     "stopwatch": true,
+     "note": {
+      "text": "publisher: op spans in publish only",
+      "src": [
+       "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "node": 1,
+   "callers": [
+    {
+     "caller": "r7",
+     "note": {
+      "text": "evaluator of 0, 1, 2: op spans in evaluate only",
+      "src": [
+       "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "nodesNote": {
+  "text": "Not drawn: ranks 1, 2 (node 0) and 4, 5, 6 (node 1) publish like rank 0; rank 3 (node 0) judges ranks 4, 5, 6.",
+  "cite": [
+   "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+  ]
+ },
+ "windowText": {
+  "text": "timed rank window open"
+ },
+ "mount": {
+  "lines": [
+   "shared mount",
+   "seen by every node",
+   "(NFS or Lustre)",
+   "at <target>"
+  ],
+  "cite": [
+   "facts:runs_on.requirements[3]"
+  ]
+ },
+ "storage": {
+  "title": "shared FS: the job's workdir",
+  "root": [
+   "<target>/",
+   "  prism-<run_id>/"
+  ],
+  "rows": [
+   {
+    "id": "att",
+    "depth": 0,
+    "text": "attempts/",
+    "note": "one dir, all ranks",
+    "kind": "dir"
+   },
+   {
+    "id": "p0",
+    "depth": 1,
+    "text": "p0/",
+    "note": "rank 0 writes here",
+    "kind": "dir"
+   },
+   {
+    "id": "stg",
+    "depth": 2,
+    "text": "a0.staging/",
+    "note": "copy, then renamed",
+    "kind": "temp"
+   },
+   {
+    "id": "a0",
+    "depth": 2,
+    "text": "a0/",
+    "note": "op 1, in publish",
+    "kind": "dir"
+   },
+   {
+    "id": "d0",
+    "depth": 3,
+    "text": "d0000/",
+    "note": "1000 files",
+    "kind": "dir"
+   },
+   {
+    "id": "files",
+    "depth": 4,
+    "text": "f00000000 ... 999",
+    "cite": [
+     "computed:tree_sizes(1000, 67108864, 'lognormal', 0) runs from 1993 to 637843 bytes, all below COPY_CHUNK = 1048576"
+    ]
+   },
+   {
+    "id": "mtmp",
+    "depth": 3,
+    "text": "MANIFEST.tmp",
+    "note": "then renamed",
+    "kind": "temp"
+   },
+   {
+    "id": "man",
+    "depth": 3,
+    "text": "MANIFEST",
+    "cite": [
+     "facts:measures.details[1]"
+    ],
+    "note": "receipt, last"
+   },
+   {
+    "id": "a13",
+    "depth": 2,
+    "text": "a1/ a2/ a3/",
+    "note": "ops 2-4, in publish",
+    "kind": "dir"
+   },
+   {
+    "id": "p12",
+    "depth": 1,
+    "text": "p1/ p2/",
+    "cite": [
+     "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    ],
+    "note": "ranks 1, 2",
+    "kind": "dir"
+   },
+   {
+    "id": "p456",
+    "depth": 1,
+    "text": "p4/ p5/ p6/",
+    "cite": [
+     "computed:evaluator_ranks(8, 4, 2, 'cross_node') gives [3, 7]; cross_readers puts ranks 0, 1, 2 under rank 7 and ranks 4, 5, 6 under rank 3"
+    ],
+    "note": "node 1",
+    "kind": "dir"
+   },
+   {
+    "id": "pub",
+    "depth": 0,
+    "text": "published/",
+    "note": "after publish",
+    "kind": "dir"
+   },
+   {
+    "id": "cnt",
+    "depth": 1,
+    "text": "p0 p1 p2 p4 p5 p6"
+   },
+   {
+    "id": "gone",
+    "depth": 0,
+    "text": "",
+    "note": "rows above: removed in step 10",
+    "cite": [
+     "facts:phases[7].span"
+    ]
+   }
+  ]
+ },
+ "phases": [
+  {
+   "id": "setup",
+   "label": "setup",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[0]"
+   ]
+  },
+  {
+   "id": "publish",
+   "label": "publish",
+   "note": "timed",
+   "timed": true,
+   "cite": [
+    "facts:phases[2]"
+   ]
+  },
+  {
+   "id": "prepare",
+   "label": "prepare",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[1]"
+   ]
+  },
+  {
+   "id": "evaluate",
+   "label": "evaluate",
+   "note": "timed",
+   "timed": true,
+   "cite": [
+    "facts:phases[3]"
+   ]
+  },
+  {
+   "id": "browse",
+   "label": "browse",
+   "note": "off (default)",
+   "off": true,
+   "cite": [
+    "facts:phases[4]"
+   ]
+  },
+  {
+   "id": "reap",
+   "label": "reap",
+   "note": "off (default)",
+   "off": true,
+   "cite": [
+    "facts:phases[5]"
+   ]
+  },
+  {
+   "id": "verify",
+   "label": "verify",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[6]"
+   ]
+  },
+  {
+   "id": "teardown",
+   "label": "teardown",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[7]"
+   ]
+  },
+  {
+   "id": "record",
+   "label": "record",
+   "note": "the numbers",
+   "cite": [
+    "facts:metrics"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "phase": "setup",
+   "dur": 3.5,
+   "timed": false,
+   "list": "trees, mkdir p<r>",
+   "caption": "Untimed. Each publisher writes the seeded tree (1000 files, 64 MiB) in its node's temp dir off the target and makes attempts/p<rank>/. Rank 0 sends its receipt to all ranks. In memory, rank 7 selects all 12 attempts of ranks 0, 1, 2 to judge. It builds the tree's bytes from seed and allocates an attempt buffer, two copies of total_bytes.",
+   "timer": "Setup is never timed.",
+   "cite": [
+    "facts:phases[0].span",
+    "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "p0"
+     ],
+     "dir": "out",
+     "label": [
+      "mkdir attempts/p0",
+      "tree: node temp dir"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "publish",
+   "dur": 4,
+   "timed": true,
+   "list": "op 1: copy tree",
+   "caption": "Rank 0's op 1 span starts. copy_tree makes a0.staging/ and d0000/, then per file: open src (node temp dir, O_RDONLY), open copy (O_WRONLY|O_CREAT|O_TRUNC), readv, readv to 0, write once, readv to 0, close src, close copy. No fsync.",
+   "timer": "Span: one attempt's publish.",
+   "cite": [
+    "facts:phases[2].span",
+    "computed:tree_sizes(1000, 67108864, 'lognormal', 0) runs from 1993 to 637843 bytes, all below COPY_CHUNK = 1048576",
+    "facts:measures.details[5]"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "stg",
+      "d0",
+      "files"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.9
+     ],
+     "label": [
+      "copy 1000 files",
+      "readv node temp src,",
+      "open/write/close copy"
+     ],
+     "reps": 3,
+     "cite": [
+      "computed:tree_sizes(1000, 67108864, 'lognormal', 0) runs from 1993 to 637843 bytes, all below COPY_CHUNK = 1048576"
+     ]
+    },
+    {
+     "from": "r7",
+     "to": [
+      "p0",
+      "p12"
+     ],
+     "dir": "out",
+     "at": [
+      0.1,
+      1
+     ],
+     "label": [
+      "rank 7: ENOENT on",
+      "published/p0-p2 and",
+      "p0-p2 a0/MANIFEST"
+     ],
+     "reps": 3
+    }
+   ]
+  },
+  {
+   "phase": "publish",
+   "dur": 3.5,
+   "timed": true,
+   "list": "op 1: receipt",
+   "caption": "Same span: rename(a0.staging, a0), open a0/MANIFEST.tmp with O_WRONLY|O_CREAT|O_EXCL, write the 151,105-byte receipt (path, size, blake2b per file), close, rename it to MANIFEST. The span ends. Rank 7's next look reads the receipt: p0/a0 seen.",
+   "timer": "Span: one attempt's publish.",
+   "cite": [
+    "facts:measures.details[1]",
+    "computed:sum over tree_sizes(1000, 67108864, 'lognormal', 0) of len('d0000/f%08d' % k) + len(str(size)) + 128 + 3 gives 151105"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "a0",
+      "mtmp",
+      "man"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.7
+     ],
+     "label": [
+      "rename to a0/",
+      "write MANIFEST.tmp,",
+      "rename to MANIFEST"
+     ]
+    },
+    {
+     "from": "r7",
+     "to": [
+      "man"
+     ],
+     "dir": "in",
+     "at": [
+      0.7,
+      1
+     ],
+     "label": [
+      "rank 7 reads it:",
+      "p0/a0 seen"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "publish",
+   "dur": 3.5,
+   "timed": true,
+   "list": "ops 2-4: a1-a3",
+   "caption": "Ops 2 to 4 publish a1, a2, a3 the same way, one span each, and rank 0's window ends. Rank 7 looks again with no sleep (poll_interval_ms=0) until it has seen all 12 receipts it awaits, so the phase's wall time holds its wait.",
+   "timer": "Span: one attempt's publish.",
+   "cite": [
+    "facts:metrics[2].read"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "a13"
+     ],
+     "dir": "out",
+     "label": [
+      "ops 2-4: a1, a2, a3",
+      "same calls each"
+     ],
+     "reps": 3
+    },
+    {
+     "from": "r7",
+     "to": [
+      "a13",
+      "p12"
+     ],
+     "dir": "in",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "publish",
+   "dur": 3.5,
+   "timed": false,
+   "list": "untimed count and reread",
+   "caption": "Untimed, after each rank's own window. Each publisher writes its attempt count to published/p<rank> by a rename (duration_s=300 sets a stonewall), and every rank learns the counts. Rank 7 then rereads every file of its 12 attempts and checks size and blake2b.",
+   "timer": "After the window: untimed.",
+   "cite": [
+    "facts:phases[2].outside"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "cnt"
+     ],
+     "dir": "out",
+     "label": [
+      "write count 4,",
+      "rename to p0"
+     ]
+    },
+    {
+     "from": "r7",
+     "to": [
+      "a0",
+      "files",
+      "a13",
+      "p12"
+     ],
+     "dir": "in",
+     "label": [
+      "reread 12 attempts,",
+      "blake2b each file"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 3.5,
+   "timed": false,
+   "list": "drop assigned attempts",
+   "caption": "Untimed. With cache=cold, rank 0 syncs and advises the attempts of ranks 4, 5, 6 for node 0. Rank 4 does the same for the attempts of ranks 0, 1, 2 on node 1. Each checks with mincore that at most 1% stays cached.",
+   "timer": "Prepare is never timed.",
+   "cite": [
+    "facts:phases[1].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "p456"
+     ],
+     "dir": "out",
+     "label": [
+      "syncfs, fadvise",
+      "DONTNEED on",
+      "assigned attempts"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "evaluate",
+   "dur": 4,
+   "timed": true,
+   "part": "rank 7's spans",
+   "list": "rank 7 reads p0/a0",
+   "caption": "Timed on rank 7's clock. Read p0/a0/MANIFEST and compare it with the receipt. Open each of 1000 files, readv to EOF into one attempt buffer, and close it. No hashing in the span. Between ops, rank 7 compares each size with the receipt and each file's bytes with the seeded tree. This counts in wall_ns and rates. Rank 0 has no evaluate op. Its window closes at once.",
+   "timer": "Times rank 7's spans; rank 0 has no op.",
+   "cite": [
+    "facts:phases[3].span"
+   ],
+   "packets": [
+    {
+     "from": "r7",
+     "to": [
+      "man",
+      "files"
+     ],
+     "dir": "in",
+     "label": [
+      "rank 7 reads a0:",
+      "MANIFEST and 1000",
+      "files in one buffer"
+     ],
+     "reps": 3
+    }
+   ]
+  },
+  {
+   "phase": "evaluate",
+   "dur": 3,
+   "timed": true,
+   "part": "rank 7's spans",
+   "list": "rank 7: ops 2-12",
+   "caption": "Rank 7 reads its other 11 attempts, p0/a1 to p2/a3, one span each on its own clock. Rank 3 reads the 12 attempts of ranks 4, 5, 6 on its own clock. Publishers such as rank 0 have no op in this phase, and their windows close at once.",
+   "timer": "Times rank 7's spans; rank 0 has no op.",
+   "cite": [
+    "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+   ],
+   "packets": [
+    {
+     "from": "r7",
+     "to": [
+      "a13",
+      "p12"
+     ],
+     "dir": "in",
+     "label": [
+      "11 more attempts",
+      "p0/a1 ... p2/a3"
+     ],
+     "reps": 2,
+     "cite": [
+      "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "verify",
+   "dur": 2.5,
+   "timed": false,
+   "list": "reread",
+   "caption": "Untimed. Rank 7 first rereads by path every file of the 12 attempts it saw and checks size and blake2b. A promised violation fails the run (exit 4).",
+   "timer": "Verify is never timed.",
+   "cite": [
+    "facts:phases[6].span"
+   ],
+   "packets": [
+    {
+     "from": "r7",
+     "to": [
+      "a0",
+      "files",
+      "a13",
+      "p12"
+     ],
+     "dir": "in",
+     "faint": true,
+     "label": [
+      "verify reread",
+      "+ blake2b"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "teardown",
+   "dur": 2,
+   "timed": false,
+   "list": "remove it all",
+   "caption": "Untimed. Each publisher removes its source tree from the node temp dir. After a barrier, rank 0 removes attempts/ and published/.",
+   "timer": "Teardown is never timed.",
+   "cite": [
+    "facts:phases[7].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "att",
+      "pub"
+     ],
+     "dir": "out",
+     "label": [
+      "rank 0 removes",
+      "attempts/, published/"
+     ]
+    }
+   ],
+   "light": [
+    "gone"
+   ]
+  },
+  {
+   "phase": "record",
+   "dur": 3,
+   "timed": false,
+   "list": "what is reported",
+   "caption": "Two timed phases. publish: one sample per attempt, from the copy's first mkdir to the MANIFEST rename. evaluate: one sample per attempt read. Looks, rereads, cache preparation, and verify are in no sample.",
+   "timer": "Latency: each op span.",
+   "cite": [
+    "facts:phases[2].span",
+    "facts:phases[3].span",
+    "facts:metrics[0]",
+    "facts:metrics[1]"
+   ],
+   "light": [
+    "gone"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "text": "publish latency.p50_ns / p99_ns: one sample per attempt, copy to receipt rename, pooled over publishers. The graphs page headline is publish p99, which needs 100 ops: this example has 24, so it reports none. The run page leads with p50.",
+   "cite": [
+    "facts:metrics[0]",
+    "computed:6 publishers x attempts=4 = 24 publish ops; 2 evaluators x 12 = 24 evaluate ops"
+   ]
+  },
+  {
+   "text": "evaluate latency: one sample per attempt read, MANIFEST and every file, without comparing or hashing file bytes. 24 ops here, 12 per evaluator.",
+   "cite": [
+    "facts:metrics[1]",
+    "computed:assign_attempts([0, 1, 2, 4, 5, 6], 4, [3, 7], 4, 'cross_node') gives rank 7 the 12 attempts of ranks 0, 1, 2 and rank 3 those of ranks 4, 5, 6",
+    "computed:6 publishers x attempts=4 = 24 publish ops; 2 evaluators x 12 = 24 evaluate ops"
+   ]
+  },
+  {
+   "text": "wall_ns, throughput_bps, ops_per_s use the longest rank window. In publish that window holds the evaluators' wait for the last receipt, so throughput understates the publishers' rate.",
+   "cite": [
+    "facts:metrics[2]",
+    "facts:metrics[3]",
+    "facts:metrics[4]"
+   ]
+  },
+  {
+   "text": "semantics[]: close_to_open counts seen receipts with a short, missing, or changed file (promised on NFS without nocto, Lustre, local); visible_within_timeout counts receipts not seen in time, never promised.",
+   "cite": [
+    "facts:metrics[6]",
+    "facts:metrics[7]"
+   ]
+  }
+ ]
+}

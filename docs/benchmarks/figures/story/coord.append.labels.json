@@ -1,0 +1,850 @@
+{
+ "name": "coord.append",
+ "style": "story",
+ "inputs_sha256": "2621f73dc9970c9d217e9404b1334a262b51eb30e12ab27a042d499ebe23e6a9",
+ "loop_s": 27,
+ "checkpoints": [
+  1.5,
+  4,
+  7,
+  11,
+  13.8,
+  15.8,
+  18.8,
+  22,
+  25.3
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 3,
+   "beat": "s1"
+  },
+  {
+   "t0": 3,
+   "t1": 5,
+   "beat": "s2"
+  },
+  {
+   "t0": 5,
+   "t1": 9,
+   "beat": "a1"
+  },
+  {
+   "t0": 9,
+   "t1": 13,
+   "beat": "a2"
+  },
+  {
+   "t0": 13,
+   "t1": 14.5,
+   "beat": "a3"
+  },
+  {
+   "t0": 14.5,
+   "t1": 17,
+   "beat": "c1"
+  },
+  {
+   "t0": 17,
+   "t1": 20.5,
+   "beat": "v1"
+  },
+  {
+   "t0": 20.5,
+   "t1": 23.5,
+   "beat": "v2"
+  },
+  {
+   "t0": 23.5,
+   "t1": 27,
+   "beat": "m"
+  }
+ ],
+ "labels": [
+  {
+   "text": "coord.append: what one run does, panel by panel",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Every rank appends 512 B records to one shared log opened with O_APPEND. Rank 0 then checks that each landed whole, once. Panels play in order. The blue bar says what is happening now. All values are defaults.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0, which also reads and judges the log in verify, and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 append their own records to the same log concurrently, each on its own clock.",
+   "where": "who strip"
+  },
+  {
+   "text": "Every caller is a CPU process: the rank calls os.open, os.write, os.close, and os.read itself, and rank 0 unlinks log in teardown. coord.append has no GPU or torch code, starts no threads, forks no process at the default procs_per_rank=1, and requires nothing.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "In this example 8 ranks append 1,000 records each (records_per_rank=1000) of 512 B (record_size=512): 8,000 appends to one log of 4,096,000 B.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "caller box",
+   "where": "legend"
+  },
+  {
+   "text": "storage under test (--target)",
+   "where": "legend"
+  },
+  {
+   "text": "call or write",
+   "where": "legend"
+  },
+  {
+   "text": "read: data back",
+   "where": "legend"
+  },
+  {
+   "text": "timed span",
+   "where": "legend"
+  },
+  {
+   "text": "untimed",
+   "where": "legend"
+  },
+  {
+   "text": "1 Setup and prepare, untimed. Each rank builds its 1,000 records of 512 B in memory: rank, sequence number, blake2b digest, padding.",
+   "where": "caption s1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "1 Setup and prepare, untimed. Every rank opens the one shared log with O_WRONLY|O_APPEND|O_CREAT and keeps the fd. The log is still empty.",
+   "where": "caption s2"
+  },
+  {
+   "text": "2 append, op 1 of 1,000, timed: rank 0 writes record 0, 512 B. O_APPEND asks for the end of the log. Rank 4 writes its record 0 on its own clock.",
+   "where": "caption a1",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "2 append, ops 2 to 1,000, timed: one write per record. No rank waits for another, so the 8 ranks' records interleave.",
+   "where": "caption a2"
+  },
+  {
+   "text": "2 append: the records run out after 1,000 ops, then t1. Each rank has its own t1.",
+   "where": "caption a3"
+  },
+  {
+   "text": "3 Close, untimed. After t1 each rank's fd is closed. No fsync (durability=none).",
+   "where": "caption c1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "4 Verify and teardown, untimed. Rank 0 reads the whole log, 4,096,000 B. Part of it may come from node 0's page cache.",
+   "where": "caption v1",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    },
+    {
+     "src": "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+    }
+   ]
+  },
+  {
+   "text": "4 Verify and teardown, untimed. Rank 0 cuts the log into 8,000 chunks of 512 B and counts every torn, lost, repeated or foreign record.",
+   "where": "caption v2",
+   "sources": [
+    {
+     "src": "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+    }
+   ]
+  },
+  {
+   "text": "5 What the numbers mean: append_atomic checked and violations are the result. The rate and latency time buffered writes.",
+   "where": "caption m",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "All panels at once, motion reduced. In order: 1 setup and prepare, 2 append (timed), 3 close, 4 verify and teardown, 5 the numbers.",
+   "where": "caption (reduced motion)"
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS or Lustre",
+   "where": "panel 1 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[2]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 1 root"
+  },
+  {
+   "text": "log  created empty (0 B) by the open",
+   "where": "panel 1 row log"
+  },
+  {
+   "text": "chunk 1: not written yet",
+   "where": "panel 1 row c1"
+  },
+  {
+   "text": "chunk 2: not written yet",
+   "where": "panel 1 row c2"
+  },
+  {
+   "text": "chunk 3: not written yet",
+   "where": "panel 1 row c3"
+  },
+  {
+   "text": "... written in the append phase",
+   "where": "panel 1 row cdots"
+  },
+  {
+   "text": "chunk 8000: not written yet",
+   "where": "panel 1 row c8000",
+   "sources": [
+    {
+     "src": "computed:chunk 8000 starts at 7999 x 512 = 4095488 and ends at byte 4095999"
+    }
+   ]
+  },
+  {
+   "text": "end of file: byte 0, no record yet",
+   "where": "panel 1 row eof"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 1 caller 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 1 caller 1"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 1 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "open(O_WRONLY|O_APPEND|O_CREAT, 0644)",
+   "where": "panel 1 lane 0 syscalls"
+  },
+  {
+   "text": "log, fd kept for the phase",
+   "where": "panel 1 lane 0 target"
+  },
+  {
+   "text": "the same open of the same log",
+   "where": "panel 1 lane 1 syscalls"
+  },
+  {
+   "text": "one file for every rank",
+   "where": "panel 1 lane 1 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "Each rank first reads its own mount. A job across nodes on a local filesystem stops here (context_conflict, exit 2). Then each rank builds its 1,000 records in memory and opens the log. Prepare: cache=as-is, so nothing is dropped, then a barrier and an agreement of all ranks come before t0.",
+   "where": "panel 1 note"
+  },
+  {
+   "text": "Setup, then prepare",
+   "where": "panel 1 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].name"
+    },
+    {
+     "src": "explain.json:phases[1].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 1 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS or Lustre",
+   "where": "panel 2 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[2]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 2 root"
+  },
+  {
+   "text": "log  one file, all 8 ranks",
+   "where": "panel 2 row log",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "chunk 1: bytes 0-511",
+   "where": "panel 2 row c1"
+  },
+  {
+   "text": "chunk 2: bytes 512-1023",
+   "where": "panel 2 row c2"
+  },
+  {
+   "text": "chunk 3: bytes 1024-1535",
+   "where": "panel 2 row c3"
+  },
+  {
+   "text": "... any rank, any order",
+   "where": "panel 2 row cdots"
+  },
+  {
+   "text": "chunk 8000",
+   "where": "panel 2 row c8000",
+   "sources": [
+    {
+     "src": "computed:chunk 8000 starts at 7999 x 512 = 4095488 and ends at byte 4095999"
+    }
+   ]
+  },
+  {
+   "text": "end of file: asked for by O_APPEND",
+   "where": "panel 2 row eof"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 2 caller 0"
+  },
+  {
+   "text": "free-running: no barrier between ops",
+   "where": "panel 2 caller 0 line 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 2 caller 1"
+  },
+  {
+   "text": "inside one op's span",
+   "where": "panel 2 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "write(fd, 512 B): record 0",
+   "where": "panel 2 lane 0 syscalls"
+  },
+  {
+   "text": "O_APPEND asks for the end, buffered",
+   "where": "panel 2 lane 0 target"
+  },
+  {
+   "text": "write x999: records 1 to 999",
+   "where": "panel 2 lane 1 syscalls"
+  },
+  {
+   "text": "one span each, 512 B each",
+   "where": "panel 2 lane 1 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "the same writes, on its own clock",
+   "where": "panel 2 lane 2 syscalls"
+  },
+  {
+   "text": "records 0 to 999 of rank 4",
+   "where": "panel 2 lane 2 target"
+  },
+  {
+   "text": "rank 0:",
+   "where": "panel 2 strip 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 2 strip 0 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "rec 0",
+   "where": "panel 2 strip 0 seg 1"
+  },
+  {
+   "text": "rec 1",
+   "where": "panel 2 strip 0 seg 2"
+  },
+  {
+   "text": "rec 2",
+   "where": "panel 2 strip 0 seg 3"
+  },
+  {
+   "text": "... 996 more",
+   "where": "panel 2 strip 0 seg 4"
+  },
+  {
+   "text": "rec 999",
+   "where": "panel 2 strip 0 seg 5"
+  },
+  {
+   "text": "t1",
+   "where": "panel 2 strip 0 seg 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "rank 4:",
+   "where": "panel 2 strip 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 2 strip 1 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "rec 0",
+   "where": "panel 2 strip 1 seg 1"
+  },
+  {
+   "text": "rec 1",
+   "where": "panel 2 strip 1 seg 2"
+  },
+  {
+   "text": "rec 2",
+   "where": "panel 2 strip 1 seg 3"
+  },
+  {
+   "text": "... 996 more",
+   "where": "panel 2 strip 1 seg 4"
+  },
+  {
+   "text": "rec 999",
+   "where": "panel 2 strip 1 seg 5"
+  },
+  {
+   "text": "t1: rank 4's own",
+   "where": "panel 2 strip 1 seg 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Each green box is one timed span: one write of one record through the held fd. O_APPEND asks for the end of the file. On NFS the client finds the end itself (open(2)), so a record can land elsewhere, and verify counts that. The write returns once the node's client holds the record, but the client may contact the server inside the span, as Lustre takes an EOF lock. Box widths only show that spans differ. Gaps between boxes are loop work: in the rate, in no latency. A failed write counts only under its errno.",
+   "where": "panel 2 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Timed appends: phase append",
+   "where": "panel 2 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: one span per record",
+   "where": "panel 2 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS or Lustre",
+   "where": "panel 3 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[2]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 3 root"
+  },
+  {
+   "text": "log  one file, all 8 ranks",
+   "where": "panel 3 row log",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "chunk 1: bytes 0-511",
+   "where": "panel 3 row c1"
+  },
+  {
+   "text": "chunk 2: bytes 512-1023",
+   "where": "panel 3 row c2"
+  },
+  {
+   "text": "chunk 3: bytes 1024-1535",
+   "where": "panel 3 row c3"
+  },
+  {
+   "text": "... any rank, any order",
+   "where": "panel 3 row cdots"
+  },
+  {
+   "text": "chunk 8000",
+   "where": "panel 3 row c8000",
+   "sources": [
+    {
+     "src": "computed:chunk 8000 starts at 7999 x 512 = 4095488 and ends at byte 4095999"
+    }
+   ]
+  },
+  {
+   "text": "end of file: asked for by O_APPEND",
+   "where": "panel 3 row eof"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 3 caller 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 3 caller 1"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 3 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "close(fd)",
+   "where": "panel 3 lane 0 syscalls"
+  },
+  {
+   "text": "no fsync: durability=none",
+   "where": "panel 3 lane 0 target"
+  },
+  {
+   "text": "close(fd)",
+   "where": "panel 3 lane 1 syscalls"
+  },
+  {
+   "text": "its own fd of the same log",
+   "where": "panel 3 lane 1 target"
+  },
+  {
+   "text": "The benchmark makes no sync call in the phase. The client may write back earlier. On NFS a close is where the error of a buffered write shows. A failed close counts one close fault and leaves every record written through that fd unsure, so the check does not judge them.",
+   "where": "panel 3 note"
+  },
+  {
+   "text": "Close the log fd",
+   "where": "panel 3 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: after t1",
+   "where": "panel 3 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS or Lustre",
+   "where": "panel 4 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[2]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 4 root"
+  },
+  {
+   "text": "log  one file, all 8 ranks",
+   "where": "panel 4 row log",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "chunk 1: bytes 0-511",
+   "where": "panel 4 row c1"
+  },
+  {
+   "text": "chunk 2: bytes 512-1023",
+   "where": "panel 4 row c2"
+  },
+  {
+   "text": "chunk 3: bytes 1024-1535",
+   "where": "panel 4 row c3"
+  },
+  {
+   "text": "... any rank, any order",
+   "where": "panel 4 row cdots"
+  },
+  {
+   "text": "chunk 8000",
+   "where": "panel 4 row c8000",
+   "sources": [
+    {
+     "src": "computed:chunk 8000 starts at 7999 x 512 = 4095488 and ends at byte 4095999"
+    }
+   ]
+  },
+  {
+   "text": "end of file: asked for by O_APPEND",
+   "where": "panel 4 row eof"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 4 caller 0"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 4 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].timed"
+    }
+   ]
+  },
+  {
+   "text": "open, read(1 MiB) x5, close",
+   "where": "panel 4 lane 0 syscalls",
+   "sources": [
+    {
+     "src": "computed:4096000 B read in 1 MiB (1048576 B) calls: 3 full reads, one of 950272 B, then one that returns 0, so 5 os.read calls"
+    }
+   ]
+  },
+  {
+   "text": "4,096,000 B, part may come from page cache",
+   "where": "panel 4 lane 0 target",
+   "sources": [
+    {
+     "src": "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+    }
+   ]
+  },
+  {
+   "text": "First every rank sends rank 0 its appended count. Node 0's ranks wrote some of the log's pages, so part of the read may come from node 0's page cache rather than the server. Rank 0 cuts the bytes into 8,000 chunks of 512 B and checks each one's digest, owner and repeats, then looks for missing records: one append_atomic check, which every rank learns. Teardown then has rank 0 unlink the log after a barrier.",
+   "where": "panel 4 note",
+   "sources": [
+    {
+     "src": "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+    },
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "Verify, then teardown",
+   "where": "panel 4 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].name"
+    },
+    {
+     "src": "explain.json:phases[5].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: the check",
+   "where": "panel 4 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].timed"
+    }
+   ]
+  },
+  {
+   "text": "append_atomic",
+   "where": "meaning 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].name"
+    }
+   ]
+  },
+  {
+   "text": "checked: records judged, 8,000 here when no write, reopen or close fails. violations: short, corrupt, foreign or repeated chunks plus missing records. Above 0 means appends were not atomic. promised is true only on local mounts, where a violation fails the run.",
+   "where": "meaning 0 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "explain.json:metrics[2].formula"
+    },
+    {
+     "src": "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+    }
+   ]
+  },
+  {
+   "text": "latency p50 / p99",
+   "where": "meaning 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4].name"
+    }
+   ]
+  },
+  {
+   "text": "percentiles of the spans (green boxes) of all ranks: one buffered write each, as the client sees it.",
+   "where": "meaning 1 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4].formula"
+    },
+    {
+     "src": "explain.json:metrics[4].read"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s",
+   "where": "meaning 2 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].name"
+    }
+   ]
+  },
+  {
+   "text": "appends the client accepted per second over all ranks, not records reaching the server.",
+   "where": "meaning 2 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "panel 5 title"
+  },
+  {
+   "text": "Drawn at defaults: record_size=512, records_per_rank=1000, duration_s=null (fixed work). Not drawn: the stonewall that duration_s sets, and the reopen after a storage error.",
+   "where": "footer"
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+  "jobs": [
+    {
+      "job": "sleep",
+      "job_file": "/out/jobs/475554858914/job.json",
+      "job_id": "475554858914",
+      "launch": "/out/jobs/475554858914/launch.sh",
+      "nodes": 2,
+      "ranks": 16,
+      "submit": "sbatch --wait /out/jobs/475554858914/launch.sh"
+    }
+  ],
+  "plan": "render",
+  "scheduler": "slurm",
+  "site": "slurm"
+}

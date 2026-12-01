@@ -1,0 +1,66 @@
+{
+  "scenarios": [
+    "coord.append",
+    "coord.claim",
+    "coord.lock",
+    "coord.pingpong",
+    "coord.replace",
+    "coord.visibility",
+    "swarm.board",
+    "swarm.state"
+  ],
+  "targets": [
+    null
+  ],
+  "ranks": {
+    "min": 2,
+    "max": 16
+  },
+  "criteria": [],
+  "params": {
+    "coord.lock": {
+      "lock_kind": {
+        "in": [
+          "fcntl",
+          "flock",
+          "excl_file"
+        ]
+      }
+    },
+    "coord.pingpong": {
+      "pairing": {
+        "in": [
+          "cross_node"
+        ]
+      }
+    },
+    "coord.visibility": {
+      "poll": {
+        "in": [
+          "open",
+          "scandir"
+        ]
+      }
+    },
+    "swarm.state": {
+      "style": {
+        "in": [
+          "link"
+        ]
+      }
+    },
+    "swarm.board": {
+      "publish": {
+        "in": [
+          "append"
+        ]
+      },
+      "check": {
+        "in": [
+          "digest",
+          "held"
+        ]
+      }
+    }
+  }
+}

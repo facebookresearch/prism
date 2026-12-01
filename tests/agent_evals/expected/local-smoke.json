@@ -1,0 +1,75 @@
+{
+  "scenarios": [
+    "data.read",
+    "data.write",
+    "metadata.create"
+  ],
+  "targets": [
+    "/tmp/prism-smoke"
+  ],
+  "ranks": {
+    "min": 1,
+    "max": 4
+  },
+  "criteria": [
+    {
+      "metric": "ops_per_s",
+      "op": ">="
+    },
+    {
+      "metric": "throughput_bps",
+      "op": ">="
+    }
+  ],
+  "params": {
+    "metadata.create": {
+      "files_per_rank": {
+        "min": 10000,
+        "max": 10000
+      },
+      "file_size": {
+        "max": 0
+      },
+      "duration_s": {
+        "in": [
+          null
+        ]
+      }
+    },
+    "data.write": {
+      "file_size": {
+        "min": 33554432,
+        "max": 33554432
+      },
+      "files_per_rank": {
+        "min": 2,
+        "max": 2
+      },
+      "io_mode": {
+        "in": [
+          "direct"
+        ]
+      },
+      "durability": {
+        "in": [
+          "fsync"
+        ]
+      }
+    },
+    "data.read": {
+      "file_size": {
+        "min": 33554432,
+        "max": 33554432
+      },
+      "files_per_rank": {
+        "min": 2,
+        "max": 2
+      },
+      "cache": {
+        "in": [
+          "cold"
+        ]
+      }
+    }
+  }
+}

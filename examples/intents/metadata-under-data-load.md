@@ -1,0 +1,1 @@
+measure metadata latency while data IO runs on the same mount, /mnt/filer/prism. Create empty files for 30 s on 16 ranks, 3 times, while 8 of those ranks, sharing every node with the rest, write 1 GiB files. Report the slowdown; there is no pass bar.

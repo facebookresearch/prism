@@ -1,0 +1,38 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.coverage
+.coverage.*
+coverage.xml
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+# src/prism_bench/dist is the multi-rank package, not build output.
+!src/prism_bench/dist/
+# remote site and remote submit state; facts and campaigns name hosts and paths.
+prism-work/
+# The site files, plans, job files, records, selfcheck output, and agent transcripts
+# that the skills, `prism run`, and the agent evals write here name hosts and paths too.
+sites/*.yaml
+!sites/local.yaml
+!sites/slurm.yaml
+/plan.yaml
+/expand.json
+/site.yaml
+/selfcheck.json
+/qualify/
+out/
+prism-out/
+evals*/
+# The walk-throughs of docs/guides.md and docs/studying-performance.md write job
+# files, records, campaigns, and report pages here.
+/demo/
+/work/
+/dash/
+# Still frames of the benchmark figures, made to look at, never committed.
+docs/benchmarks/figures/*/frames/

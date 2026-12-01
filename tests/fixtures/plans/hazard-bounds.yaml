@@ -1,0 +1,25 @@
+schema: prism.plan/v1
+name: hazard-bounds
+intent: >
+  Can agents on several nodes share one append-mode log and a polled status
+  board on this mount? Bound the outcomes the mount does not promise to
+  prevent: no lost or torn appends, and no stale first stat poll.
+targets:
+  shared: /mnt/shared/prism
+defaults:
+  repeat: 3
+jobs:
+  - name: append
+    scenario: coord.append
+    target: shared
+    ranks: 8
+    params: {record_size: 512, records_per_rank: 10000}
+  - name: board
+    scenario: swarm.board
+    target: shared
+    ranks: 8
+    params: {publish: append, check: size, duration_s: 120, flushes: 120, timeout_s: 120}
+criteria:
+  - {job: append, phase: append, metric: hazards.append.lost, op: "<=", value: 0, unit: count, aggregate: max, timing: any}
+  - {job: append, phase: append, metric: hazards.append.torn, op: "<=", value: 0, unit: count, aggregate: max, timing: any}
+  - {job: board, phase: visibility, metric: hazards.stale_read.first_try_stale_share, op: "<=", value: 0, unit: ratio, aggregate: max, timing: any}

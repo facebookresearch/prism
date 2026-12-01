@@ -1,0 +1,1 @@
+find small-file metadata limits for 1 to 64 ranks on /mnt/scratch. Create, stat, and delete 10,000 empty files per rank at 1, 2, 4, 8, 16, 32, and 64 ranks, 3 times each, and show how ops per second scale. Also show the herd effect: every rank stats the same 100 shared files with hot opens at 1, 8, and 64 ranks. There is no pass bar; this is a sweep.

@@ -1,0 +1,935 @@
+{
+ "name": "agent.tools",
+ "period": 32,
+ "title": {
+  "t": "agent.tools: what one run does, panel by panel",
+  "c": [
+   "facts:title"
+  ]
+ },
+ "subtitle": {
+  "t": "Agents clone one repository at once, then run real tool processes in their own clones, one turn at a time. Panels play in order; the blue bar says what is happening now. All values are defaults.",
+  "c": [
+   "facts:one_liner",
+   "facts:measures.details[0]"
+  ]
+ },
+ "mount": "one mount, shared by all nodes: NFS, Lustre",
+ "staticCaption": "All four panels at once (motion reduced). Read them in order: 1 setup, 2 startup herd, 3 steady turns, 4 verify, then what the numbers mean.",
+ "md": {
+  "t": "The figure is a storyboard of one agent.tools run at its defaults, drawn for 8 ranks on 2 nodes. Each numbered panel is one phase. On the left are the callers: agent 0, which at the default of one agent per rank runs in rank 0's own process on node 0, the sh child process it starts for each tool call, and agent 4 on node 1. On the right is the run directory on the shared mount. Panel 1, setup, is untimed: rank 0 builds the repository and hub.git. Panel 2, startup, is timed: every agent clones hub.git at one shared start time, one span per clone. Panel 3, steady, is timed: each agent sleeps a think gap outside any span, then runs one tool process in its clone, one span per turn. Panel 4, verify, is untimed: each rank replays its agent's outputs and checks every file.",
+  "c": [
+   "facts:phases[0].span",
+   "facts:phases[2].span",
+   "facts:phases[3].span",
+   "facts:phases[6].span"
+  ]
+ },
+ "footer": {
+  "t": "Drawn at defaults: repo-medium@1, bash-only@1, 1 call a turn, think_scale 0.1, agents_per_rank=1. Herds, the spawn control, cleanup and harness=home are off.",
+  "c": [
+   "facts:measures.details[0]"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "agents_per_rank": 1,
+  "follows": "The figure follows agent 0 on node 0 with the tool processes it starts, and agent 4 on node 1. Agents 1 to 3 and 5 to 7 run their own planned calls in their own clones at the same time.",
+  "notes": [
+   {
+    "text": "Each rank runs 1 agent (agents_per_rank=1, the default) in the rank's own process. With more, the rank forks one process per agent and only coordinates."
+   },
+   {
+    "text": "No GPU. Each tool call is a /bin/sh -c child that the agent starts and waits for; the clone is a git child. The agent makes no file call in a turn at these defaults."
+   }
+  ],
+  "callers": [
+   {
+    "id": "a0",
+    "kind": "agent",
+    "agent": 0,
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "c0",
+    "kind": "child",
+    "parent": "a0",
+    "name": "tool",
+    "runs_as": "child process",
+    "follow": true
+   },
+   {
+    "id": "a4",
+    "kind": "agent",
+    "agent": 4,
+    "rank": 4,
+    "follow": true
+   },
+   {
+    "id": "c4",
+    "kind": "child",
+    "parent": "a4",
+    "name": "tool",
+    "runs_as": "child process",
+    "follow": false
+   }
+  ]
+ },
+ "beats": [
+  {
+   "id": "s1",
+   "t0": 0,
+   "t1": 3,
+   "caption": {
+    "t": "1 Setup, untimed. Rank 0 writes the seeded tree src/, 2,097 files and 33 MiB, and commits it to the bare repo hub.git as one pack.",
+    "c": [
+     "facts:phases[0].span",
+     "computed:repo_shape('repo-medium@1', 0, 'text') has 2,097 files, 34,775,179 bytes"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "t0": 3,
+   "t1": 5.5,
+   "caption": {
+    "t": "1 Setup, untimed. Every rank checks that it sees hub.git, makes its agent's directory, and plans every call and think gap.",
+    "c": [
+     "facts:phases[0].span"
+    ]
+   }
+  },
+  {
+   "id": "u1",
+   "t0": 5.5,
+   "t1": 9,
+   "caption": {
+    "t": "2 Startup herd, timed. At one shared start time every agent starts git clone --no-hardlinks of hub.git.",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   }
+  },
+  {
+   "id": "u2",
+   "t0": 9,
+   "t1": 12.5,
+   "caption": {
+    "t": "2 Startup herd, timed. git writes the 2,097 files into the agent's own clone; the span ends when git exits.",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   }
+  },
+  {
+   "id": "t1",
+   "t0": 12.5,
+   "t1": 15.5,
+   "caption": {
+    "t": "3 Steady, untimed gap: the agent sleeps its planned think gap, 2.35 s before agent 0's turn 0 in this example.",
+    "c": [
+     "facts:phases[3].span",
+     "computed:turns(0).think[0] is 2.352 s and think[1] 0.459 s at think_scale 0.1"
+    ]
+   }
+  },
+  {
+   "id": "t2",
+   "t0": 15.5,
+   "t1": 19.5,
+   "caption": {
+    "t": "3 Steady, timed: turn 0 starts one child, sh -c 'python3 -m unittest …', which reads the clone's modules.",
+    "c": [
+     "facts:phases[3].span",
+     "computed:CommandTable(AgentToolsParams(), repo_shape('repo-medium@1', 0, 'text')).turns(0) gives turn 0 of agent 0: test, python3 -m unittest -q p006.p002.p002.p000.p003.test_m0000"
+    ]
+   }
+  },
+  {
+   "id": "t3",
+   "t0": 19.5,
+   "t1": 22,
+   "caption": {
+    "t": "3 Steady: the child exits and the span ends. The output is hashed outside the span, then the next gap starts.",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   }
+  },
+  {
+   "id": "v1",
+   "t0": 22,
+   "t1": 25,
+   "caption": {
+    "t": "4 Verify, untimed. Each rank replays its agent's call outputs from the seed and its edits.",
+    "c": [
+     "facts:phases[6].span"
+    ]
+   }
+  },
+  {
+   "id": "v2",
+   "t0": 25,
+   "t1": 28,
+   "caption": {
+    "t": "4 Verify, untimed. Every file of the clone is hashed and git status must list only the planned edits.",
+    "c": [
+     "facts:phases[6].span"
+    ]
+   }
+  },
+  {
+   "id": "m",
+   "t0": 28,
+   "t1": 32,
+   "caption": {
+    "t": "What the numbers mean: steady reports one sample per turn; startup reports the slowest clone.",
+    "c": [
+     "facts:metrics[0].read",
+     "facts:metrics[1].read"
+    ]
+   }
+  }
+ ],
+ "panels": [
+  {
+   "num": 1,
+   "phase": 0,
+   "timed": false,
+   "beats": [
+    "s1",
+    "s2"
+   ],
+   "title": {
+    "t": "Setup",
+    "c": [
+     "facts:phases[0].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "src",
+      "text": {
+       "t": "src/  2,097 files, 33 MiB",
+       "c": [
+        "computed:repo_shape('repo-medium@1', 0, 'text') has 2,097 files, 34,775,179 bytes"
+       ]
+      }
+     },
+     {
+      "id": "hub",
+      "text": "hub.git/  bare, one pack"
+     },
+     {
+      "id": "home",
+      "text": "agent<g>/"
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "a0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "write the tree; git commit, repack",
+       "sub": {
+        "t": "rank 0 only: repo-medium@1",
+        "c": [
+         "facts:measures.details[1]"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "rows": [
+          "src",
+          "hub"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "a4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "stat hub.git; mkdir agent<g>",
+       "sub": "every rank; HOME is not made",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s2",
+         "rows": [
+          "home"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "Also untimed: every call and think gap of each agent is planned here, so no planning falls inside a span.",
+    "c": [
+     "facts:measures.details[3]"
+    ]
+   }
+  },
+  {
+   "num": 2,
+   "phase": 2,
+   "timed": true,
+   "beats": [
+    "u1",
+    "u2"
+   ],
+   "title": {
+    "t": "Startup herd",
+    "c": [
+     "facts:phases[2].name"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: one span per clone",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "inside the timed span",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "hub",
+      "text": "hub.git/  one pack"
+     },
+     {
+      "id": "ws",
+      "text": {
+       "t": "agent<g>/ws/  2,097 files + .git",
+       "c": [
+        "computed:repo_shape('repo-medium@1', 0, 'text') has 2,097 files, 34,775,179 bytes"
+       ]
+      }
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "a0",
+     "color": 0,
+     "herd": true,
+     "lanes": [
+      {
+       "op": "wait for the start time",
+       "sub": "outside the span; every agent",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "u1",
+         "from": 0,
+         "to": 0.3,
+         "rows": []
+        }
+       ]
+      },
+      {
+       "op": "start git clone, wait",
+       "sub": "--no-hardlinks hub.git agent0/ws",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "u1",
+         "from": 0.3,
+         "to": 1,
+         "rows": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "c0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "git reads the pack",
+       "sub": "may be node 0's cache",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "u1",
+         "from": 0.3,
+         "to": 1,
+         "rows": [
+          "hub"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "git checks out the tree",
+       "sub": "writes agent0/ws/",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "u2",
+         "rows": [
+          "ws"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "a4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "git clone --no-hardlinks",
+       "sub": "same pack, into agent4/ws/",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "u1",
+         "rows": [
+          "hub"
+         ]
+        },
+        {
+         "beat": "u2",
+         "rows": [
+          "ws"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "strip": {
+    "leadW": 80,
+    "rows": [
+     {
+      "color": 0,
+      "lead": {
+       "t": "agent 0:",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "go"
+       },
+       {
+        "kind": "span",
+        "t": "clone",
+        "w": 150,
+        "beats": [
+         "u1",
+         "u2"
+        ],
+        "c": [
+         "facts:phases[2].span"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "git exits"
+       }
+      ]
+     },
+     {
+      "color": 1,
+      "lead": {
+       "t": "agent 4:",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "go"
+       },
+       {
+        "kind": "span",
+        "t": "clone",
+        "w": 190,
+        "beats": [
+         "u1",
+         "u2"
+        ],
+        "c": [
+         "facts:phases[2].span"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "git exits"
+       }
+      ]
+     }
+    ]
+   },
+   "note": {
+    "t": "Reported: latency.max_ns, the slowest of all 8 clones. The op's bytes are the tree's 34,775,179.",
+    "c": [
+     "facts:metrics[1].read"
+    ]
+   }
+  },
+  {
+   "num": 3,
+   "phase": 3,
+   "timed": true,
+   "beats": [
+    "t1",
+    "t2",
+    "t3"
+   ],
+   "title": {
+    "t": "Steady: one turn, repeated",
+    "c": [
+     "facts:phases[3].name"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: one span per turn",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "inside one turn's span",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "mods",
+      "text": {
+       "t": "agent0/ws/…/test_m0000.py + imports",
+       "c": [
+        "computed:CommandTable(AgentToolsParams(), repo_shape('repo-medium@1', 0, 'text')).turns(0) gives turn 0 of agent 0: test, python3 -m unittest -q p006.p002.p002.p000.p003.test_m0000"
+       ]
+      }
+     },
+     {
+      "id": "ws4",
+      "text": {
+       "t": "agent4/ws/  *.py",
+       "c": [
+        "computed:CommandTable(AgentToolsParams(), repo_shape('repo-medium@1', 0, 'text')).turns(4) gives turn 0 of agent 4: search, grep -rn --include=*.py zq2e2ff4f6 ."
+       ]
+      }
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "a0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "sleep the think gap",
+       "sub": {
+        "t": "2.35 s, outside any span",
+        "c": [
+         "computed:turns(0).think[0] is 2.352 s and think[1] 0.459 s at think_scale 0.1"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t1",
+         "rows": []
+        }
+       ]
+      },
+      {
+       "op": "start sh -c, wait",
+       "sub": {
+        "t": "python3 -m unittest -q …",
+        "c": [
+         "computed:CommandTable(AgentToolsParams(), repo_shape('repo-medium@1', 0, 'text')).turns(0) gives turn 0 of agent 0: test, python3 -m unittest -q p006.p002.p002.p000.p003.test_m0000"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t2",
+         "rows": [
+          "mods"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "hash the output",
+       "sub": "16 bytes, after the span",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "t3",
+         "rows": []
+        }
+       ]
+      }
+     ],
+     "lines": [
+      "one turn at a time; calls planned per agent"
+     ]
+    },
+    {
+     "caller": "c0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": {
+        "t": "python3 reads the modules",
+        "c": [
+         "computed:CommandTable(AgentToolsParams(), repo_shape('repo-medium@1', 0, 'text')).turns(0) gives turn 0 of agent 0: test, python3 -m unittest -q p006.p002.p002.p000.p003.test_m0000"
+        ]
+       },
+       "sub": {
+        "t": "its clone; may be node 0's cache",
+        "c": [
+         "facts:caveats[1]"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "t2",
+         "rows": [
+          "mods"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "exit; its pipes close",
+       "sub": "the turn's span ends here",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t3",
+         "rows": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "a4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": {
+        "t": "grep -rn in its clone",
+        "c": [
+         "computed:CommandTable(AgentToolsParams(), repo_shape('repo-medium@1', 0, 'text')).turns(4) gives turn 0 of agent 4: search, grep -rn --include=*.py zq2e2ff4f6 ."
+        ]
+       },
+       "sub": {
+        "t": "its own turn 0, own gap",
+        "c": [
+         "computed:CommandTable(AgentToolsParams(), repo_shape('repo-medium@1', 0, 'text')).turns(4) gives turn 0 of agent 4: search, grep -rn --include=*.py zq2e2ff4f6 ."
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "t2",
+         "rows": [
+          "ws4"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "strip": {
+    "leadW": 80,
+    "rows": [
+     {
+      "color": 0,
+      "lead": {
+       "t": "agent 0:",
+       "c": [
+        "facts:phases[3].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "text",
+        "t": "gap",
+        "c": [
+         "computed:turns(0).think[0] is 2.352 s and think[1] 0.459 s at think_scale 0.1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "turn 0",
+        "w": 120,
+        "beats": [
+         "t2"
+        ],
+        "c": [
+         "facts:phases[3].span"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "gap",
+        "c": [
+         "computed:turns(0).think[0] is 2.352 s and think[1] 0.459 s at think_scale 0.1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "turn 1",
+        "w": 60,
+        "c": [
+         "computed:the same plan gives turn 1 of agent 0: view, sed -n 2,41p p006/p017/p000/test_m0004.py"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "…",
+        "c": [
+         "facts:phases[3].span"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "stop: 300 s",
+        "c": [
+         "facts:measures.details[0]"
+        ]
+       }
+      ]
+     },
+     {
+      "color": 1,
+      "lead": {
+       "t": "agent 4:",
+       "c": [
+        "facts:phases[3].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "text",
+        "t": "gap",
+        "c": [
+         "facts:phases[3].span"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "turn 0",
+        "w": 90,
+        "c": [
+         "computed:CommandTable(AgentToolsParams(), repo_shape('repo-medium@1', 0, 'text')).turns(4) gives turn 0 of agent 4: search, grep -rn --include=*.py zq2e2ff4f6 ."
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "gap",
+        "c": [
+         "facts:phases[3].span"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "turn 1",
+        "w": 70,
+        "c": [
+         "facts:phases[3].span"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "…",
+        "c": [
+         "facts:phases[3].span"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "note": {
+    "t": "One latency sample is one whole turn: the child from its pipes to its exit. Think gaps and hashing are outside it. No aligned start in steady.",
+    "c": [
+     "facts:metrics[0].read",
+     "facts:phases[3].span"
+    ]
+   }
+  },
+  {
+   "num": 4,
+   "phase": 6,
+   "timed": false,
+   "beats": [
+    "v1",
+    "v2"
+   ],
+   "title": {
+    "t": "Verify",
+    "c": [
+     "facts:phases[6].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: checks, not in rate",
+    "c": [
+     "facts:phases[6].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[6].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "ws",
+      "text": "agent0/ws/  every file"
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "a0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "replay each output digest",
+       "sub": "from the seed and its edits",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "rows": []
+        }
+       ]
+      },
+      {
+       "op": "read + blake2b; git status",
+       "sub": "must match the planned edits",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v2",
+         "rows": [
+          "ws"
+         ]
+        }
+       ]
+      }
+     ],
+     "lines": [
+      "each rank checks its own agent"
+     ]
+    }
+   ],
+   "note": {
+    "t": "A difference fails the run with verify_mismatch (exit 4). Teardown then removes the run directory.",
+    "c": [
+     "facts:phases[7].span"
+    ]
+   }
+  },
+  {
+   "num": 5,
+   "kind": "meaning",
+   "beats": [
+    "m"
+   ],
+   "title": "What the reported numbers mean",
+   "rows": [
+    {
+     "lead": {
+      "t": "steady p50, p99",
+      "c": [
+       "facts:metrics[0].name"
+      ]
+     },
+     "text": {
+      "t": "one sample is one whole turn of the mix, never one class. Lower is better.",
+      "c": [
+       "facts:metrics[0].formula",
+       "facts:metrics[0].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "startup max",
+      "c": [
+       "facts:metrics[1].name"
+      ]
+     },
+     "text": {
+      "t": "the slowest agent's clone (panel 2).",
+      "c": [
+       "facts:metrics[1].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "ops_per_s",
+      "c": [
+       "facts:metrics[3].name"
+      ]
+     },
+     "text": {
+      "t": "turns per second; it counts the think gaps, so read the latency.",
+      "c": [
+       "facts:metrics[3].read"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

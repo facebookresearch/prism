@@ -1,0 +1,105 @@
+# site: launch.ranks_per_node=8
+# scenarios: workflow.copy_tree, workflow.git_clone
+# node-hours per system: at most 298.79 at limits.max_job_minutes=45, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: fork-cost-scaling
+intent: >-
+  How long one fork of a base tree takes as the tree grows from 1,000 to
+  100,000 files and as 1, 8, and 64 ranks fork it at once, by plain copy, hard
+  links, copy_file_range, reflink, and git clone, with node-local storage as a
+  control.
+# Every file is 16 KiB, so the tree sizes differ only in num_files and total_bytes.
+# Each op is one rank's fork of the whole base tree, 10 forks per rank at 1,000
+# files, 5 at 10,000, and 2 at 100,000. A p99 needs 100 forks over all the ranks
+# of a repeat, so only the 64-rank cells hold one. Read p50 and latency max in the
+# other cells.
+# The 64-rank cells span 8 nodes, which makes this a dense campaign, so ask the
+# storage owner before you run any stage of it (docs/scheduling.md).
+# An offload-* cell exits 3 and is recorded skipped where the target cannot do its
+# method, which makes the verdict inconclusive. Submit those jobs only where the
+# target can.
+targets:
+  fs: /mnt/shared/prism
+  local: /tmp/prism-local
+defaults:
+  repeat: 3
+  params:
+    size_distribution: fixed
+jobs:
+  - name: fork-1k
+    scenario: workflow.copy_tree
+    target: fs
+    params: &k1 {num_files: 1000, total_bytes: 16000KiB, events: 10}
+    matrix: {method: [copy, hardlink], ranks: [1, 8, 64]}
+  - name: fork-10k
+    scenario: workflow.copy_tree
+    target: fs
+    params: &k10 {num_files: 10000, total_bytes: 160000KiB, events: 5}
+    matrix: {method: [copy, hardlink], ranks: [1, 8, 64]}
+  - name: fork-100k
+    scenario: workflow.copy_tree
+    target: fs
+    params: &k100 {num_files: 100000, total_bytes: 1600000KiB, events: 2}
+    matrix: {method: [copy, hardlink], ranks: [1, 8]}
+  # gated: run only in its own pass, after the storage owner agrees to 64 ranks
+  # on 8 nodes forking a 100,000-file base, 12.8 million new files or hard links
+  # per job.
+  - name: fork-100k-herd
+    scenario: workflow.copy_tree
+    target: fs
+    repeat: 1
+    params: *k100
+    matrix: {method: [copy, hardlink], ranks: [64]}
+  - name: offload-1k
+    scenario: workflow.copy_tree
+    target: fs
+    params: *k1
+    matrix: {method: [copy_file_range, reflink], ranks: [1, 8, 64]}
+  - name: offload-10k
+    scenario: workflow.copy_tree
+    target: fs
+    params: *k10
+    matrix: {method: [copy_file_range, reflink], ranks: [1, 8, 64]}
+  - name: offload-100k
+    scenario: workflow.copy_tree
+    target: fs
+    params: *k100
+    matrix: {method: [copy_file_range, reflink], ranks: [1, 8]}
+  - name: git-1k
+    scenario: workflow.git_clone
+    target: fs
+    params: *k1
+    matrix: {ranks: [1, 8, 64]}
+  - name: git-10k
+    scenario: workflow.git_clone
+    target: fs
+    params: *k10
+    matrix: {ranks: [1, 8, 64]}
+  - name: git-100k
+    scenario: workflow.git_clone
+    target: fs
+    params: *k100
+    matrix: {ranks: [1, 8]}
+  # gated: run only in its own pass, after the storage owner agrees to 64 ranks on
+  # 8 nodes cloning a 100,000-file repo, 12.8 million checked-out files per job.
+  - name: git-100k-herd
+    scenario: workflow.git_clone
+    target: fs
+    repeat: 1
+    params: *k100
+    matrix: {ranks: [64]}
+  - name: fork-local-1k
+    scenario: workflow.copy_tree
+    target: local
+    params: *k1
+    matrix: {method: [copy, hardlink], ranks: [1, 8]}
+  - name: fork-local-10k
+    scenario: workflow.copy_tree
+    target: local
+    params: *k10
+    matrix: {method: [copy, hardlink], ranks: [1, 8]}
+  - name: fork-local-100k
+    scenario: workflow.copy_tree
+    target: local
+    params: *k100
+    matrix: {method: [copy, hardlink], ranks: [1, 8]}

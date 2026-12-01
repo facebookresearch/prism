@@ -1,0 +1,238 @@
+{
+  "$defs": {
+    "NoiseBand": {
+      "additionalProperties": false,
+      "description": "The A/A band of one target and metric: `band`, the largest `log_ratio` of\nthe target's `replication` rows of the metric that are not `missing`,\n`hollow`, or `not comparable`, `factor`, its exponential, `cells`, how many\nrows it was taken over, and `worst`, the cell and phase of the row that set\nit.",
+      "properties": {
+        "band": {
+          "title": "Band",
+          "type": "number"
+        },
+        "cells": {
+          "title": "Cells",
+          "type": "integer"
+        },
+        "export": {
+          "title": "Export",
+          "type": "string"
+        },
+        "factor": {
+          "title": "Factor",
+          "type": "number"
+        },
+        "fs_type": {
+          "title": "Fs Type",
+          "type": "string"
+        },
+        "metric": {
+          "enum": [
+            "ops_per_s",
+            "throughput_bps",
+            "latency_p50_ns",
+            "latency_p99_ns"
+          ],
+          "title": "Metric",
+          "type": "string"
+        },
+        "target_label": {
+          "title": "Target Label",
+          "type": "string"
+        },
+        "worst": {
+          "title": "Worst",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target_label",
+        "fs_type",
+        "export",
+        "metric",
+        "band",
+        "factor",
+        "cells",
+        "worst"
+      ],
+      "title": "NoiseBand",
+      "type": "object"
+    },
+    "NoiseCampaign": {
+      "additionalProperties": false,
+      "description": "One campaign a noise document was measured from: its name in the report,\nits nonce, its records, and the least `started_at` and greatest\n`finished_at` of them, None without a record.",
+      "properties": {
+        "first_start": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "First Start"
+        },
+        "last_end": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last End"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "nonce": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Nonce"
+        },
+        "records": {
+          "title": "Records",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "nonce",
+        "first_start",
+        "last_end",
+        "records"
+      ],
+      "title": "NoiseCampaign",
+      "type": "object"
+    },
+    "NoiseExcluded": {
+      "additionalProperties": false,
+      "description": "A `replication` row that no band was taken over, with its state and\nreason.",
+      "properties": {
+        "cell_label": {
+          "title": "Cell Label",
+          "type": "string"
+        },
+        "metric": {
+          "enum": [
+            "ops_per_s",
+            "throughput_bps",
+            "latency_p50_ns",
+            "latency_p99_ns"
+          ],
+          "title": "Metric",
+          "type": "string"
+        },
+        "phase": {
+          "title": "Phase",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cell_label",
+        "phase",
+        "metric",
+        "reason"
+      ],
+      "title": "NoiseExcluded",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The `prism.noise/v1` document that `prism report --campaign` writes as\n`noise.json` for two or more campaigns of the plan `plan`, and that\n`--noise` reads. `source_digest` is the one build of every record, None\nwhen they ran several or name none. `days_apart` is the least number of UTC\ndays between the campaigns' first starts, None when fewer than two\ncampaigns have a record. `valid` is false, with `why`, when `days_apart` is\nNone or 0, when a record names no build, or when the records ran more than\none build, because then the campaigns' spread is not known to be the\nsystem's day-to-day noise.",
+  "properties": {
+    "bands": {
+      "items": {
+        "$ref": "#/$defs/NoiseBand"
+      },
+      "title": "Bands",
+      "type": "array"
+    },
+    "campaigns": {
+      "items": {
+        "$ref": "#/$defs/NoiseCampaign"
+      },
+      "title": "Campaigns",
+      "type": "array"
+    },
+    "days_apart": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Days Apart"
+    },
+    "excluded": {
+      "items": {
+        "$ref": "#/$defs/NoiseExcluded"
+      },
+      "title": "Excluded",
+      "type": "array"
+    },
+    "plan": {
+      "title": "Plan",
+      "type": "string"
+    },
+    "schema": {
+      "const": "prism.noise/v1",
+      "default": "prism.noise/v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "source_digest": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Source Digest"
+    },
+    "valid": {
+      "title": "Valid",
+      "type": "boolean"
+    },
+    "why": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Why"
+    }
+  },
+  "required": [
+    "plan",
+    "source_digest",
+    "campaigns",
+    "days_apart",
+    "valid",
+    "why",
+    "bands",
+    "excluded"
+  ],
+  "title": "NoiseDoc",
+  "type": "object"
+}

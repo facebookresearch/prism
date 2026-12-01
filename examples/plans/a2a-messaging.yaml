@@ -1,0 +1,120 @@
+# site: launch.ranks_per_node=8
+# scenarios: coord.claim, coord.pingpong, coord.replace, coord.visibility
+# node-hours per system: at most 55.70 at limits.max_job_minutes=20, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: a2a-messaging
+intent: measure how long each idiom of agent-to-agent messaging through files takes to show a change on another client, by read pattern, poll cadence, and herd
+# Recipe for the messaging plane of docs/messaging.md. No criteria: no mount class
+# promises visible_within_timeout, so these jobs measure, and a promised violation
+# of close_to_open, atomic_replace, or rename_exclusive in the beacon, pointer,
+# handoff, or queue jobs still fails the verdict. Ranks 16 span 2 nodes and ranks 8
+# is the one-node control. The create jobs run a fixed number of rounds, because
+# their listings grow by one file every round. A poll that times out ends at most
+# one poll_interval_ms past timeout_s, so rounds times that sum, at most 18
+# minutes, bounds each. The delete and touch jobs stop at a 300 s stonewall. The
+# controls job never sees a change by design: it shows that the checker counts
+# misses.
+targets:
+  shared: /mnt/shared/prism
+defaults:
+  repeat: 3
+jobs:
+  # New file names: a result or marker that another agent waits for.
+  - name: names
+    scenario: coord.visibility
+    target: shared
+    ranks: 16
+    params: {event: create, rounds: 12, duration_s: null, timeout_s: 90}
+    matrix:
+      poll: [open, stat, scandir, dir_mtime]
+  # Removed files: a consumed message, a released lease, a cleared marker.
+  - name: deletes
+    scenario: coord.visibility
+    target: shared
+    ranks: 16
+    params: {event: delete, rounds: 2000, duration_s: 300, timeout_s: 90}
+    matrix:
+      poll: [open, stat, scandir, dir_mtime]
+  # Lease renewals and heartbeats: a new mtime on a file that exists.
+  - name: touches
+    scenario: coord.visibility
+    target: shared
+    ranks: 16
+    params: {event: touch, rounds: 2000, duration_s: 300, timeout_s: 90}
+    matrix:
+      poll: [open, stat, scandir]
+  # Monitors that poll every second and rescan when a directory's mtime changes.
+  - name: monitor-1s
+    scenario: coord.visibility
+    target: shared
+    ranks: 16
+    params: {event: create, poll: dir_mtime, poll_interval_ms: 1000, rounds: 11, duration_s: null, timeout_s: 90}
+    matrix:
+      pollers_per_rank: [1, 8]
+  # Monitors that poll every 60 s, the NFS default of acdirmax.
+  - name: monitor-60s
+    scenario: coord.visibility
+    target: shared
+    ranks: 16
+    params: {event: create, poll: dir_mtime, poll_interval_ms: 60000, rounds: 4, duration_s: null, timeout_s: 180}
+    matrix:
+      pollers_per_rank: [1, 8]
+  # One drain marker, watched by every rank of the other node.
+  - name: drain-herd
+    scenario: coord.visibility
+    target: shared
+    ranks: 16
+    params: {event: create, pairing: fan_out, pollers_per_rank: 8, poll_interval_ms: 1000, rounds: 11, duration_s: null, timeout_s: 90}
+    matrix:
+      poll: [scandir, dir_mtime]
+  # One inbox directory, one file per message from each sender.
+  - name: inbox
+    scenario: coord.visibility
+    target: shared
+    ranks: 16
+    params: {event: create, pairing: fan_in, rounds: 12, duration_s: null, timeout_s: 90}
+    matrix:
+      poll: [scandir, dir_mtime]
+  # Checker controls: a monitor gating on a directory's mtime never sees these.
+  - name: controls
+    scenario: coord.visibility
+    target: shared
+    ranks: 16
+    repeat: 1
+    params: {poll: dir_mtime, rounds: 10, duration_s: null, timeout_s: 5}
+    matrix:
+      event: [touch, nested_create]
+  # One-node control: one client, so no delay comes from a cache between clients.
+  - name: names-same-node
+    scenario: coord.visibility
+    target: shared
+    ranks: 8
+    params: {event: create, pairing: same_node, rounds: 12, duration_s: null, timeout_s: 90}
+    matrix:
+      poll: [open, dir_mtime]
+  # Beacon: one endpoint file replaced every second, read by every other rank.
+  - name: beacon
+    scenario: coord.replace
+    target: shared
+    ranks: 16
+    params: {file_size: 4096, placement: cross_node, replace_interval_ms: 1000, replaces: 300, duration_s: 300, timeout_s: 330}
+    matrix:
+      lookup: [read, stat, open]
+  # A pointer to the current version directory, swapped every second.
+  - name: pointer
+    scenario: coord.replace
+    target: shared
+    ranks: 16
+    params: {file_size: 4096, unit: tree, keep_versions: 2, placement: cross_node, replace_interval_ms: 1000, replaces: 300, duration_s: 300, timeout_s: 330}
+  # A request and its reply between agents on two nodes.
+  - name: handoff
+    scenario: coord.pingpong
+    target: shared
+    ranks: 16
+    params: {payload_size: 4096}
+  # A shared work queue claimed by rename.
+  - name: queue
+    scenario: coord.claim
+    target: shared
+    ranks: 16
+    params: {tasks_per_rank: 100}

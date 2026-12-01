@@ -1,0 +1,82 @@
+schema: prism.plan/v1
+name: noisy-neighbor-qos
+intent: >-
+  Check that a data job saturating target A leaves metadata on target B
+  responsive.
+# Each job runs its victim on 8 ranks against b while an unpaced data.write
+# neighbor on 8 ranks of their own nodes writes to a. separate_nodes needs both
+# rank counts to fill whole nodes, so this layout assumes 8 ranks per node.
+# Metadata victims come first, because metadata is what a data load starves.
+targets:
+  a: /mnt/filer-a/prism
+  b: /mnt/filer-b/prism
+defaults:
+  repeat: 3
+  ranks: 16
+jobs:
+  - name: create
+    scenario: metadata.create
+    target: b
+    params:
+      files_per_rank: 1000000
+      file_size: 0
+      duration_s: 30
+    neighbor:
+      ranks: 8
+      scenario: data.write
+      target: a
+      placement: separate_nodes
+      params:
+        files_per_rank: 1000
+        file_size: 1GiB
+  - name: list
+    scenario: metadata.list
+    target: b
+    params:
+      files_per_rank: 10000
+      duration_s: 30
+    neighbor:
+      ranks: 8
+      scenario: data.write
+      target: a
+      placement: separate_nodes
+      params:
+        files_per_rank: 1000
+        file_size: 1GiB
+  - name: read
+    scenario: data.read
+    target: b
+    params:
+      files_per_rank: 1000
+      file_size: 1GiB
+      duration_s: 30
+    neighbor:
+      ranks: 8
+      scenario: data.write
+      target: a
+      placement: separate_nodes
+      params:
+        files_per_rank: 1000
+        file_size: 1GiB
+criteria:
+  - job: create
+    phase: create
+    metric: neighbor_effect.slowdown_p99
+    op: "<="
+    value: 2.0
+    unit: ratio
+    aggregate: median
+  - job: list
+    phase: list
+    metric: neighbor_effect.slowdown_p99
+    op: "<="
+    value: 2.0
+    unit: ratio
+    aggregate: median
+  - job: read
+    phase: read-1073741824
+    metric: neighbor_effect.slowdown_p99
+    op: "<="
+    value: 2.0
+    unit: ratio
+    aggregate: median

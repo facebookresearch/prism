@@ -1,0 +1,699 @@
+{
+ "name": "metadata.rename",
+ "alt": "System map of metadata.rename with an example of 8 ranks on 2 nodes, 4 ranks per node. Left: rank 0 (followed, with a stopwatch) and rank 1 on node 0, rank 4 (followed) and rank 5 on node 1, each a CPU process. Middle: the shared mount that every node sees (NFS or Lustre). Right: the work directory <target>/prism-<run_id>/ with one directory per rank, rank-00000/ to rank-00007/, each holding the rank's 1000 empty files f0000000 to f0000999. Setup creates each rank's files (untimed). Prepare: the lowest rank of each node lists its 4 rank directories and stats their files for size (untimed). Then each rank renames its own files one by one, f0000000 to f0000000.renamed and so on, each rename(2) one timed op. Verify lists the directory and stats every file. Teardown unlinks the renamed files and removes the directory.",
+ "title": {
+  "text": "metadata.rename: each rank renames its own files in place",
+  "cite": [
+   "facts:one_liner"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls in their own directories at the same time.",
+  "notes": [
+   {
+    "text": "Each rank calls os.rename itself from Python, so each caller is a CPU process. metadata.rename requires nothing and has no GPU or torch code.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "Before the phase, the lowest rank of each node (rank 0 and rank 4 here) also walks the rank directories on its node and stats the files there."
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r1",
+    "kind": "cpu",
+    "rank": 1
+   },
+   {
+    "id": "r2",
+    "kind": "cpu",
+    "rank": 2
+   },
+   {
+    "id": "r3",
+    "kind": "cpu",
+    "rank": 3
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   },
+   {
+    "id": "r5",
+    "kind": "cpu",
+    "rank": 5
+   },
+   {
+    "id": "r6",
+    "kind": "cpu",
+    "rank": 6
+   },
+   {
+    "id": "r7",
+    "kind": "cpu",
+    "rank": 7
+   }
+  ]
+ },
+ "nodes": [
+  {
+   "node": 0,
+   "note": {
+    "text": "ranks 2, 3 too"
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "stopwatch": true
+    },
+    {
+     "caller": "r1"
+    }
+   ]
+  },
+  {
+   "node": 1,
+   "note": {
+    "text": "ranks 6, 7 too"
+   },
+   "callers": [
+    {
+     "caller": "r4"
+    },
+    {
+     "caller": "r5"
+    }
+   ]
+  }
+ ],
+ "nodesNote": {
+  "text": "Ranks do not wait for each other per op.",
+  "cite": [
+   "facts:measures.details[4]"
+  ]
+ },
+ "windowText": {
+  "text": "phase window open"
+ },
+ "mount": {
+  "lines": [
+   "shared mount here",
+   "(NFS or Lustre);",
+   "per_rank also runs",
+   "on a local dir"
+  ],
+  "cite": [
+   "facts:runs_on.requirements[2]"
+  ]
+ },
+ "storage": {
+  "title": "target, shared as drawn",
+  "root": [
+   "<target>/",
+   "  prism-<run_id>/"
+  ],
+  "cite": [
+   "facts:runs_on.requirements[2]"
+  ],
+  "rows": [
+   {
+    "id": "d0",
+    "depth": 0,
+    "text": "rank-00000/",
+    "cite": [
+     "facts:measures.details[2]"
+    ],
+    "note": "rank 0's own directory",
+    "kind": "dir"
+   },
+   {
+    "id": "a0",
+    "depth": 1,
+    "text": "f0000000",
+    "cite": [
+     "facts:measures.details[0]"
+    ],
+    "note": "op 1: becomes .renamed"
+   },
+   {
+    "id": "a1",
+    "depth": 1,
+    "text": "f0000001",
+    "note": "op 2: becomes .renamed"
+   },
+   {
+    "id": "a2",
+    "depth": 1,
+    "text": "f0000002",
+    "note": "op 3"
+   },
+   {
+    "id": "a9",
+    "depth": 1,
+    "text": "… f0000999",
+    "note": "1000 files, 0 bytes"
+   },
+   {
+    "id": "d1",
+    "depth": 0,
+    "text": "rank-00001/",
+    "note": "rank 1: 1000 files",
+    "kind": "dir"
+   },
+   {
+    "id": "d2",
+    "depth": 0,
+    "text": "rank-00002/",
+    "note": "rank 2: 1000 files",
+    "kind": "dir"
+   },
+   {
+    "id": "d3",
+    "depth": 0,
+    "text": "rank-00003/",
+    "note": "rank 3: 1000 files",
+    "kind": "dir"
+   },
+   {
+    "id": "d4",
+    "depth": 0,
+    "text": "rank-00004/",
+    "cite": [
+     "facts:measures.details[2]"
+    ],
+    "note": "rank 4's own directory",
+    "kind": "dir"
+   },
+   {
+    "id": "b0",
+    "depth": 1,
+    "text": "f0000000",
+    "cite": [
+     "facts:measures.details[0]"
+    ],
+    "note": "op 1: becomes .renamed"
+   },
+   {
+    "id": "b1",
+    "depth": 1,
+    "text": "f0000001",
+    "note": "op 2: becomes .renamed"
+   },
+   {
+    "id": "b2",
+    "depth": 1,
+    "text": "f0000002",
+    "note": "op 3"
+   },
+   {
+    "id": "b9",
+    "depth": 1,
+    "text": "… f0000999",
+    "note": "1000 files, 0 bytes"
+   },
+   {
+    "id": "d5",
+    "depth": 0,
+    "text": "rank-00005/",
+    "note": "rank 5: 1000 files",
+    "kind": "dir"
+   },
+   {
+    "id": "d6",
+    "depth": 0,
+    "text": "rank-00006/",
+    "note": "rank 6: 1000 files",
+    "kind": "dir"
+   },
+   {
+    "id": "d7",
+    "depth": 0,
+    "text": "rank-00007/",
+    "note": "rank 7: 1000 files",
+    "kind": "dir"
+   }
+  ]
+ },
+ "phases": [
+  {
+   "id": "setup",
+   "label": "setup",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[0]"
+   ]
+  },
+  {
+   "id": "prepare",
+   "label": "prepare",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[1]"
+   ]
+  },
+  {
+   "id": "rename",
+   "label": "rename",
+   "note": "timed",
+   "timed": true,
+   "cite": [
+    "facts:phases[2]"
+   ]
+  },
+  {
+   "id": "verify",
+   "label": "verify",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[3]"
+   ]
+  },
+  {
+   "id": "teardown",
+   "label": "teardown",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[4]"
+   ]
+  },
+  {
+   "id": "record",
+   "label": "record",
+   "note": "the numbers",
+   "cite": [
+    "facts:metrics"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "phase": "setup",
+   "dur": 4,
+   "timed": false,
+   "list": "each rank makes its 1000 files",
+   "caption": "Untimed. Each rank creates its own directory rank-<r>/ (layout=per_rank, default), then 1000 files (files_per_rank=1000), each open(O_WRONLY|O_CREAT|O_EXCL) and close. file_size=0 (default), so nothing is written and nothing is synced.",
+   "timer": "Setup is never timed.",
+   "cite": [
+    "facts:phases[0].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d0",
+      "a0",
+      "a1",
+      "a2",
+      "a9"
+     ],
+     "dir": "out",
+     "label": [
+      "mkdir rank-00000/",
+      "open(O_CREAT|O_EXCL)",
+      "+ close, ×1000"
+     ],
+     "reps": 2
+    },
+    {
+     "from": "r1",
+     "to": [
+      "d1"
+     ],
+     "dir": "out",
+     "faint": true
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4",
+      "b0",
+      "b1",
+      "b2",
+      "b9"
+     ],
+     "dir": "out",
+     "faint": true
+    },
+    {
+     "from": "r5",
+     "to": [
+      "d5"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 4,
+   "timed": false,
+   "list": "walk: list dirs, stat files",
+   "caption": "Untimed. cache=as-is: nothing is dropped. The lowest rank of each node, rank 0 and rank 4, lists its node's 4 rank directories and stats their 4,000 files for size. The sample covers all 4,000 files. They hold no bytes, so residency is 0.0.",
+   "timer": "Prepare is never timed.",
+   "cite": [
+    "facts:phases[1].span",
+    "computed:4 ranks per node = 4 rank directories listed per node",
+    "computed:4 x 1000 = 4,000 files per node <= SAMPLE_FILES 4,096, so the sample covers all 4,000 empty files"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d0",
+      "a0",
+      "a1",
+      "a2",
+      "a9",
+      "d1",
+      "d2",
+      "d3"
+     ],
+     "dir": "out",
+     "label": [
+      "scandir 4 dirs,",
+      "stat 4,000 sizes",
+      "(node 0's files)"
+     ],
+     "cite": [
+      "computed:4 ranks per node = 4 rank directories listed per node",
+      "computed:4 ranks per node x 1,000 files per rank = 4,000 files stat'ed for size per node"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4",
+      "b0",
+      "b1",
+      "b2",
+      "b9",
+      "d5",
+      "d6",
+      "d7"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 2,
+   "timed": false,
+   "list": "barrier, then t0",
+   "caption": "A barrier and an agreement across all 8 ranks, then each rank reads its own clock: t0. The phase window of rename opens. After this no rank waits for another.",
+   "timer": "Waiting for t0.",
+   "cite": [
+    "facts:measures.details[4]"
+   ]
+  },
+  {
+   "phase": "rename",
+   "dur": 4.5,
+   "timed": true,
+   "list": "op 1: rename f0000000",
+   "caption": "Op span: a clock read, os.rename(rank-00000/f0000000, rank-00000/f0000000.renamed), one rename(2) in the same directory to a name that does not exist, a clock read. No bytes move. Rank 4 renames rank-00004/f0000000 at the same time.",
+   "timer": "Span: one rename(2).",
+   "cite": [
+    "facts:phases[2].span",
+    "facts:measures.details[0]",
+    "facts:measures.details[2]",
+    "facts:measures.details[3]"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "a0"
+     ],
+     "dir": "out",
+     "at": [
+      0.1,
+      0.9
+     ],
+     "label": [
+      "rename(2)",
+      "f0000000 to",
+      "f0000000.renamed"
+     ],
+     "cite": [
+      "facts:measures.details[0]"
+     ]
+    },
+    {
+     "from": "r1",
+     "to": [
+      "d1"
+     ],
+     "dir": "out",
+     "faint": true
+    },
+    {
+     "from": "r4",
+     "to": [
+      "b0"
+     ],
+     "dir": "out",
+     "faint": true
+    },
+    {
+     "from": "r5",
+     "to": [
+      "d5"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "rename",
+   "dur": 5,
+   "timed": true,
+   "list": "ops 2-1000: the next file",
+   "caption": "Ops 2 to 1000, one span each: f0000001, f0000002, ... f0000999 in index order, each one rename(2). Between spans: the loop step and the path string, in the window, so in ops_per_s, but in no latency.",
+   "timer": "Span: one rename(2).",
+   "cite": [
+    "facts:phases[2].span",
+    "facts:phases[2].outside"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "a1"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.3
+     ],
+     "label": [
+      "op 2: f0000001"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "a2"
+     ],
+     "dir": "out",
+     "at": [
+      0.3,
+      0.6
+     ],
+     "label": [
+      "op 3: f0000002"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "a9"
+     ],
+     "dir": "out",
+     "at": [
+      0.6,
+      1
+     ],
+     "label": [
+      "ops 4-1000",
+      "up to f0000999"
+     ],
+     "reps": 3
+    },
+    {
+     "from": "r1",
+     "to": [
+      "d1"
+     ],
+     "dir": "out",
+     "faint": true
+    },
+    {
+     "from": "r4",
+     "to": [
+      "b1",
+      "b2",
+      "b9"
+     ],
+     "dir": "out",
+     "faint": true
+    },
+    {
+     "from": "r5",
+     "to": [
+      "d5"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "rename",
+   "dur": 2.5,
+   "timed": false,
+   "window": true,
+   "list": "1000 ops done, t1",
+   "caption": "No stonewall (duration_s=null) and no directory fsync (fsync_dir=false), the defaults, so rank 0 stops after its 1000 renames. Its clock read after the loop is t1. Each rank has its own t1.",
+   "timer": "Between spans: not in latency."
+  },
+  {
+   "phase": "verify",
+   "dur": 3.5,
+   "timed": false,
+   "list": "list dir, stat every file",
+   "caption": "Untimed. Rank 0 lists rank-00000/ once and checks that exactly f0000000.renamed to f0000999.renamed are there, then stats each for size 0. Rank 4 does the same in rank-00004/. At file_size=0 there are no bytes to read back. A mismatch fails the run (verify_mismatch, exit 4). The lit rows stand for the files, now named .renamed.",
+   "timer": "Verify is never timed.",
+   "cite": [
+    "facts:phases[3].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d0",
+      "a0",
+      "a1",
+      "a2",
+      "a9"
+     ],
+     "dir": "out",
+     "label": [
+      "scandir rank-00000/",
+      "stat 1000 files",
+      "size must be 0"
+     ],
+     "cite": [
+      "facts:phases[3].span"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4",
+      "b0",
+      "b1",
+      "b2",
+      "b9"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "teardown",
+   "dur": 3,
+   "timed": false,
+   "list": "unlink, rmdir",
+   "caption": "Untimed. Each rank unlinks its own 1000 .renamed names, without listing the directory, then removes rank-<r>/. The lit rows stand for those .renamed files.",
+   "timer": "Teardown is never timed.",
+   "cite": [
+    "facts:phases[4].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "d0",
+      "a0",
+      "a1",
+      "a2",
+      "a9"
+     ],
+     "dir": "out",
+     "label": [
+      "unlink ×1000",
+      "rmdir rank-00000/"
+     ],
+     "cite": [
+      "facts:phases[4].span"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "d4",
+      "b0",
+      "b1",
+      "b2",
+      "b9"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "record",
+   "dur": 4,
+   "timed": false,
+   "list": "what is reported",
+   "caption": "The record holds one timed phase, rename. Each latency sample is one rename(2) span. Setup, the prepare walk, verify, and teardown are never inside a sample or the window.",
+   "timer": "Latency: each span. Rate: t0 to t1.",
+   "cite": [
+    "facts:phases[2].span",
+    "facts:metrics[0]",
+    "facts:metrics[1]"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "text": "ops_per_s = renames by all ranks / the longest rank window (t0 to t1), shown as renames/s. In this example 8 ranks × 1000 = 8,000 renames. PRISM's own work between ops counts in it but not in latency.",
+   "cite": [
+    "facts:metrics[0]",
+    "computed:2 nodes * 4 ranks per node = 8 ranks; 8 ranks * files_per_rank 1000 = 8,000 files and 8,000 timed renames"
+   ]
+  },
+  {
+   "text": "latency p50_ns, p99_ns: one sample = one rename(2) span, pooled over all ranks. Each op records 0 bytes, so bytes and throughput_bps are 0. throughput_steady_bps is 0, or null under 2 s.",
+   "cite": [
+    "facts:metrics[1]",
+    "facts:measures.details[3]"
+   ]
+  },
+  {
+   "text": "straggler_ratio: the slowest rank's duration over the lower-median duration (no stonewall at default). cache.residency_before_pct: 0.0, because the files hold no bytes.",
+   "cite": [
+    "facts:metrics[3]",
+    "facts:metrics[7]"
+   ]
+  }
+ ]
+}

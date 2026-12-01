@@ -1,0 +1,159 @@
+# site: launch.ranks_per_node=1, every CPU to the rank
+# scenarios: agent.session, checkpoint.torch_load, coord.replace, coord.visibility, data.read, data.write, swarm.eventlog
+# node-hours per system: at most 72.19 at limits.max_job_minutes=30, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: rl-fleet
+intent: >-
+  For an RL fleet whose environments start from one shared image, reset from a
+  shared base each episode, dump trajectories to shared storage each step, and
+  pick up new weights by polling for a marker file and loading them from shared
+  storage, how long each stage takes on this filesystem when it runs alone.
+# One rank per node with every CPU, so agents per node equals agents_per_rank and
+# the ranks of every other job are nodes. Each stage is its own job. Run one job
+# at a time on the storage system, so nothing here measures two stages at once,
+# and no stage's time is added to another's.
+# The reset and rollout jobs keep each agent's workspace in ${PRISM_LOCAL}/ws and
+# the reset job its edits in ${PRISM_LOCAL}/scratch. Set PRISM_LOCAL in the site
+# profile's env to a directory on node-local disk of every node that holds the
+# directories ws and scratch.
+targets:
+  fs: /mnt/shared/prism
+  local: /tmp/prism-local
+defaults:
+  repeat: 3
+jobs:
+  # Reset wave: every environment restores its workspace from the shared base
+  # tree onto node-local disk at once and keeps its edits there, for 3 episodes,
+  # so startup-1 and startup-2 restore from a warm base. One op is one agent's
+  # workspace start, so only the 128-agent cells reach the 100 ops of a p99: read
+  # wall_ns, latency.p90_ns, and latency.max_ns of each startup phase.
+  - name: reset
+    scenario: agent.session
+    target: fs
+    params:
+      <<: &reset_work
+        num_files: 1000
+        total_bytes: 16000KiB
+        size_distribution: fixed
+        start_method: copy
+        share: private
+        search: pick
+        search_files: 20
+        edit_files: 2
+        note_size: 256
+        peer_reads: 0
+        think_ms: 0
+        keep: false
+        iterations: 20
+        duration_s: null
+        episodes: 3
+        cleanup: true
+      workspace_target: ${PRISM_LOCAL}/ws
+      scratch_target: ${PRISM_LOCAL}/scratch
+    matrix:
+      ranks: [1]
+      agents_per_rank: [16, 64, 128]
+  - name: reset-local
+    scenario: agent.session
+    target: local
+    params: *reset_work
+    matrix:
+      ranks: [1]
+      agents_per_rank: [16, 64, 128]
+  # Rollout: workspaces on node-local disk, notes on shared storage, and between
+  # steps a pause drawn from the public OpenHands gaps at a tenth of their length.
+  # iterations is over twice the steps that 300 s of such pauses allow, so no
+  # agent stops at the cap.
+  - name: rollout
+    scenario: agent.session
+    target: fs
+    ranks: 1
+    params:
+      <<: *reset_work
+      agents_per_rank: 64
+      think_dist: profile
+      think_profile: public-openhands@1
+      think_scale: 0.1
+      iterations: 1000
+      duration_s: 300
+      episodes: 1
+      cleanup: false
+      workspace_target: ${PRISM_LOCAL}/ws
+  # Trajectory dump: each rollout node writes one file per step, whole, and closes
+  # it without fsync, at two sizes because no public source gives the bytes of
+  # one step.
+  - name: trajectory-dump
+    scenario: data.write
+    target: fs
+    params: {layout: shared, file_size: [256KiB, 4MiB], files_per_rank: 200, durability: close, io_mode: buffered, duration_s: null}
+    matrix: {ranks: [1, 4]}
+  # Trajectory segments: each of 2 writer nodes appends 100 records a second to
+  # one open segment, sealed every 60 s, and a consumer on each of 2 other nodes
+  # rereads the manifests every 60 s and reads each sealed segment, the
+  # trajectory-store preset of trajectory-store.yaml.
+  - name: trajectory-segments
+    scenario: swarm.eventlog
+    target: fs
+    ranks: 4
+    params: {consumers: 2, writer_fd: held, flush: none, records_per_s: 100, seal_interval_s: 60, segment_bytes: 64MiB, poll: reopen, poll_interval_ms: 60000, timeout_s: 180, duration_s: 900}
+  # Weight marker: a rank on another node polls for a new file by listing its
+  # directory (scandir) or by name (open), as a server waiting for a "version
+  # complete" marker does. Each round's file stays, so a scandir listing grows by
+  # one file per round and the jobs run fixed rounds, not a stonewall. Where a
+  # by-name poll waits for a client cache to time out, a job holds slow ops: read
+  # latency.p50_ns and latency.max_ns. On NFS an open of a name that another node
+  # just created can fail from the client's cache of missing names until the
+  # directory's cached attributes expire, 30 to 60 s by default (nfs(5)), so
+  # nearly every open poll can wait that long (inferred). A timeout_s of 90,
+  # above acdirmax, lets each poll see the name, and the open job's 18 rounds of
+  # at most 90 s end within 27 minutes, inside the 30-minute limit. 2,000 rounds
+  # would take hours.
+  - name: marker
+    scenario: coord.visibility
+    target: fs
+    ranks: 2
+    params: &marker {pairing: cross_node, duration_s: null, rounds: 2000, timeout_s: 90, poll: scandir}
+  - name: marker-open
+    scenario: coord.visibility
+    target: fs
+    ranks: 2
+    params: {<<: *marker, rounds: 18, poll: open}
+  # Marker herd: rank 0 creates each marker, and 8 processes on each of the 3
+  # other nodes poll for it, each trying once a second, by stat as a check that
+  # the marker exists does, or by listing its directory. The stat job stops at a
+  # 300 s stonewall, and the scandir job runs a fixed 300 rounds, since its
+  # listing grows by one file per round.
+  - name: marker-herd-stat
+    scenario: coord.visibility
+    target: fs
+    ranks: 4
+    params: &marker_herd {pairing: fan_out, pollers_per_rank: 8, poll_interval_ms: 1000, poll: stat, duration_s: 300, timeout_s: 90}
+  - name: marker-herd-scandir
+    scenario: coord.visibility
+    target: fs
+    ranks: 4
+    params: {<<: *marker_herd, poll: scandir, duration_s: null, rounds: 300}
+  # Weight load: every node loads the same checkpoint file, an adapter of 256 MiB
+  # or 16 GiB, the weights of 8 billion parameters in bfloat16. Setup writes the 3
+  # files on rank 0, and each rank holds at most two loaded copies, 32 GiB at
+  # 16 GiB. A repeat holds 3 or 12 loads: read latency.p50_ns and latency.max_ns.
+  - name: weight-load
+    scenario: checkpoint.torch_load
+    target: fs
+    params: {writer: rank0, device: cpu, dtype: bfloat16, events: 3, cache: cold}
+    matrix: {target_bytes: [256MiB, 16GiB], ranks: [1, 4]}
+  # Weight pointer: readers on 3 other nodes follow a renamed pointer to each new
+  # version of 4 files of 64 MiB, one every 10 s for 10 versions, while the writer
+  # keeps 2 old versions and removes each older one.
+  - name: weight-pointer
+    scenario: coord.replace
+    target: fs
+    ranks: 4
+    params: {unit: tree, mutate: swap, tree_files: 4, file_size: 64MiB, keep_versions: 2, writers: 1, files: 1, replaces: 10, replace_interval_ms: 10000, read_interval_ms: 1000, timeout_s: 120, placement: cross_node}
+  # Image stage-in: the same cell as image-stage-in.yaml at read_fraction 0.13 and
+  # 4 ranks, so one run serves both plans.
+  - name: stage-in
+    scenario: data.read
+    target: fs
+    ranks: 4
+    params: {layout: shared, hot: true, files_per_rank: 1, file_size: [4GiB], cache: cold, io_mode: buffered, access: random, range_bytes: 1MiB, read_fraction: 0.13, duration_s: null, dataset_dir: prism-stage-in-4g}

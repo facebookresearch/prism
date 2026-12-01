@@ -1,0 +1,8 @@
+snapshot_time             1761800100.123456789 secs.nsecs
+start_time                1761800000.000000000 secs.nsecs
+elapsed_time              100.123456789 secs.nsecs
+read_bytes                10 samples [bytes] 4096 1048576 5242880 2748779069440
+write_bytes               4 samples [bytes] 1048576 1048576 4194304 4398046511104
+open                      20 samples [usecs] 5 120 600 30000
+getattr                   40 samples [usecs] 2 30 400 6000
+inode_permission          100 samples [reqs]

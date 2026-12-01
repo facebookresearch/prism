@@ -1,0 +1,1029 @@
+{
+ "name": "coord.replace",
+ "period": 32,
+ "title": {
+  "t": "coord.replace: what one run does, panel by panel",
+  "c": [
+   "facts:title"
+  ]
+ },
+ "subtitle": {
+  "t": "One writer renames new versions of f0 over the name while readers read f0 whole, over and over. Panels 2 and 3 play at the same time, as the writer and the readers do. Purple marks the writer, blue the readers. The blue bar says what is happening now. All values are defaults.",
+  "c": [
+   "facts:one_liner"
+  ]
+ },
+ "mount": "shared by all nodes, such as NFS, Lustre",
+ "staticCaption": "All panels at once (motion reduced). 1 setup; 2 and 3 run at the same time in phase replace (writer and timed readers); 4 verify; 5 teardown.",
+ "md": {
+  "t": "The figure is a storyboard of one coord.replace run at its defaults, drawn for 8 ranks on 2 nodes, 4 ranks per node. Each numbered panel is one step of the run. On the left are the callers it follows, each one PRISM process making its own system calls: rank 0 on node 0, the only writer, and two of the 7 readers, rank 1 on node 0 and rank 4 on node 1. On the right is the shared mount under test with the run directory <target>/prism-<run_id>/, which holds f0.tmp and f0, one file of 65,536 bytes: a 32-byte stamp with the writer, the version, and a blake2b digest, then a seeded body. A call or a write points at the mount, and a read points back at the rank, where its data goes. Panel 1 is setup (untimed): rank 0 writes version 0 through f0.tmp and a rename. Panels 2 and 3 are the timed phase replace, and they run at the same time. In panel 2 rank 0 writes 200 new versions, each by creating f0.tmp, writing it, closing it, and renaming it over f0; the writer has no op span. In panel 3 each reader times one op per read: open f0, readv into a 65,537-byte buffer until end of file, close; between spans it checks the bytes. Readers on node 0 may get the bytes from node 0's page cache, where the writer wrote them. The timeline shows each reader's spans with their own widths and ends. Panel 4 is verify (untimed): each reader rereads f0 once. Panel 5 is teardown (untimed): rank 0 lists the run directory and unlinks f0, and f0.tmp if one is left. The last panel says what each number means.",
+  "c": [
+   "facts:phases[0].span",
+   "facts:phases[1].span",
+   "facts:phases[2].span",
+   "facts:measures.details[4]",
+   "facts:phases[3].span"
+  ]
+ },
+ "footer": {
+  "t": "Drawn at defaults: writers=1, files=1, file_size=64 KiB, replaces=200, timeout_s=30, read_interval_ms=0, replace_interval_ms=0, placement=same_node, unit=file, duration_s null. Not drawn: unit=tree, more writers or files, placement=cross_node, writers_at=last, lookup=stat or open, holder=writer_node or reader_node.",
+  "c": [
+   "facts:measures.details[3]"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows the writer, rank 0 on node 0, and two readers: rank 1 on node 0 and rank 4 on node 1. Readers 2 and 3 on node 0 and 5 to 7 on node 1 read f0 the same way at the same time.",
+  "notes": [
+   {
+    "text": "Every caller is a CPU process that makes its own system calls: rank 0 writes and renames, each reader opens, reads, and closes f0. coord.replace requires nothing, has no GPU code, and starts no threads or child processes.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "writers=1 (default): rank 0 is the only writer and records no ops. Ranks 1 to 7 read, and with placement=same_node (default) each one judges the one file f0 (files=1).",
+    "src": [
+     "computed:8 ranks - writers=1 gives 7 readers, ranks 1 to 7; each judges files=1 file under placement=same_node, so close_to_open has 7 x 1 = 7 checks"
+    ]
+   },
+   {
+    "text": "Ranks 1 to 3 share node 0 with the writer, so their reads may come from node 0's page cache. Readers on node 1 share node 1's page cache. Nothing evicts a cache (cache policy as-is).",
+    "src": [
+     "facts:measures.details[4]"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r1",
+    "kind": "cpu",
+    "rank": 1,
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "beats": [
+  {
+   "id": "s1",
+   "t0": 0,
+   "t1": 3.5,
+   "caption": {
+    "t": "1 Setup, untimed. Rank 0 writes version 0: open f0.tmp with O_CREAT|O_TRUNC, write 65,536 B, close, rename f0.tmp to f0.",
+    "c": [
+     "facts:phases[0].span"
+    ]
+   }
+  },
+  {
+   "id": "r1",
+   "t0": 3.5,
+   "t1": 7,
+   "caption": {
+    "t": "2 and 3 replace, timed: rank 1 opens f0 (O_RDONLY), reads it with readv into a 65,537 B buffer until a readv returns 0, and closes it. One span.",
+    "c": [
+     "facts:phases[1].span"
+    ]
+   }
+  },
+  {
+   "id": "w1",
+   "t0": 7,
+   "t1": 10,
+   "caption": {
+    "t": "2 replace, at the same time: rank 0 writes version k (k = 1 to 200) to f0.tmp and renames it over f0, in no op span. Rank 1 reads again.",
+    "c": [
+     "facts:phases[1].outside"
+    ]
+   }
+  },
+  {
+   "id": "r2",
+   "t0": 10,
+   "t1": 12.5,
+   "caption": {
+    "t": "3 replace: between spans rank 1 checks the bytes against the last whole version it kept, blake2b only on new bytes. Not in latency.",
+    "c": [
+     "facts:phases[1].outside"
+    ]
+   }
+  },
+  {
+   "id": "r3",
+   "t0": 12.5,
+   "t1": 15.5,
+   "caption": "3 replace, timed: rank 4 on node 1 reads f0 the same way on its own clock, and rank 1 starts its next op. Rank 0 keeps renaming."
+  },
+  {
+   "id": "w2",
+   "t0": 15.5,
+   "t1": 18,
+   "caption": "2 replace: no pause between rounds (replace_interval_ms=0). Rank 0 stops after round 200 and reads its own t1. Readers still read."
+  },
+  {
+   "id": "r4",
+   "t0": 18,
+   "t1": 20.5,
+   "caption": "3 replace: a reader stops once it has seen version 200, or after timeout_s=30 s with no newer version. Each rank has its own t1."
+  },
+  {
+   "id": "v1",
+   "t0": 20.5,
+   "t1": 23.5,
+   "caption": "4 Verify, untimed. All ranks learn the last version, 200. Each reader rereads f0 once."
+  },
+  {
+   "id": "v2",
+   "t0": 23.5,
+   "t1": 26.5,
+   "caption": "A promised violation fails the run (exit 4)."
+  },
+  {
+   "id": "td",
+   "t0": 26.5,
+   "t1": 28.5,
+   "caption": {
+    "t": "5 Teardown, untimed. Rank 0 lists the run directory with scandir and unlinks f0, and f0.tmp if one is left. Readers remove nothing.",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   }
+  },
+  {
+   "id": "m",
+   "t0": 28.5,
+   "t1": 32,
+   "caption": {
+    "t": "6 What the numbers mean: latency = one reader span, open to close; the checks count torn, missing, older, and stale reads.",
+    "c": [
+     "facts:metrics[0].read",
+     "facts:metrics[3].formula"
+    ]
+   }
+  }
+ ],
+ "rows": {
+  "root": "<target>/prism-<run_id>/",
+  "rows": [
+   {
+    "id": "tmp",
+    "text": "f0.tmp   the next version",
+    "dim": true
+   },
+   {
+    "id": "f0",
+    "text": "f0       one version, 65,536 B"
+   },
+   {
+    "id": "stamp",
+    "indent": 1,
+    "text": "bytes 0-31: stamp",
+    "dim": true
+   },
+   {
+    "id": "body",
+    "indent": 1,
+    "text": "bytes 32-65535: seeded body",
+    "dim": true
+   }
+  ]
+ },
+ "panels": [
+  {
+   "num": 1,
+   "phase": 0,
+   "timed": false,
+   "beats": [
+    "s1"
+   ],
+   "title": {
+    "t": "Setup",
+    "c": [
+     "facts:phases[0].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 1,
+     "lines": [
+      "the writer"
+     ],
+     "lanes": [
+      {
+       "op": "open(O_CREAT|O_TRUNC), write, close",
+       "sub": "f0.tmp: version 0, 65,536 B, no fsync",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "from": 0,
+         "to": 0.65,
+         "rows": [
+          "tmp"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "rename(f0.tmp, f0)",
+       "sub": "f0 now holds version 0",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "from": 0.65,
+         "to": 1,
+         "rows": [
+          "f0"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "Also untimed: every rank checks there are more ranks than writers. Readers note the files they judge: f0."
+  },
+  {
+   "num": 2,
+   "timed": false,
+   "beats": [
+    "r1",
+    "w1",
+    "r2",
+    "r3",
+    "w2"
+   ],
+   "title": {
+    "t": "Phase replace: the writer's rounds",
+    "c": [
+     "facts:phases[1].name"
+    ]
+   },
+   "tag": {
+    "t": "IN THE WINDOW, NO OP SPAN",
+    "c": [
+     "facts:phases[1].outside"
+    ]
+   },
+   "spanLabel": {
+    "t": "no op span",
+    "c": [
+     "facts:phases[1].outside"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 1,
+     "lines": [
+      "records no ops"
+     ],
+     "lanes": [
+      {
+       "op": "open(O_CREAT|O_TRUNC), write, close",
+       "sub": "f0.tmp: version k, k = 1 to 200",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "r1",
+         "from": 0,
+         "to": 0.55,
+         "rows": [
+          "tmp"
+         ]
+        },
+        {
+         "beat": "w1",
+         "from": 0,
+         "to": 0.55,
+         "rows": [
+          "tmp"
+         ]
+        },
+        {
+         "beat": "r2",
+         "from": 0,
+         "to": 0.55,
+         "rows": [
+          "tmp"
+         ]
+        },
+        {
+         "beat": "r3",
+         "from": 0,
+         "to": 0.55,
+         "rows": [
+          "tmp"
+         ]
+        },
+        {
+         "beat": "w2",
+         "from": 0,
+         "to": 0.45,
+         "rows": [
+          "tmp"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "rename(f0.tmp, f0)",
+       "sub": "a new file takes the name f0",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "r1",
+         "from": 0.55,
+         "to": 1,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "w1",
+         "from": 0.55,
+         "to": 1,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "r2",
+         "from": 0.55,
+         "to": 1,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "r3",
+         "from": 0.55,
+         "to": 1,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "w2",
+         "from": 0.45,
+         "to": 0.75,
+         "rows": [
+          "f0"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "Panels 2 and 3 run at the same time, in one phase window: each rank's window opens at its own t0. Rank 0 runs 200 rounds (replaces=200) back to back (replace_interval_ms=0), with no op span: the writer adds no latency sample. 200 x 65,536 B = 13,107,200 B written in the phase.",
+    "c": [
+     "facts:phases[1].outside",
+     "computed:replaces=200 rounds x 65,536 B = 13,107,200 B written in the phase, plus 65,536 B of version 0 in setup"
+    ]
+   }
+  },
+  {
+   "num": 3,
+   "phase": 1,
+   "timed": true,
+   "beats": [
+    "r1",
+    "w1",
+    "r2",
+    "r3",
+    "w2",
+    "r4"
+   ],
+   "title": {
+    "t": "Phase replace: the readers' timed reads",
+    "c": [
+     "facts:phases[1].name"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: one span per read",
+    "c": [
+     "facts:phases[1].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "inside one op's span",
+    "c": [
+     "facts:phases[1].span"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r1",
+     "color": 0,
+     "lines": [
+      "a reader on the writer's node"
+     ],
+     "lanes": [
+      {
+       "op": "open(f0, O_RDONLY)",
+       "sub": "the stopwatch starts just before",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "r1",
+         "from": 0,
+         "to": 0.2,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "w1",
+         "from": 0.1,
+         "to": 0.25,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "r3",
+         "from": 0,
+         "to": 0.15,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "w2",
+         "from": 0.2,
+         "to": 0.3,
+         "rows": [
+          "f0"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "readv into 65,537 B, until 0",
+       "sub": {
+        "t": "65,536 B; may be node 0's page cache",
+        "c": [
+         "facts:measures.details[4]"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "r1",
+         "from": 0.2,
+         "to": 0.85,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "w1",
+         "from": 0.25,
+         "to": 0.8,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "r3",
+         "from": 0.15,
+         "to": 0.85,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "w2",
+         "from": 0.3,
+         "to": 0.85,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "r4",
+         "from": 0,
+         "to": 0.45,
+         "rows": [
+          "f0"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "close",
+       "sub": "the span ends: one latency sample",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "r1",
+         "from": 0.85,
+         "to": 1,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "w1",
+         "from": 0.8,
+         "to": 0.95,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "r3",
+         "from": 0.85,
+         "to": 1,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "w2",
+         "from": 0.85,
+         "to": 0.95,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "r4",
+         "from": 0.45,
+         "to": 0.6,
+         "rows": [
+          "f0"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 0,
+     "lines": [
+      "a reader on another node"
+     ],
+     "lanes": [
+      {
+       "op": "open(f0, O_RDONLY) ... close",
+       "sub": "its own spans, on its own clock",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "r1",
+         "from": 0.3,
+         "to": 0.42,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "r1",
+         "from": 0.9,
+         "to": 1,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "r3",
+         "from": 0,
+         "to": 0.12,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "r3",
+         "from": 0.8,
+         "to": 0.92,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "w2",
+         "from": 0,
+         "to": 0.1,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "w2",
+         "from": 0.75,
+         "to": 0.85,
+         "rows": [
+          "f0"
+         ]
+        }
+       ]
+      },
+      {
+       "op": {
+        "t": "readv: server or node 1's cache",
+        "c": [
+         "facts:measures.details[4]"
+        ]
+       },
+       "sub": {
+        "t": "cache only if node 1 read this version",
+        "c": [
+         "facts:measures.details[4]"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "r1",
+         "from": 0.42,
+         "to": 0.9,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "r3",
+         "from": 0.12,
+         "to": 0.8,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "w2",
+         "from": 0.1,
+         "to": 0.75,
+         "rows": [
+          "f0"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "strip": {
+    "leadW": 70,
+    "rows": [
+     {
+      "color": 0,
+      "lead": {
+       "t": "rank 1:",
+       "c": [
+        "facts:phases[1].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0"
+       },
+       {
+        "kind": "span",
+        "t": "op 1",
+        "w": 64,
+        "beats": [
+         "r1"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "check"
+       },
+       {
+        "kind": "span",
+        "t": "op 2",
+        "w": 88,
+        "beats": [
+         "w1"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "check"
+       },
+       {
+        "kind": "span",
+        "t": "op 3",
+        "w": 52,
+        "beats": [
+         "r3"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "... until v200"
+       },
+       {
+        "kind": "edge",
+        "t": "t1"
+       }
+      ]
+     },
+     {
+      "color": 0,
+      "lead": {
+       "t": "rank 4:",
+       "c": [
+        "facts:phases[1].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0"
+       },
+       {
+        "kind": "span",
+        "t": "op 1",
+        "w": 96,
+        "beats": [
+         "r1"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "check"
+       },
+       {
+        "kind": "span",
+        "t": "op 2",
+        "w": 58,
+        "beats": [
+         "r3"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "check"
+       },
+       {
+        "kind": "span",
+        "t": "op 3",
+        "w": 74,
+        "beats": [
+         "w2"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "..."
+       },
+       {
+        "kind": "edge",
+        "t": "its own t1"
+       }
+      ]
+     }
+    ]
+   },
+   "note": {
+    "t": "Each green box is one timed span: open, readv, close of f0. Widths only show that spans differ; each reader ends at its own t1. \"check\" is the byte compare between spans: in the window, in no latency. A failed open, read, or close counts in errno_counts, not as a span. Readers 2, 3, and 5 to 7 do the same.",
+    "c": [
+     "facts:phases[1].span",
+     "facts:phases[1].outside"
+    ]
+   }
+  },
+  {
+   "num": 4,
+   "phase": 2,
+   "timed": false,
+   "beats": [
+    "v1",
+    "v2"
+   ],
+   "title": {
+    "t": "Verify",
+    "c": [
+     "facts:phases[2].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: checks, not in rate",
+    "c": [
+     "facts:phases[2].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[2].timed"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r1",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "open, readv, close f0 again",
+       "sub": "untimed: every reader, once",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "rows": [
+          "f0"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "A reread counts as one more read in the checks. A promised violation fails the run (verify_mismatch, exit 4)."
+  },
+  {
+   "num": 5,
+   "phase": 3,
+   "timed": false,
+   "beats": [
+    "td"
+   ],
+   "title": {
+    "t": "Teardown",
+    "c": [
+     "facts:phases[3].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[3].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[3].timed"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 1,
+     "lines": [
+      "removes its own entries"
+     ],
+     "lanes": [
+      {
+       "op": "scandir(run directory)",
+       "sub": "keeps names that start f0: f0, f0.tmp",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "td",
+         "from": 0,
+         "to": 0.35,
+         "rows": [
+          "tmp",
+          "f0"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "unlink(f0), unlink(f0.tmp)",
+       "sub": "f0.tmp only if one is left",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "td",
+         "from": 0.35,
+         "to": 1,
+         "rows": [
+          "tmp",
+          "f0"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "Readers remove nothing. After teardown f0 and f0.tmp no longer exist, and the runner removes the run directory of a passing run."
+  },
+  {
+   "num": 6,
+   "kind": "meaning",
+   "beats": [
+    "m"
+   ],
+   "title": "What the reported numbers mean",
+   "rows": [
+    {
+     "lead": {
+      "t": "latency p50 / p99",
+      "c": [
+       "facts:metrics[0].name"
+      ]
+     },
+     "text": {
+      "t": "nearest-rank percentiles of the reader spans (green boxes) of readers 1 to 7: open, readv, close of f0. The writer adds none. Lower is better; the run page leads with p50.",
+      "c": [
+       "facts:metrics[0].formula",
+       "facts:metrics[0].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "ops_per_s (reads/s)",
+      "c": [
+       "facts:metrics[1].name"
+      ]
+     },
+     "text": {
+      "t": "reader ops / the longest rank window, the writer's included. It holds the checks between spans, so it is below readers / mean reader span. It is not a replace rate.",
+      "c": [
+       "facts:metrics[1].formula",
+       "facts:metrics[1].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "atomic_replace",
+      "c": [
+       "facts:metrics[3].name"
+      ]
+     },
+     "text": {
+      "t": "torn reads, missing f0 (ENOENT), and versions older than one seen before. Promised on Lustre in this example; on NFS readers 1 to 3 on the writer's node drop the promise, so it is reported only. On NFS a torn read is wrong data instead, which fails the run.",
+      "c": [
+       "facts:metrics[3].formula"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "no_estale",
+      "c": [
+       "facts:metrics[4].name"
+      ]
+     },
+     "text": {
+      "t": "reads that failed with ESTALE. Promised only on local mounts, which cannot run on 2 nodes, so here it is reported, not failed.",
+      "c": [
+       "facts:metrics[4].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "close_to_open",
+      "c": [
+       "facts:metrics[5].name"
+      ]
+     },
+     "text": {
+      "t": "readers whose reads and reread never showed version 200: 7 checks in this example. Promised on Lustre and on NFS without nocto.",
+      "c": [
+       "facts:metrics[5].formula",
+       "computed:8 ranks - writers=1 gives 7 readers, ranks 1 to 7; each judges files=1 file under placement=same_node, so close_to_open has 7 x 1 = 7 checks"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

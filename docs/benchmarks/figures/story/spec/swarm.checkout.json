@@ -1,0 +1,1220 @@
+{
+ "name": "swarm.checkout",
+ "period": 40.5,
+ "title": {
+  "t": "swarm.checkout: what one run does, panel by panel",
+  "c": [
+   "facts:one_liner"
+  ]
+ },
+ "subtitle": {
+  "t": "Agents fork git worktrees of one shared hub, commit to them, and remove them. In the read phase, a reader checks the commits assigned to it from other nodes. Panels play in order; the blue bar says what is happening now. All values are defaults.",
+  "c": [
+   "facts:measures.summary"
+  ]
+ },
+ "mount": {
+  "t": "one mount, shared by all nodes: NFS, Lustre",
+  "c": [
+   "facts:runs_on.requirements[3]"
+  ]
+ },
+ "staticCaption": {
+  "t": "All panels at once (motion reduced). Read them in order: 1 setup, 2 fork, 3 commit, 4 read, 5 remove, 6 verify.",
+  "c": [
+   "facts:phases"
+  ]
+ },
+ "md": {
+  "t": "The figure is a storyboard of one swarm.checkout run at its defaults, drawn for 8 ranks on 2 nodes. Ranks 0 to 6 are experimenters, each one simulated coding agent in the rank's own process; rank 7 is the reader, a CPU process on node 1. Every git command runs as a child process of its rank. On the left of each panel are the callers, on the right the shared mount with the file names the code uses, and the arrows are the calls with their flags and sizes. Panel 1, setup (untimed): rank 0 writes a 1000-file, 64 MiB tree and commits it to the bare hub repo.git; every experimenter opens hub.lock. Panel 2, fork (timed, one span per add): flock(LOCK_EX) on hub.lock, git worktree add, flock(LOCK_UN); the lock wait is inside the span, and a timeline shows two agents' spans of different lengths. Panel 3, commit (timed, no lock): from the second experiment on, git reset --soft first moves the branch onto its parent's commit; then two 4096-byte files are written through a temp name and a rename, and git add and git commit store them. Panel 4, read (timed, rank 7 only): git rev-parse of the branch and whole reads of the committed files, which come from the server because node 1 never read them. Panel 5, remove (timed): flock, git worktree remove --force, unlock, and a fallback delete outside the lock when git leaves the directory. Panel 6, verify (untimed): git cat-file reads the commits back, git fsck and a branch check. The last panel says what each reported number means.",
+  "c": [
+   "facts:measures.details[5]",
+   "facts:measures.details[6]",
+   "facts:phases"
+  ]
+ },
+ "footer": "Drawn at defaults: experiments_per_rank=4, files_per_commit=2, file_size=4 KiB, readers=1, placement=cross_node, num_files=1000, total_bytes=64 MiB, durability=close, duration_s=300 (a stop limit for each phase). Every phase keeps the page cache as it is.",
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "agents_per_rank": 1,
+  "follows": "The figure follows agent 0 (rank 0) on node 0 with the git processes it starts, and the reader, rank 7, on node 1. Agents 1 to 6 run the same steps on their own experiments at the same time and queue on the same hub.lock.",
+  "notes": [
+   {
+    "text": "Ranks 0 to 6 are experimenters: each runs 1 simulated coding agent in the rank's own process, with no fork or thread. Rank 7, the last rank, is the reader (readers=1, default), a CPU process that stands in for a training job."
+   },
+   {
+    "text": "Each op's git commands run as git child processes that its rank starts and waits for inside the op: 1 per fork (worktree add), 2 or 3 per commit (reset from the 2nd experiment, add, commit), 1 per read (rev-parse), 1 per remove. Setup, the commit id sharing after t1, and verify also run git, untimed."
+   },
+   {
+    "text": "No GPU or torch: plain file calls and git. placement=cross_node (default): rank 7 checks only experimenters on node 0, ranks 0 to 3. Ranks 4 to 6 share its node, so in this example no reader checks them.",
+    "src": [
+     "facts:runs_on.summary",
+     "computed:2 nodes x 4 ranks, readers=1: experimenters 0..6, reader 7 on node 1; cross_readers under cross_node keeps experimenters 0..3 (node 0); assign_attempts deals all 4 x 4 = 16 experiments of ranks 0..3 to rank 7"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "a0",
+    "kind": "agent",
+    "agent": 0,
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "g0",
+    "kind": "child",
+    "parent": "a0",
+    "name": "git",
+    "follow": true
+   },
+   {
+    "id": "a4",
+    "kind": "agent",
+    "agent": 4,
+    "rank": 4
+   },
+   {
+    "id": "r7",
+    "kind": "cpu",
+    "rank": 7,
+    "follow": true,
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "id": "g7",
+    "kind": "child",
+    "parent": "r7",
+    "name": "git"
+   }
+  ]
+ },
+ "beats": [
+  {
+   "id": "s1",
+   "t0": 0,
+   "t1": 3,
+   "caption": {
+    "t": "1 Setup, untimed. Rank 0 writes the seeded tree src/d0000/ (1000 files, 64 MiB), then its git children make the bare hub repo.git and commit the tree as branch main.",
+    "c": [
+     "facts:phases[0].span"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "t0": 3,
+   "t1": 5.5,
+   "caption": "1 Setup, untimed. After a barrier, every experimenter opens hub.lock and keeps the fd until teardown. The reader, rank 7, opens none."
+  },
+  {
+   "id": "f1",
+   "t0": 5.5,
+   "t1": 8.5,
+   "caption": {
+    "t": "2 Fork, timed. Each op span starts, then the agent asks for flock(LOCK_EX) on hub.lock and waits while one of the other 6 experimenters holds it.",
+    "c": [
+     "facts:phases[1].span"
+    ]
+   }
+  },
+  {
+   "id": "f2",
+   "t0": 8.5,
+   "t1": 11.5,
+   "caption": {
+    "t": "2 Fork, timed. Holding the lock, rank 0's git child runs git worktree add, which makes branch exp/r0-0 and checks out all 1000 files of the tree.",
+    "c": [
+     "facts:measures.details[4]"
+    ]
+   }
+  },
+  {
+   "id": "f3",
+   "t0": 11.5,
+   "t1": 14.0,
+   "caption": "2 Fork, timed. flock(LOCK_UN) ends the op and passes the lock on. Ops 2 to 4 fork exp/r0-1 to r0-3, each from the one before."
+  },
+  {
+   "id": "c1",
+   "t0": 14.0,
+   "t1": 17.0,
+   "caption": {
+    "t": "3 Commit, timed, no lock. From op 2 on, git reset --soft first moves the branch onto its parent's commit. Then rank 0 writes agents/.l0.tmp and .l1.tmp, 4096 seeded bytes each, and closes them.",
+    "c": [
+     "facts:measures.details[1]"
+    ]
+   }
+  },
+  {
+   "id": "c2",
+   "t0": 17.0,
+   "t1": 20.0,
+   "caption": "3 Commit, timed. Rank 0 renames the temp files to l0 and l1, then git add agents and git commit store both files in repo.git."
+  },
+  {
+   "id": "r1",
+   "t0": 20.0,
+   "t1": 23.0,
+   "caption": {
+    "t": "4 Read, timed, rank 7 only. Its git child asks the hub for the tip of exp/r0-0 with git rev-parse. The tip must equal the commit id shared after commit.",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   }
+  },
+  {
+   "id": "r2",
+   "t0": 23.0,
+   "t1": 26.0,
+   "caption": {
+    "t": "4 Read, timed. Rank 7 reads exp/r0-0/agents/l0 and l1 whole. Node 1 never read them, so the bytes come from the server. 16 checks in this example.",
+    "c": [
+     "facts:measures.details[7]"
+    ]
+   }
+  },
+  {
+   "id": "m1",
+   "t0": 26.0,
+   "t1": 29.0,
+   "caption": {
+    "t": "5 Remove, timed. Each op takes flock(LOCK_EX) again, runs git worktree remove --force, and unlocks. The branch stays in repo.git.",
+    "c": [
+     "facts:phases[4].span"
+    ]
+   }
+  },
+  {
+   "id": "m2",
+   "t0": 29.0,
+   "t1": 31.5,
+   "caption": {
+    "t": "5 Remove, timed. Only if git said Directory not empty: after the unlock, still in the op, rank 0 deletes the directory itself, up to 5 retries 1 s apart.",
+    "c": [
+     "facts:measures.details[3]"
+    ]
+   }
+  },
+  {
+   "id": "v1",
+   "t0": 31.5,
+   "t1": 34.5,
+   "caption": {
+    "t": "6 Verify, untimed. Rank 0's git child reads its 8 committed files back from repo.git with git cat-file --batch; each must equal its seeded bytes.",
+    "c": [
+     "facts:phases[5].span",
+     "computed:experiments_per_rank=4 x files_per_commit=2 = 8 files"
+    ]
+   }
+  },
+  {
+   "id": "v2",
+   "t0": 34.5,
+   "t1": 37.0,
+   "caption": "6 Verify, untimed. Once the reads and adds are judged, rank 0 runs git fsck and checks that every branch names its recorded commit."
+  },
+  {
+   "id": "n",
+   "t0": 37.0,
+   "t1": 40.5,
+   "caption": {
+    "t": "What the numbers mean: each timed phase reports p50 and p99 over all ranks' op spans; fork and remove include the lock wait.",
+    "c": [
+     "facts:metrics[0]"
+    ]
+   }
+  }
+ ],
+ "panels": [
+  {
+   "num": 1,
+   "phase": 0,
+   "timed": false,
+   "beats": [
+    "s1",
+    "s2"
+   ],
+   "title": {
+    "t": "Setup",
+    "c": [
+     "facts:phases[0]"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "src",
+      "text": "src/d0000/f00000000 … f00000999"
+     },
+     {
+      "id": "repo",
+      "text": "repo.git/   bare hub, branch main"
+     },
+     {
+      "id": "lock",
+      "text": "hub.lock    the flock file"
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "a0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "mkdir, open, write, close ×1000",
+       "sub": "rank 0 only: 64 MiB, lognormal sizes",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "rows": [
+          "src"
+         ],
+         "from": 0,
+         "to": 0.5
+        }
+       ]
+      },
+      {
+       "op": "open(O_RDWR|O_CREAT, 0644)",
+       "sub": "hub.lock, after the barrier; kept",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s2",
+         "rows": [
+          "lock"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "g0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "git init --bare",
+       "sub": "creates repo.git",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "rows": [
+          "repo"
+         ],
+         "from": 0.5,
+         "to": 0.7
+        }
+       ]
+      },
+      {
+       "op": "git add --all; git commit",
+       "sub": "the tree becomes branch main",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "rows": [
+          "repo"
+         ],
+         "from": 0.7,
+         "to": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "Also untimed: each experimenter makes the seeded bytes of all its commits in memory, and readers work out which experiments they will check. Every rank meets at a barrier after the hub exists."
+  },
+  {
+   "num": 2,
+   "phase": 1,
+   "timed": true,
+   "beats": [
+    "f1",
+    "f2",
+    "f3"
+   ],
+   "title": {
+    "t": "Fork: one worktree per experiment",
+    "c": [
+     "facts:phases[1]"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: one span per add",
+    "c": [
+     "facts:phases[1].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "inside one op span",
+    "c": [
+     "facts:phases[1].span"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "lock",
+      "text": "hub.lock   one lock, 7 experimenters"
+     },
+     {
+      "id": "refs",
+      "text": "repo.git/refs/heads/exp/r0-0"
+     },
+     {
+      "id": "adm",
+      "text": "repo.git/worktrees/r0-0/  admin"
+     },
+     {
+      "id": "wt",
+      "text": {
+       "t": "exp/r0-0/d0000/f… ×1000, 64 MiB",
+       "c": [
+        "facts:measures.details[4]"
+       ]
+      }
+     },
+     {
+      "id": "wt2",
+      "text": "exp/r0-1 … exp/r0-3/  ops 2 to 4"
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "a0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "flock(fd, LOCK_EX)",
+       "sub": "waits with no bound while another holds it",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "f1",
+         "rows": [
+          "lock"
+         ]
+        }
+       ],
+       "badge": 1
+      },
+      {
+       "op": "flock(fd, LOCK_UN)",
+       "sub": "after git exits; ends the op",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "f3",
+         "rows": [
+          "lock"
+         ],
+         "from": 0,
+         "to": 0.4
+        }
+       ],
+       "badge": 3
+      }
+     ]
+    },
+    {
+     "caller": "g0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "git worktree add -b exp/r0-0",
+       "sub": {
+        "t": "from main; whole tree, 0 bytes counted",
+        "c": [
+         "facts:measures.details[4]"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "f2",
+         "rows": [
+          "refs",
+          "adm",
+          "wt"
+         ]
+        }
+       ],
+       "badge": 2
+      },
+      {
+       "op": "ops 2 to 4: the same, in a chain",
+       "sub": "each from the rank's previous experiment",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "f3",
+         "rows": [
+          "wt2"
+         ],
+         "from": 0.35,
+         "to": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "strip": {
+    "leadW": 80,
+    "rows": [
+     {
+      "color": 0,
+      "lead": "agent 0:",
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0"
+       },
+       {
+        "kind": "span",
+        "t": "op 1: wait + add",
+        "w": 136,
+        "beats": [
+         "f1",
+         "f2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "op 2",
+        "w": 92,
+        "beats": [
+         "f3"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "op 3",
+        "w": 118
+       },
+       {
+        "kind": "span",
+        "t": "op 4",
+        "w": 80
+       },
+       {
+        "kind": "text",
+        "t": "its own end",
+        "c": [
+         "facts:measures.details[0]"
+        ]
+       }
+      ]
+     },
+     {
+      "color": 1,
+      "lead": "agent 4:",
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0"
+       },
+       {
+        "kind": "span",
+        "t": "op 1: longer wait + add",
+        "w": 196,
+        "c": [
+         "computed:the lock serves one add at a time, so each agent's wait differs; widths are illustrative"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "op 2",
+        "w": 130
+       },
+       {
+        "kind": "span",
+        "t": "op 3",
+        "w": 74
+       },
+       {
+        "kind": "span",
+        "t": "op 4",
+        "w": 108
+       },
+       {
+        "kind": "text",
+        "t": "its own end"
+       }
+      ]
+     }
+    ]
+   },
+   "note": {
+    "t": "One latency sample is one whole fork op: the lock wait, the git child's start, run and exit, and the unlock. All 7 experimenters share hub.lock, so adds run one at a time: 28 in this example. An add that git fails on another git's lock file counts in flock_exclusion and is still one sample.",
+    "c": [
+     "facts:phases[1].span",
+     "facts:measures.details[5]",
+     "computed:7 experimenters x experiments_per_rank=4 = 28 adds"
+    ]
+   }
+  },
+  {
+   "num": 3,
+   "phase": 2,
+   "timed": true,
+   "beats": [
+    "c1",
+    "c2"
+   ],
+   "title": {
+    "t": "Commit: 2 new files per experiment",
+    "c": [
+     "facts:phases[2]"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: one span per commit",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "inside one op span",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "tmp",
+      "text": "exp/r0-0/agents/.l0.tmp .l1.tmp"
+     },
+     {
+      "id": "lf",
+      "text": "exp/r0-0/agents/l0 l1  4096 B"
+     },
+     {
+      "id": "obj",
+      "text": "repo.git/objects/  blobs, commit"
+     },
+     {
+      "id": "refs",
+      "text": "repo.git/refs/heads/exp/r0-0"
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "a0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "open(O_WRONLY|O_CREAT|O_EXCL)",
+       "sub": "write 4096 B, close, no fsync; ×2 files",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "c1",
+         "rows": [
+          "tmp"
+         ],
+         "from": 0.3,
+         "to": 1
+        }
+       ],
+       "badge": 1
+      },
+      {
+       "op": "rename(.l<j>.tmp, l<j>)",
+       "sub": "the final names agents/l0 and l1",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "c2",
+         "rows": [
+          "lf"
+         ],
+         "from": 0,
+         "to": 0.4
+        }
+       ],
+       "badge": 2
+      }
+     ]
+    },
+    {
+     "caller": "g0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "before 1, ops 2-4: git reset --soft",
+       "sub": "moves the branch onto the parent commit",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "c1",
+         "rows": [
+          "refs"
+         ],
+         "from": 0,
+         "to": 0.3
+        }
+       ]
+      },
+      {
+       "op": "git add agents; git commit",
+       "sub": "stores the files; 8192 bytes counted",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "c2",
+         "rows": [
+          "obj",
+          "refs"
+         ],
+         "from": 0.4,
+         "to": 1
+        }
+       ],
+       "badge": 3
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "No lock: all 7 experimenters commit at the same time into the one object store. Each file is closed without fsync; its pages also stay cached on node 0. After t1, untimed, each experimenter runs git rev-parse HEAD per commit and rank 0 shares every commit id with all ranks, so read holds only its ops.",
+    "c": [
+     "facts:phases[2].outside",
+     "facts:phases[2].span"
+    ]
+   }
+  },
+  {
+   "num": 4,
+   "phase": 3,
+   "timed": true,
+   "beats": [
+    "r1",
+    "r2"
+   ],
+   "title": {
+    "t": "Read: the reader checks its assigned commits",
+    "c": [
+     "facts:phases[3]"
+    ]
+   },
+   "tag": {
+    "t": "TIMED",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "inside one op span",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "refs",
+      "text": "repo.git/refs/heads/exp/r0-0"
+     },
+     {
+      "id": "lf",
+      "text": "exp/r0-0/agents/l0 l1"
+     },
+     {
+      "id": "more",
+      "text": {
+       "t": "exp/r0-1 … exp/r3-3  15 more",
+       "c": [
+        "facts:measures.details[7]",
+        "computed:ranks 0 to 3 x 4 experiments = 16 checks, 15 after exp/r0-0"
+       ]
+      }
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "g7",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "git rev-parse exp/r0-0",
+       "sub": "the branch tip in repo.git",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "r1",
+         "rows": [
+          "refs"
+         ]
+        }
+       ],
+       "badge": 1
+      },
+      {
+       "op": "ops 2 to 16: rev-parse each branch",
+       "sub": {
+        "t": "one git child per check, inside the op",
+        "c": [
+         "facts:measures.details[5]"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "r2",
+         "rows": [
+          "refs"
+         ],
+         "from": 0.6,
+         "to": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r7",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "open, read(1 MiB) to EOF, close",
+       "sub": {
+        "t": "l0 and l1 whole: from the server",
+        "c": [
+         "facts:measures.details[2]"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "r2",
+         "rows": [
+          "lf"
+         ]
+        }
+       ],
+       "badge": 2
+      },
+      {
+       "op": {
+        "t": "ops 2 to 16: r0-1 … r3-3",
+        "c": [
+         "facts:measures.details[7]"
+        ]
+       },
+       "sub": "ranks 4 to 6 share its node: not checked",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "r2",
+         "rows": [
+          "more"
+         ],
+         "from": 0.6,
+         "to": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "strip": {
+    "leadW": 80,
+    "rows": [
+     {
+      "color": 1,
+      "lead": "rank 7:",
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0"
+       },
+       {
+        "kind": "span",
+        "t": "1",
+        "w": 84,
+        "beats": [
+         "r1",
+         "r2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "2",
+        "w": 66
+       },
+       {
+        "kind": "span",
+        "t": "3",
+        "w": 76
+       },
+       {
+        "kind": "text",
+        "t": "… one after another",
+        "c": [
+         "facts:measures.details[7]"
+        ]
+       }
+      ]
+     },
+     {
+      "color": 0,
+      "lead": "agent 0:",
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0"
+       },
+       {
+        "kind": "text",
+        "t": "no read op: experimenters only open and close their window"
+       }
+      ]
+     }
+    ]
+   },
+   "note": {
+    "t": "A tip that differs, a missing file, or a short file is a close_to_open violation. A storage error other than ENOENT is read once more after the op, untimed.",
+    "c": [
+     "facts:metrics[4]"
+    ]
+   }
+  },
+  {
+   "num": 5,
+   "phase": 4,
+   "timed": true,
+   "beats": [
+    "m1",
+    "m2"
+   ],
+   "title": {
+    "t": "Remove: one worktree per op",
+    "c": [
+     "facts:phases[4]"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: one span per remove",
+    "c": [
+     "facts:phases[4].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "inside one op span",
+    "c": [
+     "facts:phases[4].span"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "lock",
+      "text": "hub.lock"
+     },
+     {
+      "id": "adm",
+      "text": "repo.git/worktrees/r0-0/  admin"
+     },
+     {
+      "id": "wt",
+      "text": "exp/r0-0/   the whole worktree"
+     },
+     {
+      "id": "refs",
+      "text": {
+       "t": "refs/heads/exp/r0-0   stays",
+       "c": [
+        "facts:phases[5].span"
+       ]
+      }
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "a0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "flock(fd, LOCK_EX)",
+       "sub": "waits its turn again",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "m1",
+         "rows": [
+          "lock"
+         ],
+         "from": 0,
+         "to": 0.3
+        }
+       ],
+       "badge": 1
+      },
+      {
+       "op": "flock(fd, LOCK_UN)",
+       "sub": "after git exits; the next agent goes",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "m1",
+         "rows": [
+          "lock"
+         ],
+         "from": 0.75,
+         "to": 1
+        }
+       ],
+       "badge": 3
+      },
+      {
+       "op": "if left: rmtree, up to 5 retries",
+       "sub": "after the unlock, still in the op",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "m2",
+         "rows": [
+          "wt"
+         ]
+        }
+       ],
+       "badge": 4
+      }
+     ]
+    },
+    {
+     "caller": "g0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "git worktree remove --force",
+       "sub": "deletes the tree and its admin entry",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "m1",
+         "rows": [
+          "wt",
+          "adm"
+         ],
+         "from": 0.3,
+         "to": 0.75
+        }
+       ],
+       "badge": 2
+      },
+      {
+       "op": "ops 2 to 4: the same, locked",
+       "sub": "exp/r0-1 to r0-3, one git child each",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "m1",
+         "rows": [
+          "wt"
+         ],
+         "from": 0.8,
+         "to": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "One sample is one whole remove: lock wait, git, unlock, and the fallback when git leaves the directory. The fallback runs outside the lock, so a slow delete adds to its own op only. The first 10 such fallbacks per rank also note leftovers and holders.",
+    "c": [
+     "facts:phases[4].span"
+    ]
+   }
+  },
+  {
+   "num": 6,
+   "phase": 5,
+   "timed": false,
+   "beats": [
+    "v1",
+    "v2"
+   ],
+   "title": {
+    "t": "Verify",
+    "c": [
+     "facts:phases[5]"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: checks, not in rate",
+    "c": [
+     "facts:phases[5].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[5].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "obj",
+      "text": "repo.git/objects/  8 files of rank 0"
+     },
+     {
+      "id": "refs",
+      "text": "repo.git/refs/heads/exp/*"
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "g0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "git cat-file --batch",
+       "sub": {
+        "t": "may come from node 0's page cache",
+        "c": [
+         "facts:measures.details[1]"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "rows": [
+          "obj"
+         ]
+        }
+       ],
+       "badge": 1
+      },
+      {
+       "op": "git fsck; git for-each-ref",
+       "sub": "rank 0 only, after reads, adds judged",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "v2",
+         "rows": [
+          "refs"
+         ]
+        }
+       ],
+       "badge": 2
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "A committed file that is not its seeded bytes, a failed fsck, or a branch that names another commit fails the run with verify_mismatch (exit 4). After a failed run, the runner saves the final record before attempting to remove the run directory.",
+    "c": [
+     "facts:phases[6].span"
+    ]
+   }
+  },
+  {
+   "num": 7,
+   "kind": "meaning",
+   "beats": [
+    "n"
+   ],
+   "title": "What the reported numbers mean",
+   "rows": [
+    {
+     "lead": {
+      "t": "fork p50 / p99",
+      "c": [
+       "facts:metrics[0]"
+      ]
+     },
+     "text": {
+      "t": "nearest-rank percentiles over every fork span of every agent (panel 2), lock wait included. Fork p50 is the dashboard headline. p99 needs 100 samples, so with 28 forks here it is null.",
+      "c": [
+       "facts:metrics[0]"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "commit, read, remove",
+      "c": [
+       "facts:metrics[0]"
+      ]
+     },
+     "text": {
+      "t": "the same percentiles per phase (panels 3, 4, 5). Remove includes the lock wait and any fallback delete.",
+      "c": [
+       "facts:metrics[0]"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "ops/s, bytes/s",
+      "c": [
+       "facts:metrics[1]"
+      ]
+     },
+     "text": {
+      "t": "ops of all ranks / the longest rank window. Bytes are 0 for fork and remove; commit and read count only the agent files, 8 KiB per op.",
+      "c": [
+       "facts:metrics[1]",
+       "facts:metrics[2]"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "semantics[]",
+      "c": [
+       "facts:metrics[4]"
+      ]
+     },
+     "text": {
+      "t": "close_to_open (16 reads checked here) and flock_exclusion (28 adds checked). A violation fails the run where the mount promises the property.",
+      "c": [
+       "facts:metrics[4]",
+       "facts:metrics[5]"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

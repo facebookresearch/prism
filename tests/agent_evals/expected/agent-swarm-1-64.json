@@ -1,0 +1,28 @@
+{
+  "scenarios": [
+    "agent.session"
+  ],
+  "targets": [
+    null
+  ],
+  "ranks": {
+    "min": 1,
+    "max": 64
+  },
+  "criteria": [
+    {
+      "metric": "latency.max_ns",
+      "op": "<="
+    }
+  ],
+  "params": {
+    "agent.session": {
+      "start_method": {
+        "in": [
+          "copy",
+          "git_worktree"
+        ]
+      }
+    }
+  }
+}

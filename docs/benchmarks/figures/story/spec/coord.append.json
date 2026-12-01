@@ -1,0 +1,766 @@
+{
+ "name": "coord.append",
+ "period": 27,
+ "title": {
+  "t": "coord.append: what one run does, panel by panel",
+  "c": [
+   "facts:title"
+  ]
+ },
+ "subtitle": {
+  "t": "Every rank appends 512 B records to one shared log opened with O_APPEND. Rank 0 then checks that each landed whole, once. Panels play in order. The blue bar says what is happening now. All values are defaults.",
+  "c": [
+   "facts:one_liner"
+  ]
+ },
+ "mount": {
+  "t": "one mount, shared by all nodes: NFS or Lustre",
+  "c": [
+   "facts:runs_on.requirements[2]"
+  ]
+ },
+ "staticCaption": "All panels at once, motion reduced. In order: 1 setup and prepare, 2 append (timed), 3 close, 4 verify and teardown, 5 the numbers.",
+ "md": {
+  "t": "The figure is a storyboard of one coord.append run at its defaults, drawn for 8 ranks on 2 nodes, 4 ranks per node. Panels 1 to 4 are the 6 stages: 1 setup and prepare, 2 append, 3 close, 4 verify and teardown. Panel 5 says what the numbers mean. On the left are the callers it follows, rank 0 on node 0 (blue) and rank 4 on node 1 (purple), each one PRISM process making system calls. On the right is the shared mount under test, which every node sees, with the one file log under <target>/prism-<run_id>/, drawn as 512-byte chunks. Panel 1 is setup and prepare (untimed): each rank builds its 1,000 records in memory and opens log with O_WRONLY|O_APPEND|O_CREAT, which creates it empty. No record is in it yet. Panel 2 is the timed phase append: each op is one buffered write of one 512 B record. O_APPEND asks for the end of the file. On NFS the client finds the end itself (open(2)), so a record can land elsewhere, and verify counts that. The ranks do not wait for each other. Each green box on the timeline is one timed span. Panel 3 is the close of each fd after t1, untimed, with no fsync. Panel 4 is verify and teardown (untimed): rank 0 opens log, reads it whole in 5 reads of up to 1 MiB, and closes it. Part of the bytes may come from node 0's page cache. Rank 0 cuts them into 8,000 chunks and counts torn, lost, repeated and foreign records. Then rank 0 unlinks log.",
+  "c": [
+   "facts:phases[0].span",
+   "facts:phases[2].span",
+   "facts:phases[3].span",
+   "facts:phases[4].span",
+   "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks",
+   "facts:phases[1].span",
+   "facts:phases[5].span"
+  ]
+ },
+ "footer": "Drawn at defaults: record_size=512, records_per_rank=1000, duration_s=null (fixed work). Not drawn: the stonewall that duration_s sets, and the reopen after a storage error.",
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0, which also reads and judges the log in verify, and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 append their own records to the same log concurrently, each on its own clock.",
+  "notes": [
+   {
+    "text": "Every caller is a CPU process: the rank calls os.open, os.write, os.close, and os.read itself, and rank 0 unlinks log in teardown. coord.append has no GPU or torch code, starts no threads, forks no process at the default procs_per_rank=1, and requires nothing.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "In this example 8 ranks append 1,000 records each (records_per_rank=1000) of 512 B (record_size=512): 8,000 appends to one log of 4,096,000 B.",
+    "src": [
+     "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "beats": [
+  {
+   "id": "s1",
+   "t0": 0,
+   "t1": 3,
+   "caption": {
+    "t": "1 Setup and prepare, untimed. Each rank builds its 1,000 records of 512 B in memory: rank, sequence number, blake2b digest, padding.",
+    "c": [
+     "facts:phases[0].span",
+     "facts:measures.details[0]"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "t0": 3,
+   "t1": 5,
+   "caption": "1 Setup and prepare, untimed. Every rank opens the one shared log with O_WRONLY|O_APPEND|O_CREAT and keeps the fd. The log is still empty."
+  },
+  {
+   "id": "a1",
+   "t0": 5,
+   "t1": 9,
+   "caption": {
+    "t": "2 append, op 1 of 1,000, timed: rank 0 writes record 0, 512 B. O_APPEND asks for the end of the log. Rank 4 writes its record 0 on its own clock.",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   }
+  },
+  {
+   "id": "a2",
+   "t0": 9,
+   "t1": 13,
+   "caption": "2 append, ops 2 to 1,000, timed: one write per record. No rank waits for another, so the 8 ranks' records interleave."
+  },
+  {
+   "id": "a3",
+   "t0": 13,
+   "t1": 14.5,
+   "caption": "2 append: the records run out after 1,000 ops, then t1. Each rank has its own t1."
+  },
+  {
+   "id": "c1",
+   "t0": 14.5,
+   "t1": 17,
+   "caption": {
+    "t": "3 Close, untimed. After t1 each rank's fd is closed. No fsync (durability=none).",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   }
+  },
+  {
+   "id": "v1",
+   "t0": 17,
+   "t1": 20.5,
+   "caption": {
+    "t": "4 Verify and teardown, untimed. Rank 0 reads the whole log, 4,096,000 B. Part of it may come from node 0's page cache.",
+    "c": [
+     "facts:phases[4].span",
+     "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+    ]
+   }
+  },
+  {
+   "id": "v2",
+   "t0": 20.5,
+   "t1": 23.5,
+   "caption": {
+    "t": "4 Verify and teardown, untimed. Rank 0 cuts the log into 8,000 chunks of 512 B and counts every torn, lost, repeated or foreign record.",
+    "c": [
+     "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+    ]
+   }
+  },
+  {
+   "id": "m",
+   "t0": 23.5,
+   "t1": 27,
+   "caption": {
+    "t": "5 What the numbers mean: append_atomic checked and violations are the result. The rate and latency time buffered writes.",
+    "c": [
+     "facts:metrics[0]",
+     "facts:metrics[3]"
+    ]
+   }
+  }
+ ],
+ "panels": [
+  {
+   "num": 1,
+   "phase": 0,
+   "timed": false,
+   "beats": [
+    "s1",
+    "s2"
+   ],
+   "title": {
+    "t": "Setup, then prepare",
+    "c": [
+     "facts:phases[0].name",
+     "facts:phases[1].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "log",
+      "text": "log  created empty (0 B) by the open"
+     },
+     {
+      "id": "c1",
+      "indent": 1,
+      "text": "chunk 1: not written yet",
+      "dim": true
+     },
+     {
+      "id": "c2",
+      "indent": 1,
+      "text": "chunk 2: not written yet",
+      "dim": true
+     },
+     {
+      "id": "c3",
+      "indent": 1,
+      "text": "chunk 3: not written yet",
+      "dim": true
+     },
+     {
+      "id": "cdots",
+      "indent": 1,
+      "dim": true,
+      "text": "... written in the append phase"
+     },
+     {
+      "id": "c8000",
+      "indent": 1,
+      "text": {
+       "t": "chunk 8000: not written yet",
+       "c": [
+        "computed:chunk 8000 starts at 7999 x 512 = 4095488 and ends at byte 4095999"
+       ]
+      },
+      "dim": true
+     },
+     {
+      "id": "eof",
+      "indent": 1,
+      "text": "end of file: byte 0, no record yet"
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "open(O_WRONLY|O_APPEND|O_CREAT, 0644)",
+       "sub": "log, fd kept for the phase",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s2",
+         "rows": [
+          "log"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "the same open of the same log",
+       "sub": {
+        "t": "one file for every rank",
+        "c": [
+         "facts:measures.details[3]"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s2",
+         "rows": [
+          "log"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "Each rank first reads its own mount. A job across nodes on a local filesystem stops here (context_conflict, exit 2). Then each rank builds its 1,000 records in memory and opens the log. Prepare: cache=as-is, so nothing is dropped, then a barrier and an agreement of all ranks come before t0."
+  },
+  {
+   "num": 2,
+   "phase": 2,
+   "timed": true,
+   "beats": [
+    "a1",
+    "a2",
+    "a3"
+   ],
+   "title": {
+    "t": "Timed appends: phase append",
+    "c": [
+     "facts:phases[2].name"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: one span per record",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "inside one op's span",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lines": [
+      "free-running: no barrier between ops"
+     ],
+     "lanes": [
+      {
+       "op": "write(fd, 512 B): record 0",
+       "sub": "O_APPEND asks for the end, buffered",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "a1",
+         "rows": [
+          "eof"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "write x999: records 1 to 999",
+       "sub": {
+        "t": "one span each, 512 B each",
+        "c": [
+         "facts:measures.op"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "a2",
+         "rows": [
+          "eof"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "the same writes, on its own clock",
+       "sub": "records 0 to 999 of rank 4",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "a1",
+         "rows": [
+          "eof"
+         ]
+        },
+        {
+         "beat": "a2",
+         "rows": [
+          "eof"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "strip": {
+    "leadW": 70,
+    "rows": [
+     {
+      "color": 0,
+      "lead": {
+       "t": "rank 0:",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0",
+        "c": [
+         "facts:phases[2].outside"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "rec 0",
+        "mono": true,
+        "w": 70,
+        "beats": [
+         "a1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "rec 1",
+        "mono": true,
+        "w": 58,
+        "beats": [
+         "a2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "rec 2",
+        "mono": true,
+        "w": 82,
+        "beats": [
+         "a2"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "... 996 more"
+       },
+       {
+        "kind": "span",
+        "t": "rec 999",
+        "mono": true,
+        "w": 76,
+        "beats": [
+         "a2"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t1",
+        "c": [
+         "facts:phases[2].outside"
+        ]
+       }
+      ]
+     },
+     {
+      "color": 1,
+      "lead": {
+       "t": "rank 4:",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0",
+        "c": [
+         "facts:phases[2].outside"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "rec 0",
+        "mono": true,
+        "w": 88,
+        "beats": [
+         "a1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "rec 1",
+        "mono": true,
+        "w": 64,
+        "beats": [
+         "a2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "rec 2",
+        "mono": true,
+        "w": 72,
+        "beats": [
+         "a2"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "... 996 more"
+       },
+       {
+        "kind": "span",
+        "t": "rec 999",
+        "mono": true,
+        "w": 94,
+        "beats": [
+         "a2"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t1: rank 4's own",
+        "c": [
+         "facts:phases[2].outside"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "note": {
+    "t": "Each green box is one timed span: one write of one record through the held fd. O_APPEND asks for the end of the file. On NFS the client finds the end itself (open(2)), so a record can land elsewhere, and verify counts that. The write returns once the node's client holds the record, but the client may contact the server inside the span, as Lustre takes an EOF lock. Box widths only show that spans differ. Gaps between boxes are loop work: in the rate, in no latency. A failed write counts only under its errno.",
+    "c": [
+     "facts:phases[2].span",
+     "facts:phases[2].outside"
+    ]
+   }
+  },
+  {
+   "num": 3,
+   "phase": 3,
+   "timed": false,
+   "beats": [
+    "c1"
+   ],
+   "title": {
+    "t": "Close the log fd",
+    "c": [
+     "facts:phases[3].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: after t1",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "close(fd)",
+       "sub": "no fsync: durability=none",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "c1",
+         "rows": [
+          "log"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "close(fd)",
+       "sub": "its own fd of the same log",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "c1",
+         "rows": [
+          "log"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "The benchmark makes no sync call in the phase. The client may write back earlier. On NFS a close is where the error of a buffered write shows. A failed close counts one close fault and leaves every record written through that fd unsure, so the check does not judge them."
+  },
+  {
+   "num": 4,
+   "phase": 4,
+   "timed": false,
+   "beats": [
+    "v1",
+    "v2"
+   ],
+   "title": {
+    "t": "Verify, then teardown",
+    "c": [
+     "facts:phases[4].name",
+     "facts:phases[5].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: the check",
+    "c": [
+     "facts:phases[4].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[4].timed"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": {
+        "t": "open, read(1 MiB) x5, close",
+        "c": [
+         "computed:4096000 B read in 1 MiB (1048576 B) calls: 3 full reads, one of 950272 B, then one that returns 0, so 5 os.read calls"
+        ]
+       },
+       "sub": {
+        "t": "4,096,000 B, part may come from page cache",
+        "c": [
+         "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "rows": [
+          "c1",
+          "c2",
+          "c3",
+          "cdots",
+          "c8000"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "First every rank sends rank 0 its appended count. Node 0's ranks wrote some of the log's pages, so part of the read may come from node 0's page cache rather than the server. Rank 0 cuts the bytes into 8,000 chunks of 512 B and checks each one's digest, owner and repeats, then looks for missing records: one append_atomic check, which every rank learns. Teardown then has rank 0 unlink the log after a barrier.",
+    "c": [
+     "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks",
+     "facts:phases[5].span"
+    ]
+   }
+  },
+  {
+   "num": 5,
+   "kind": "meaning",
+   "beats": [
+    "m"
+   ],
+   "title": "What the reported numbers mean",
+   "rows": [
+    {
+     "lead": {
+      "t": "append_atomic",
+      "c": [
+       "facts:metrics[0].name"
+      ]
+     },
+     "text": {
+      "t": "checked: records judged, 8,000 here when no write, reopen or close fails. violations: short, corrupt, foreign or repeated chunks plus missing records. Above 0 means appends were not atomic. promised is true only on local mounts, where a violation fails the run.",
+      "c": [
+       "facts:metrics[0].formula",
+       "facts:metrics[1].formula",
+       "facts:metrics[2].formula",
+       "computed:8 ranks x 1000 records x 512 B = 4096000 B; 4096000 / 512 = 8000 chunks"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "latency p50 / p99",
+      "c": [
+       "facts:metrics[4].name"
+      ]
+     },
+     "text": {
+      "t": "percentiles of the spans (green boxes) of all ranks: one buffered write each, as the client sees it.",
+      "c": [
+       "facts:metrics[4].formula",
+       "facts:metrics[4].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "ops_per_s",
+      "c": [
+       "facts:metrics[3].name"
+      ]
+     },
+     "text": {
+      "t": "appends the client accepted per second over all ranks, not records reaching the server.",
+      "c": [
+       "facts:metrics[3].read"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "root": "<target>/prism-<run_id>/",
+  "rows": [
+   {
+    "id": "log",
+    "text": {
+     "t": "log  one file, all 8 ranks",
+     "c": [
+      "facts:measures.details[3]"
+     ]
+    }
+   },
+   {
+    "id": "c1",
+    "indent": 1,
+    "text": "chunk 1: bytes 0-511"
+   },
+   {
+    "id": "c2",
+    "indent": 1,
+    "text": "chunk 2: bytes 512-1023"
+   },
+   {
+    "id": "c3",
+    "indent": 1,
+    "text": "chunk 3: bytes 1024-1535"
+   },
+   {
+    "id": "cdots",
+    "indent": 1,
+    "dim": true,
+    "text": "... any rank, any order"
+   },
+   {
+    "id": "c8000",
+    "indent": 1,
+    "text": {
+     "t": "chunk 8000",
+     "c": [
+      "computed:chunk 8000 starts at 7999 x 512 = 4095488 and ends at byte 4095999"
+     ]
+    }
+   },
+   {
+    "id": "eof",
+    "indent": 1,
+    "text": "end of file: asked for by O_APPEND"
+   }
+  ]
+ }
+}

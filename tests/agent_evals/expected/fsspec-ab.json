@@ -1,0 +1,27 @@
+{
+  "scenarios": [
+    "metadata.list"
+  ],
+  "targets": [
+    "/mnt/scratch/prism"
+  ],
+  "ranks": {
+    "min": 16,
+    "max": 16
+  },
+  "criteria": [],
+  "params": {
+    "metadata.list": {
+      "files_per_rank": {
+        "min": 5000,
+        "max": 5000
+      },
+      "stat_entries": {
+        "in": [true]
+      },
+      "api": {
+        "in": ["posix", "fsspec"]
+      }
+    }
+  }
+}

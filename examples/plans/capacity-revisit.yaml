@@ -1,0 +1,37 @@
+# site: launch.ranks_per_node=16
+# scenarios: metadata.stat
+# node-hours per system: at most 4.79 at limits.max_job_minutes=20, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: capacity-revisit
+intent: tell how the time of a stat changes with the time since the last stat of the same file, around the attribute cache timers of an NFS client
+# 16 ranks on one node stat each of their files again every 1, 4, 16, and 64 s,
+# intervals on both sides of the acregmin of 3 s and the acregmax of 60 s that
+# nfs(5) gives as defaults. Read phases[].latency.p50_ns of each stat-<s> phase
+# against s, on fs and on local, where no client cache times out. The phases of
+# a job take 8 x (1 + 4 + 16 + 64) s, about 11 minutes, plus setup.
+targets:
+  fs: /mnt/shared/prism
+  local: /tmp/prism-local
+defaults:
+  repeat: 3
+jobs:
+  - name: revisit-1k
+    scenario: metadata.stat
+    target: fs
+    ranks: 16
+    params: &revisit-1k {files_per_rank: 1000, revisit_s: [1, 4, 16, 64]}
+  - name: revisit-1k-local
+    scenario: metadata.stat
+    target: local
+    ranks: 16
+    params: *revisit-1k
+  - name: revisit-4k
+    scenario: metadata.stat
+    target: fs
+    ranks: 16
+    params: &revisit-4k {files_per_rank: 4000, revisit_s: [1, 4, 16, 64]}
+  - name: revisit-4k-local
+    scenario: metadata.stat
+    target: local
+    ranks: 16
+    params: *revisit-4k

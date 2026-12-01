@@ -1,0 +1,1031 @@
+{
+ "name": "metadata.mkdir_tree",
+ "period": 30,
+ "title": {
+  "t": "metadata.mkdir_tree: what one run does, panel by panel",
+  "c": [
+   "facts:title"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 build the same tree in their own top directory at the same time.",
+  "notes": [
+   {
+    "text": "Each rank calls os.mkdir from Python in its own process, one call at a time. metadata.mkdir_tree has no GPU or torch code and requires nothing.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true,
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true,
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   }
+  ]
+ },
+ "subtitle": {
+  "t": "Each rank builds a tree of directories breadth first, one mkdir per op: 4, then 16, then 64. Panels play in order; the blue bar says what is happening now. All values are defaults.",
+  "c": [
+   "facts:one_liner",
+   "computed:sum(4**d for d in range(1, 4)) = 4 + 16 + 64 = 84"
+  ]
+ },
+ "mount": {
+  "t": "mount under test, shared in this example",
+  "c": [
+   "facts:runs_on.requirements[1]"
+  ]
+ },
+ "staticCaption": "All five panels at once (motion reduced). Read them in order: 1 setup, 2 prepare, 3 timed mkdirs, 4 verify, 5 teardown.",
+ "md": {
+  "t": "The figure is a storyboard of one metadata.mkdir_tree run at its defaults, drawn for 8 ranks on 2 nodes, 4 ranks per node. Each numbered panel is one phase. On the left are the callers it follows, rank 0 on node 0 (blue) and rank 4 on node 1 (purple), each one PRISM process making system calls on the CPU. On the right is the workdir <target>/prism-<run_id>/ on the mount under test, which every node shares in this example, with one top directory per rank, rank-00000/ to rank-00007/. Panel 1 is setup (untimed): each rank makes its top directory and lists its 84 tree paths in memory. Panel 2 is prepare (untimed): the cache policy is as-is, so nothing is dropped, and the lowest rank of each node lists its node's rank directories with scandir. Panel 3 is the timed phase mkdir_tree: each rank makes 4 level-1, 16 level-2 and 64 level-3 directories, breadth first, one timed mkdir per op. Each green box on the timeline is one timed span. Panel 4 is verify (untimed): each rank walks its tree with 85 scandir calls, parents before children, and checks it holds exactly what it made. Panel 5 is teardown (untimed): each rank removes its tree, deepest first, and then rank 0 lists and removes the empty workdir. The last panel says how the rate and the latency come from the spans.",
+  "c": [
+   "facts:phases[0].span",
+   "facts:phases[1].span",
+   "facts:phases[2].span",
+   "facts:phases[3].span",
+   "facts:phases[4].span",
+   "computed:sum(4**d for d in range(1, 4)) = 4 + 16 + 64 = 84",
+   "computed:1 top directory + 4 + 16 = 21 directories with children, plus 64 leaves = 85 scandirs per rank"
+  ]
+ },
+ "footer": {
+  "t": "Drawn at defaults: tree_depth=3, fanout=4, layout=per_rank, fsync_dir=false, duration_s unset. Off by default and not drawn: layout=shared, the directory syncs of fsync_dir (21 per rank), the stonewall. layout=per_rank also runs on node-local directories.",
+  "c": [
+   "facts:at_32_nodes.rows[6].value"
+  ]
+ },
+ "beats": [
+  {
+   "id": "s1",
+   "t0": 0,
+   "t1": 3,
+   "caption": {
+    "t": "1 Setup, untimed. Each rank calls mkdir once for its own top directory under the workdir, then lists its 84 tree paths in memory, breadth first.",
+    "c": [
+     "facts:phases[0].span"
+    ]
+   }
+  },
+  {
+   "id": "p1",
+   "t0": 3,
+   "t1": 6,
+   "caption": {
+    "t": "2 Prepare, untimed. Cache policy as-is: nothing is dropped. The lowest rank of each node lists its 4 empty top directories.",
+    "c": [
+     "facts:phases[1].span",
+     "computed:4 ranks per node = 4 rank directories listed per node"
+    ]
+   }
+  },
+  {
+   "id": "p2",
+   "t0": 6,
+   "t1": 8,
+   "caption": "2 Prepare, untimed. A barrier and an agreement on failures across all 8 ranks, then each rank reads its own clock: t0."
+  },
+  {
+   "id": "m1",
+   "t0": 8,
+   "t1": 11,
+   "caption": {
+    "t": "3 mkdir_tree, timed, level 1: rank 0 makes rank-00000/d0 to d3, ops 1 to 4, one mkdir per op span. Rank 4 does the same in rank-00004/.",
+    "c": [
+     "facts:phases[2].span",
+     "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    ]
+   }
+  },
+  {
+   "id": "m2",
+   "t0": 11,
+   "t1": 14,
+   "caption": {
+    "t": "3 mkdir_tree, timed, level 2: ops 5 to 20, d0/d0 to d3/d3. Each goes into a level-1 directory this rank made 4 to 16 ops earlier.",
+    "c": [
+     "facts:phases[2].span",
+     "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    ]
+   }
+  },
+  {
+   "id": "m3",
+   "t0": 14,
+   "t1": 18,
+   "caption": {
+    "t": "3 mkdir_tree, timed, level 3: ops 21 to 84, d0/d0/d0 to d3/d3/d3. The ranks do not wait for each other between ops.",
+    "c": [
+     "facts:phases[2].span",
+     "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    ]
+   }
+  },
+  {
+   "id": "m4",
+   "t0": 18,
+   "t1": 19.5,
+   "caption": {
+    "t": "3 mkdir_tree: after op 84 each rank reads t1, then waits at a barrier for the slowest rank. No stonewall, no directory sync (defaults).",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   }
+  },
+  {
+   "id": "v1",
+   "t0": 19.5,
+   "t1": 23,
+   "caption": {
+    "t": "4 Verify, untimed. Each rank walks its tree, one scandir per directory, parents before children, 85 in all, and checks it holds exactly the 84 directories its ops made.",
+    "c": [
+     "facts:phases[3].span",
+     "computed:1 top directory + 4 + 16 = 21 directories with children, plus 64 leaves = 85 scandirs per rank"
+    ]
+   }
+  },
+  {
+   "id": "d1",
+   "t0": 23,
+   "t1": 26,
+   "caption": {
+    "t": "5 Teardown, untimed. Each rank removes its 84 directories, deepest first, without listing, then its top directory. Then rank 0 lists and removes the workdir.",
+    "c": [
+     "facts:phases[4].span"
+    ]
+   }
+  },
+  {
+   "id": "m",
+   "t0": 26,
+   "t1": 30,
+   "caption": {
+    "t": "What the numbers mean: ops_per_s = all mkdirs / the longest rank window; latency = one span, one mkdir.",
+    "c": [
+     "facts:metrics[0].formula",
+     "facts:metrics[1].formula"
+    ]
+   }
+  }
+ ],
+ "panels": [
+  {
+   "num": 1,
+   "phase": 0,
+   "timed": false,
+   "beats": [
+    "s1"
+   ],
+   "title": {
+    "t": "Setup",
+    "c": [
+     "facts:phases[0].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: no op span",
+    "c": [
+     "facts:phases[0].timed",
+     "facts:phases[0].outside"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "t0",
+      "text": "rank-00000/  empty"
+     },
+     {
+      "id": "o1",
+      "dim": true,
+      "text": "rank-00001/ … rank-00003/  empty"
+     },
+     {
+      "id": "t4",
+      "text": "rank-00004/  empty"
+     },
+     {
+      "id": "o5",
+      "dim": true,
+      "text": "rank-00005/ … rank-00007/  empty"
+     },
+     {
+      "id": "n1",
+      "dim": true,
+      "text": "tree: made in panel 3"
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "mkdir(rank-00000)",
+       "sub": {
+        "t": "its top directory; then 84 paths in memory",
+        "c": [
+         "computed:sum(4**d for d in range(1, 4)) = 4 + 16 + 64 = 84"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "rows": [
+          "t0"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "mkdir(rank-00004)",
+       "sub": "each rank makes only its own",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "rows": [
+          "t4"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "Rank 0 made the workdir before setup. layout=per_rank (default). Under layout=shared every rank tries mkdir(shared/); all but the first get EEXIST, which is ignored. Each rank's level-1 names carry its prefix r<r:05d>-, so they never collide.",
+    "c": [
+     "facts:measures.details[4]"
+    ]
+   }
+  },
+  {
+   "num": 2,
+   "phase": 1,
+   "timed": false,
+   "beats": [
+    "p1",
+    "p2"
+   ],
+   "title": {
+    "t": "Prepare: no cache to drop",
+    "c": [
+     "facts:phases[1].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: no op span",
+    "c": [
+     "facts:phases[1].timed",
+     "facts:phases[1].outside"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[1].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "t0",
+      "text": "rank-00000/  empty"
+     },
+     {
+      "id": "o1",
+      "dim": true,
+      "text": "rank-00001/ … rank-00003/  empty"
+     },
+     {
+      "id": "t4",
+      "text": "rank-00004/  empty"
+     },
+     {
+      "id": "o5",
+      "dim": true,
+      "text": "rank-00005/ … rank-00007/  empty"
+     },
+     {
+      "id": "n1",
+      "dim": true,
+      "text": "tree: made in panel 3"
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "scandir ×4",
+       "sub": {
+        "t": "the 4 empty top dirs of node 0",
+        "c": [
+         "computed:4 ranks per node = 4 rank directories listed per node"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "p1",
+         "rows": [
+          "t0",
+          "o1"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "scandir ×4",
+       "sub": "the 4 empty top dirs of node 1",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "p1",
+         "rows": [
+          "t4",
+          "o5"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "Rank 0 and rank 4 walk because each is the lowest rank of its node: each lists the 4 empty top directories of its ranks. Cache policy as-is: a metadata phase drops nothing, because fadvise drops file pages, not directory entries. There are no files to stat. Then a barrier and an agreement on failures, in no stage, and t0.",
+    "c": [
+     "computed:4 ranks per node = 4 rank directories listed per node"
+    ]
+   }
+  },
+  {
+   "num": 3,
+   "phase": 2,
+   "timed": true,
+   "beats": [
+    "m1",
+    "m2",
+    "m3",
+    "m4"
+   ],
+   "title": {
+    "t": "Timed creates: phase mkdir_tree",
+    "c": [
+     "facts:phases[2].name"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: one span per mkdir",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "inside one op's span",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "mkdir ×4",
+       "sub": {
+        "t": "level 1: d0 … d3",
+        "c": [
+         "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "m1",
+         "rows": [
+          "a1"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "mkdir ×16",
+       "sub": {
+        "t": "level 2: d0/d0 … d3/d3",
+        "c": [
+         "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "m2",
+         "rows": [
+          "a2"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "mkdir ×64",
+       "sub": {
+        "t": "level 3: d0/d0/d0 … d3/d3/d3",
+        "c": [
+         "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "m3",
+         "rows": [
+          "a3"
+         ]
+        }
+       ]
+      }
+     ],
+     "lines": [
+      {
+       "t": "84 ops in breadth-first order",
+       "c": [
+        "computed:sum(4**d for d in range(1, 4)) = 4 + 16 + 64 = 84"
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": {
+        "t": "the same 84 mkdirs",
+        "c": [
+         "computed:sum(4**d for d in range(1, 4)) = 4 + 16 + 64 = 84"
+        ]
+       },
+       "sub": "in rank-00004/, on its own clock",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "m1",
+         "rows": [
+          "b1"
+         ]
+        },
+        {
+         "beat": "m2",
+         "rows": [
+          "b1"
+         ]
+        },
+        {
+         "beat": "m3",
+         "rows": [
+          "b1"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "strip": {
+    "leadW": 70,
+    "rows": [
+     {
+      "color": 0,
+      "lead": {
+       "t": "rank 0:",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0"
+       },
+       {
+        "kind": "span",
+        "t": "d0",
+        "mono": true,
+        "w": 40,
+        "c": [
+         "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+        ],
+        "beats": [
+         "m1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "d1",
+        "mono": true,
+        "w": 34,
+        "c": [
+         "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+        ],
+        "beats": [
+         "m1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "d2",
+        "mono": true,
+        "w": 44,
+        "c": [
+         "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+        ],
+        "beats": [
+         "m1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "d3",
+        "mono": true,
+        "w": 36,
+        "c": [
+         "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+        ],
+        "beats": [
+         "m1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "d0/d0",
+        "mono": true,
+        "w": 62,
+        "c": [
+         "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+        ],
+        "beats": [
+         "m2"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "… 78 more spans …",
+        "c": [
+         "computed:sum(4**d for d in range(1, 4)) = 4 + 16 + 64 = 84"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "d3/d3/d3",
+        "mono": true,
+        "w": 84,
+        "c": [
+         "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+        ],
+        "beats": [
+         "m3"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t1"
+       }
+      ]
+     },
+     {
+      "color": 1,
+      "lead": {
+       "t": "rank 4:",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0"
+       },
+       {
+        "kind": "span",
+        "t": "d0",
+        "mono": true,
+        "w": 48,
+        "c": [
+         "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+        ],
+        "beats": [
+         "m1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "d1",
+        "mono": true,
+        "w": 32,
+        "c": [
+         "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+        ],
+        "beats": [
+         "m1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "d2",
+        "mono": true,
+        "w": 36,
+        "c": [
+         "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+        ],
+        "beats": [
+         "m1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "d3",
+        "mono": true,
+        "w": 42,
+        "c": [
+         "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+        ],
+        "beats": [
+         "m1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "d0/d0",
+        "mono": true,
+        "w": 70,
+        "c": [
+         "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+        ],
+        "beats": [
+         "m2"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "… 78 more spans …",
+        "c": [
+         "computed:sum(4**d for d in range(1, 4)) = 4 + 16 + 64 = 84"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "d3/d3/d3",
+        "mono": true,
+        "w": 96,
+        "c": [
+         "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+        ],
+        "beats": [
+         "m3"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t1: rank 4's own"
+       }
+      ]
+     }
+    ]
+   },
+   "note": {
+    "t": "Each green box is one timed span: one mkdir. Box widths only show that spans differ; each rank ends at its own t1. The gaps between boxes are loop work: inside the window t0 to t1, so in ops_per_s, but in no latency. In this example 8 ranks make 672 spans.",
+    "c": [
+     "facts:phases[2].span",
+     "facts:phases[2].outside",
+     "computed:2 nodes x 4 ranks per node = 8 ranks; 8 x 84 = 672 mkdirs"
+    ]
+   }
+  },
+  {
+   "num": 4,
+   "phase": 3,
+   "timed": false,
+   "beats": [
+    "v1"
+   ],
+   "title": {
+    "t": "Verify",
+    "c": [
+     "facts:phases[3].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: checks, no op span",
+    "c": [
+     "facts:phases[3].timed",
+     "facts:phases[3].outside"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[3].timed"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": {
+        "t": "scandir ×85",
+        "c": [
+         "computed:1 top directory + 4 + 16 = 21 directories with children, plus 64 leaves = 85 scandirs per rank"
+        ]
+       },
+       "sub": "names and entry types of its tree",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "rows": [
+          "t0",
+          "a1",
+          "a2",
+          "a3"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": {
+        "t": "scandir ×85",
+        "c": [
+         "computed:1 top directory + 4 + 16 = 21 directories with children, plus 64 leaves = 85 scandirs per rank"
+        ]
+       },
+       "sub": "the same check of rank-00004/",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "rows": [
+          "t4",
+          "b1"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "A missing, extra, or non-directory entry fails the run with verify_mismatch (exit 4). A storage error in a listing leaves that subtree unchecked, verify checks the rest, and the run ends with scenario_error.",
+    "c": [
+     "facts:phases[3].outside"
+    ]
+   }
+  },
+  {
+   "num": 5,
+   "phase": 4,
+   "timed": false,
+   "beats": [
+    "d1"
+   ],
+   "title": {
+    "t": "Teardown",
+    "c": [
+     "facts:phases[4].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: no op span",
+    "c": [
+     "facts:phases[4].timed",
+     "facts:phases[4].outside"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[4].timed"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "rmdir ×84, then rank-00000",
+       "sub": "reverse order: children before parents",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "d1",
+         "rows": [
+          "a3",
+          "a2",
+          "a1",
+          "t0"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "rmdir ×84, then rank-00004",
+       "sub": "its own tree, the same way",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "d1",
+         "rows": [
+          "b1",
+          "t4"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "Each rank's teardown lists nothing and ignores an entry already gone. After a meeting of all ranks, rank 0, which created the workdir, lists it with scandir and removes it."
+  },
+  {
+   "num": 6,
+   "kind": "meaning",
+   "beats": [
+    "m"
+   ],
+   "title": "What the reported numbers mean",
+   "rows": [
+    {
+     "lead": {
+      "t": "ops_per_s",
+      "c": [
+       "facts:metrics[0].name"
+      ]
+     },
+     "text": {
+      "t": "mkdirs of all ranks / the longest rank window (t1 − t0), shown as dirs/s. Higher is better. It holds the loop work between spans, so on a fast target PRISM's own cost bounds it.",
+      "c": [
+       "facts:metrics[0].formula",
+       "facts:metrics[0].unit",
+       "facts:metrics[0].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "latency p50 / p99",
+      "c": [
+       "facts:metrics[1].name"
+      ]
+     },
+     "text": {
+      "t": "nearest-rank percentiles of the spans (green boxes) of all ranks: one mkdir each. p99 needs 100 samples: null at 1 rank (84), present in this example (672).",
+      "c": [
+       "facts:metrics[1].formula",
+       "facts:metrics[1].read",
+       "computed:2 nodes x 4 ranks per node = 8 ranks; 8 x 84 = 672 mkdirs"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "straggler_ratio",
+      "c": [
+       "facts:metrics[2].name"
+      ]
+     },
+     "text": {
+      "t": "the slowest rank's window over the lower median of the windows; 1.0 means every rank built its tree in the same time.",
+      "c": [
+       "facts:metrics[2].formula",
+       "facts:metrics[2].read"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "root": "<target>/prism-<run_id>/",
+  "rows": [
+   {
+    "id": "t0",
+    "text": "rank-00000/  rank 0's top dir"
+   },
+   {
+    "id": "a1",
+    "indent": 1,
+    "text": {
+     "t": "d0/ d1/ d2/ d3/    ops 1-4",
+     "c": [
+      "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+     ]
+    }
+   },
+   {
+    "id": "a2",
+    "indent": 2,
+    "text": {
+     "t": "d0/d0/ … d3/d3/  ops 5-20",
+     "c": [
+      "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+     ]
+    }
+   },
+   {
+    "id": "a3",
+    "indent": 3,
+    "text": {
+     "t": "64 at level 3  ops 21-84",
+     "c": [
+      "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+     ]
+    }
+   },
+   {
+    "id": "o1",
+    "dim": true,
+    "text": "rank-00001/ … rank-00003/"
+   },
+   {
+    "id": "t4",
+    "text": "rank-00004/  rank 4's top dir"
+   },
+   {
+    "id": "b1",
+    "indent": 1,
+    "text": {
+     "t": "the same 84 directories",
+     "c": [
+      "computed:sum(4**d for d in range(1, 4)) = 4 + 16 + 64 = 84"
+     ]
+    }
+   },
+   {
+    "id": "o5",
+    "dim": true,
+    "text": "rank-00005/ … rank-00007/"
+   }
+  ]
+ }
+}

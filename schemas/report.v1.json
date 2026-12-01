@@ -1,0 +1,4378 @@
+{
+  "$defs": {
+    "AgentCostRow": {
+      "additionalProperties": false,
+      "description": "One agent scenario's steady cell on a shared target beside one node-local\ncell of its run, phase, params but `iterations`, ranks per node, and agents\nper rank, as `_agent_cost` pairs them at the same placement or falls back to\none node. `world_size` and `num_nodes` are the shared cell's. A shared cell\nwith no such partner has `state` `unpaired` with its reason in `reasons`.\n`profile` hashes the run and the params but `iterations` and\n`agents_per_rank`, which the cells of one sweep shape share. Each cost is the\nshared cell's latency aggregate minus the node-local cell's: the medians,\nthen the shared min minus the node-local max and the shared max minus the\nnode-local min (docs/summary.md, `agent_cost`).",
+      "properties": {
+        "agents_per_rank": {
+          "title": "Agents Per Rank",
+          "type": "integer"
+        },
+        "caveats": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Caveats",
+          "type": "array"
+        },
+        "confounds": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Confounds",
+          "type": "array"
+        },
+        "cost_p50_high_ns": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cost P50 High Ns"
+        },
+        "cost_p50_low_ns": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cost P50 Low Ns"
+        },
+        "cost_p50_ns": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cost P50 Ns"
+        },
+        "cost_p99_high_ns": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cost P99 High Ns"
+        },
+        "cost_p99_low_ns": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cost P99 Low Ns"
+        },
+        "cost_p99_ns": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cost P99 Ns"
+        },
+        "cost_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cost Share"
+        },
+        "local_cell": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Local Cell"
+        },
+        "local_failed_tests": {
+          "additionalProperties": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "default": {},
+          "title": "Local Failed Tests",
+          "type": "object"
+        },
+        "local_fs_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Local Fs Type"
+        },
+        "local_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Local Label"
+        },
+        "local_p99_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Local P99 Ratio"
+        },
+        "local_verdict": {
+          "anyOf": [
+            {
+              "enum": [
+                "pass",
+                "fail",
+                "mixed",
+                "hollow"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Local Verdict"
+        },
+        "num_nodes": {
+          "title": "Num Nodes",
+          "type": "integer"
+        },
+        "part_cost_ms": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Part Cost Ms"
+        },
+        "phase": {
+          "title": "Phase",
+          "type": "string"
+        },
+        "profile": {
+          "title": "Profile",
+          "type": "string"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "run_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Run Name"
+        },
+        "scenario": {
+          "title": "Scenario",
+          "type": "string"
+        },
+        "share_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Share Reason"
+        },
+        "shared_cell": {
+          "title": "Shared Cell",
+          "type": "string"
+        },
+        "shared_fs_type": {
+          "title": "Shared Fs Type",
+          "type": "string"
+        },
+        "shared_label": {
+          "title": "Shared Label",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "paired",
+            "hollow",
+            "unpaired"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "think": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Think"
+        },
+        "think_p50_ns": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Think P50 Ns"
+        },
+        "world_size": {
+          "title": "World Size",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "scenario",
+        "phase",
+        "run_name",
+        "profile",
+        "shared_cell",
+        "shared_label",
+        "shared_fs_type",
+        "world_size",
+        "num_nodes",
+        "agents_per_rank",
+        "state",
+        "reasons"
+      ],
+      "title": "AgentCostRow",
+      "type": "object"
+    },
+    "AgentScalingRow": {
+      "additionalProperties": false,
+      "description": "One sweep of the steady cells of an agent scenario, `agent.session` or\n`agent.tools`, found in `cells`, as `_agent_scaling` finds it, judged by\n`judge_scaling`. `sweep` is `agents` for agents per rank at 1 rank\non 1 node, or `nodes` for 1 rank per node. `run_name` is the `--run` name,\nNone without runs. `phase` is the steady phase it judges, `steady`, or\n`steady-<episode>` for each episode of a record with `episodes` above 1,\neach its own sweep. `held` is what the level 1 cell held fixed, None when\nlevel 1 has no `ok` record.",
+      "properties": {
+        "basis": {
+          "default": "literal",
+          "enum": [
+            "literal",
+            "think"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "first_slow": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "First Slow"
+        },
+        "frontier_kind": {
+          "enum": [
+            "between",
+            "fails at",
+            "at least",
+            "unknown beyond",
+            "last good",
+            "nonmonotonic",
+            "no reference",
+            "noisy reference",
+            "confounded at 1"
+          ],
+          "title": "Frontier Kind",
+          "type": "string"
+        },
+        "held": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeldLine"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "last_good": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Good"
+        },
+        "levels": {
+          "items": {
+            "$ref": "#/$defs/ScalingLevel"
+          },
+          "title": "Levels",
+          "type": "array"
+        },
+        "mixed": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Mixed",
+          "type": "array"
+        },
+        "nonmonotonic": {
+          "title": "Nonmonotonic",
+          "type": "boolean"
+        },
+        "phase": {
+          "default": "steady",
+          "title": "Phase",
+          "type": "string"
+        },
+        "reference_spread": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reference Spread"
+        },
+        "run_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Run Name"
+        },
+        "scenario": {
+          "title": "Scenario",
+          "type": "string"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Scope"
+        },
+        "stop_confound": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Stop Confound"
+        },
+        "sweep": {
+          "enum": [
+            "agents",
+            "nodes"
+          ],
+          "title": "Sweep",
+          "type": "string"
+        },
+        "target_label": {
+          "title": "Target Label",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "levels",
+        "last_good",
+        "first_slow",
+        "mixed",
+        "nonmonotonic",
+        "reference_spread",
+        "frontier_kind",
+        "text",
+        "scope",
+        "stop_confound",
+        "scenario",
+        "target_label",
+        "run_name",
+        "sweep"
+      ],
+      "title": "AgentScalingRow",
+      "type": "object"
+    },
+    "Aggregate": {
+      "additionalProperties": false,
+      "description": "One metric over a cell's repeats: the lower median, the min, and the max, as\n`evaluate.AGGREGATES` computes them.",
+      "properties": {
+        "max": {
+          "title": "Max",
+          "type": "number"
+        },
+        "median": {
+          "title": "Median",
+          "type": "number"
+        },
+        "min": {
+          "title": "Min",
+          "type": "number"
+        }
+      },
+      "required": [
+        "median",
+        "min",
+        "max"
+      ],
+      "title": "Aggregate",
+      "type": "object"
+    },
+    "AppendNode": {
+      "additionalProperties": false,
+      "description": "Counts for the writers of one node. The tally excludes foreign chunks.",
+      "properties": {
+        "appended": {
+          "minimum": 0,
+          "title": "Appended",
+          "type": "integer"
+        },
+        "duplicated": {
+          "minimum": 0,
+          "title": "Duplicated",
+          "type": "integer"
+        },
+        "lost": {
+          "minimum": 0,
+          "title": "Lost",
+          "type": "integer"
+        },
+        "lost_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lost Share"
+        },
+        "node": {
+          "minimum": 0,
+          "title": "Node",
+          "type": "integer"
+        },
+        "out_of_order": {
+          "minimum": 0,
+          "title": "Out Of Order",
+          "type": "integer"
+        },
+        "torn": {
+          "minimum": 0,
+          "title": "Torn",
+          "type": "integer"
+        },
+        "writers": {
+          "minimum": 0,
+          "title": "Writers",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "node",
+        "writers",
+        "appended",
+        "lost",
+        "torn",
+        "duplicated",
+        "out_of_order",
+        "lost_share"
+      ],
+      "title": "AppendNode",
+      "type": "object"
+    },
+    "AppendOutcome": {
+      "additionalProperties": false,
+      "description": "What rank 0 found when it read back a log that every writer of a phase\nappended whole records to. `witness` maps each nonzero count among `lost`,\n`torn`, `duplicated`, `out_of_order`, and `foreign` to its first example.\ndocs/metrics.md defines each field.",
+      "properties": {
+        "appended": {
+          "minimum": 0,
+          "title": "Appended",
+          "type": "integer"
+        },
+        "by_node": {
+          "items": {
+            "$ref": "#/$defs/AppendNode"
+          },
+          "title": "By Node",
+          "type": "array"
+        },
+        "duplicated": {
+          "minimum": 0,
+          "title": "Duplicated",
+          "type": "integer"
+        },
+        "foreign": {
+          "minimum": 0,
+          "title": "Foreign",
+          "type": "integer"
+        },
+        "lost": {
+          "minimum": 0,
+          "title": "Lost",
+          "type": "integer"
+        },
+        "lost_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lost Share"
+        },
+        "out_of_order": {
+          "minimum": 0,
+          "title": "Out Of Order",
+          "type": "integer"
+        },
+        "torn": {
+          "minimum": 0,
+          "title": "Torn",
+          "type": "integer"
+        },
+        "witness": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Witness",
+          "type": "object"
+        },
+        "writers": {
+          "minimum": 0,
+          "title": "Writers",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "writers",
+        "appended",
+        "lost",
+        "torn",
+        "duplicated",
+        "out_of_order",
+        "foreign",
+        "lost_share",
+        "by_node",
+        "witness"
+      ],
+      "title": "AppendOutcome",
+      "type": "object"
+    },
+    "CampaignRow": {
+      "additionalProperties": false,
+      "description": "One campaign dir of `prism report`: its `name` in the report,\nits `nonce`, the `records` in its `records` dir, its attempts that ended,\ncanaries included, its `lost` and `not_started` attempts, and the `verdict`\nof the plan on its records. `anchor_drift` and `anchor_state` are what\n`anchor_drift` gives for its anchor's runs, and `outside_window` is what\n`outside_window` counts. A true `anchor_drift_lower_bound` means the drift\nis at least `anchor_drift`. `max_job_minutes` is the time limit of each\nattempt from the campaign's `campaign.json`. `sbatch` holds the directives\nthat `campaign_sbatch` gives from the campaign dir's site copy, which its\nlast submit or a status rebuild wrote.",
+      "properties": {
+        "anchor_drift": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Anchor Drift"
+        },
+        "anchor_drift_lower_bound": {
+          "default": false,
+          "title": "Anchor Drift Lower Bound",
+          "type": "boolean"
+        },
+        "anchor_state": {
+          "enum": [
+            "ok",
+            "drifted",
+            "unknown",
+            "none"
+          ],
+          "title": "Anchor State",
+          "type": "string"
+        },
+        "attempts": {
+          "title": "Attempts",
+          "type": "integer"
+        },
+        "lost": {
+          "title": "Lost",
+          "type": "integer"
+        },
+        "max_job_minutes": {
+          "title": "Max Job Minutes",
+          "type": "integer"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "nonce": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Nonce"
+        },
+        "not_started": {
+          "title": "Not Started",
+          "type": "integer"
+        },
+        "outside_window": {
+          "title": "Outside Window",
+          "type": "integer"
+        },
+        "records": {
+          "title": "Records",
+          "type": "integer"
+        },
+        "sbatch": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Sbatch",
+          "type": "array"
+        },
+        "verdict": {
+          "enum": [
+            "pass",
+            "fail",
+            "inconclusive"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "nonce",
+        "records",
+        "attempts",
+        "lost",
+        "not_started",
+        "max_job_minutes",
+        "verdict",
+        "anchor_drift",
+        "anchor_state",
+        "outside_window"
+      ],
+      "title": "CampaignRow",
+      "type": "object"
+    },
+    "CapacitySurfaceRow": {
+      "additionalProperties": false,
+      "description": "One `agent_scaling` row with what a capacity view draws of it, as\n`_capacity_surface` gathers it: its levels from 1 to the highest tested,\neach tested level's numbers, the level with the most steps per second per\nnode, the tests that failed at the first slow level, the per-step values\nthat moved, and for a `nodes` sweep on a shared target its result in agents\n(docs/summary.md, `capacity_surface`).",
+      "properties": {
+        "agents_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Agents Text"
+        },
+        "binding": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Binding"
+        },
+        "first_slow": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "First Slow"
+        },
+        "frontier": {
+          "title": "Frontier",
+          "type": "string"
+        },
+        "frontier_kind": {
+          "enum": [
+            "between",
+            "fails at",
+            "at least",
+            "unknown beyond",
+            "last good",
+            "nonmonotonic",
+            "no reference",
+            "noisy reference",
+            "confounded at 1"
+          ],
+          "title": "Frontier Kind",
+          "type": "string"
+        },
+        "fs_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fs Type"
+        },
+        "held": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeldLine"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_good": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Good"
+        },
+        "levels": {
+          "items": {
+            "$ref": "#/$defs/SurfaceLevel"
+          },
+          "title": "Levels",
+          "type": "array"
+        },
+        "peak": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Peak"
+        },
+        "phase": {
+          "title": "Phase",
+          "type": "string"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "shared",
+                "node-local control"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Role"
+        },
+        "run_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Run Name"
+        },
+        "scenario": {
+          "title": "Scenario",
+          "type": "string"
+        },
+        "signals": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Signals"
+        },
+        "strip": {
+          "items": {
+            "$ref": "#/$defs/StripLevel"
+          },
+          "title": "Strip",
+          "type": "array"
+        },
+        "sweep": {
+          "enum": [
+            "agents",
+            "nodes"
+          ],
+          "title": "Sweep",
+          "type": "string"
+        },
+        "target_label": {
+          "title": "Target Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario",
+        "phase",
+        "target_label",
+        "run_name",
+        "sweep",
+        "fs_type",
+        "role",
+        "held",
+        "frontier",
+        "frontier_kind",
+        "last_good",
+        "first_slow",
+        "peak",
+        "strip",
+        "levels",
+        "binding",
+        "signals",
+        "agents_text"
+      ],
+      "title": "CapacitySurfaceRow",
+      "type": "object"
+    },
+    "CriterionResult": {
+      "description": "The outcome of one criterion on one matrix cell of its job, the cell given as\nits matrix values, such as `{\"ranks\": 4}`. `target` is the job's plan target,\na name or a list of names, `baseline_target` the criterion's, and `repeats`\nthe cell's planned repeats on `target`. `observed` is the aggregate over the\ncell's repeats in the record's base unit, or for a `baseline_target` criterion\nthe ratio of the two targets' aggregates, or their difference under `compare`\n`difference`, None unless every repeat gave a value. A latency percentile\nenters it as each repeat's recorded value held inside the range that\n`stats.percentile_bounds` gives. `reason` says why the result is\n`inconclusive`, or why a `fail` came from semantics or verify, and is None\notherwise. `open_from_ns` is the edge when `observed` is a fio latency lower\nbound. A result that judges the cell's records rather than a criterion has\nmetric `records`, `semantics`, `verify`, or `survivorship` and None for every\ncriterion field.",
+      "properties": {
+        "aggregate": {
+          "anyOf": [
+            {
+              "enum": [
+                "min",
+                "median",
+                "max"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Aggregate"
+        },
+        "baseline_target": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Baseline Target"
+        },
+        "cell": {
+          "additionalProperties": true,
+          "title": "Cell",
+          "type": "object"
+        },
+        "compare": {
+          "anyOf": [
+            {
+              "enum": [
+                "ratio",
+                "difference"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Compare"
+        },
+        "job": {
+          "title": "Job",
+          "type": "string"
+        },
+        "metric": {
+          "title": "Metric",
+          "type": "string"
+        },
+        "observed": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Observed"
+        },
+        "op": {
+          "anyOf": [
+            {
+              "enum": [
+                ">=",
+                "<="
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Op"
+        },
+        "open_from_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Open From Ns"
+        },
+        "phase": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Phase"
+        },
+        "plane": {
+          "anyOf": [
+            {
+              "enum": [
+                "workspace",
+                "environment",
+                "record",
+                "coordination",
+                "artifact",
+                "lifecycle"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Plane"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        },
+        "repeats": {
+          "title": "Repeats",
+          "type": "integer"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "title": "Target"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "verdict": {
+          "enum": [
+            "pass",
+            "fail",
+            "inconclusive"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        }
+      },
+      "required": [
+        "job",
+        "cell",
+        "target",
+        "baseline_target",
+        "repeats",
+        "phase",
+        "metric",
+        "aggregate",
+        "observed",
+        "op",
+        "value",
+        "unit",
+        "verdict",
+        "reason"
+      ],
+      "title": "CriterionResult",
+      "type": "object"
+    },
+    "Disclosure": {
+      "additionalProperties": false,
+      "description": "The `prism.disclosure/v1` document. `versions` are the records' distinct\nPRISM versions, and `builds` and `bundles` their distinct source and bundle\ndigests, `not recorded` standing for a missing one.\n`schedule` lists every overlap of two runs on one system among the\n`schedule_checked` records, and `idle` counts their `client_idle` values.",
+      "properties": {
+        "builds": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Builds",
+          "type": "array"
+        },
+        "bundles": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Bundles",
+          "type": "array"
+        },
+        "idle": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "propertyNames": {
+            "enum": [
+              "true",
+              "false",
+              "unknown"
+            ]
+          },
+          "title": "Idle",
+          "type": "object"
+        },
+        "schedule": {
+          "items": {
+            "$ref": "#/$defs/Overlap"
+          },
+          "title": "Schedule",
+          "type": "array"
+        },
+        "schedule_checked": {
+          "title": "Schedule Checked",
+          "type": "integer"
+        },
+        "schema": {
+          "const": "prism.disclosure/v1",
+          "default": "prism.disclosure/v1",
+          "title": "Schema",
+          "type": "string"
+        },
+        "site": {
+          "$ref": "#/$defs/Site"
+        },
+        "systems": {
+          "items": {
+            "$ref": "#/$defs/SystemFacts"
+          },
+          "title": "Systems",
+          "type": "array"
+        },
+        "versions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Versions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "versions",
+        "builds",
+        "bundles",
+        "site",
+        "systems",
+        "schedule",
+        "schedule_checked",
+        "idle"
+      ],
+      "title": "Disclosure",
+      "type": "object"
+    },
+    "HeldLine": {
+      "additionalProperties": false,
+      "description": "What a cell of agent steps held fixed, in words copied from its records:\nthe step model, the think time, the workload words of its params, the ranks\nper node, the effective CPUs, the mount, the client, and the build. `short`\njoins the step, think, file count, tree size, share, peer reads, ranks per\nnode, and effective CPUs, and `text` joins them all.",
+      "properties": {
+        "build": {
+          "title": "Build",
+          "type": "string"
+        },
+        "client": {
+          "title": "Client",
+          "type": "string"
+        },
+        "effective_cpus": {
+          "title": "Effective Cpus",
+          "type": "string"
+        },
+        "mount": {
+          "title": "Mount",
+          "type": "string"
+        },
+        "placement": {
+          "title": "Placement",
+          "type": "string"
+        },
+        "short": {
+          "title": "Short",
+          "type": "string"
+        },
+        "step": {
+          "title": "Step",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "think": {
+          "title": "Think",
+          "type": "string"
+        },
+        "workload": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Workload",
+          "type": "array"
+        }
+      },
+      "required": [
+        "step",
+        "think",
+        "workload",
+        "placement",
+        "effective_cpus",
+        "mount",
+        "client",
+        "build",
+        "short",
+        "text"
+      ],
+      "title": "HeldLine",
+      "type": "object"
+    },
+    "LeadEntry": {
+      "additionalProperties": false,
+      "description": "One shared target's cell at one level of a `lead_map` row, with its value\nof the row's metric.",
+      "properties": {
+        "cell": {
+          "title": "Cell",
+          "type": "string"
+        },
+        "system": {
+          "title": "System",
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/Aggregate"
+        }
+      },
+      "required": [
+        "system",
+        "cell",
+        "value"
+      ],
+      "title": "LeadEntry",
+      "type": "object"
+    },
+    "LeadLevel": {
+      "additionalProperties": false,
+      "description": "One level of a `lead_map` row, as `_lead_level` judges it. `entries` are\nin lead order, and `groups` holds their systems by `lead_groups`, best\nfirst. `leader` and `ratio`, the next group's best median over the\nleader's median for a latency or the leader's over it for a rate, are set\nwhen `margin` is `stands` or `replicate`. `confounds` holds what any two\nsystems' records differ in and each system's confounded sweep level, and\n`hollow` why a system's cell is hollow,\nas `_hollow` names it after `<system>: `.",
+      "properties": {
+        "confounds": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Confounds",
+          "type": "array"
+        },
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/LeadEntry"
+          },
+          "title": "Entries",
+          "type": "array"
+        },
+        "groups": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Groups",
+          "type": "array"
+        },
+        "hollow": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Hollow",
+          "type": "array"
+        },
+        "leader": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Leader"
+        },
+        "level": {
+          "title": "Level",
+          "type": "integer"
+        },
+        "margin": {
+          "enum": [
+            "stands",
+            "replicate",
+            "tie",
+            "confounded",
+            "hollow",
+            "one system"
+          ],
+          "title": "Margin",
+          "type": "string"
+        },
+        "ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ratio"
+        }
+      },
+      "required": [
+        "level",
+        "entries",
+        "groups",
+        "margin"
+      ],
+      "title": "LeadLevel",
+      "type": "object"
+    },
+    "LeadMapRow": {
+      "additionalProperties": false,
+      "description": "Which shared target leads each level of one sweep of one `agent.session`\nprofile, the params but `iterations` and `agents_per_rank`, that two or\nmore shared targets ran, as `_lead_map` finds it. `sweep` is `agents` for\nagents per rank at 1 rank on 1 node, or `nodes` for 1 rank per node at\n`agents_per_node`. `held` is the held line of the profile without its\neffective CPUs, and `text` states the levels each system leads and\nwhere the lead changes (docs/summary.md, `lead_map`).",
+      "properties": {
+        "agents_per_node": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Agents Per Node"
+        },
+        "held": {
+          "title": "Held",
+          "type": "string"
+        },
+        "levels": {
+          "items": {
+            "$ref": "#/$defs/LeadLevel"
+          },
+          "title": "Levels",
+          "type": "array"
+        },
+        "metric": {
+          "enum": [
+            "latency_p50_ns",
+            "ops_per_s_per_node"
+          ],
+          "title": "Metric",
+          "type": "string"
+        },
+        "phase": {
+          "title": "Phase",
+          "type": "string"
+        },
+        "profile": {
+          "title": "Profile",
+          "type": "string"
+        },
+        "sweep": {
+          "enum": [
+            "agents",
+            "nodes"
+          ],
+          "title": "Sweep",
+          "type": "string"
+        },
+        "systems": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Systems",
+          "type": "array"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "phase",
+        "sweep",
+        "agents_per_node",
+        "profile",
+        "held",
+        "metric",
+        "systems",
+        "levels",
+        "text"
+      ],
+      "title": "LeadMapRow",
+      "type": "object"
+    },
+    "Leftovers": {
+      "additionalProperties": false,
+      "description": "What the removals of a phase could not remove at once. `witness` names the\nfirst leftover, and is None when every count is 0. docs/metrics.md defines\neach field.",
+      "properties": {
+        "enotempty": {
+          "minimum": 0,
+          "title": "Enotempty",
+          "type": "integer"
+        },
+        "fallbacks": {
+          "minimum": 0,
+          "title": "Fallbacks",
+          "type": "integer"
+        },
+        "retries": {
+          "minimum": 0,
+          "title": "Retries",
+          "type": "integer"
+        },
+        "silly_renamed": {
+          "minimum": 0,
+          "title": "Silly Renamed",
+          "type": "integer"
+        },
+        "witness": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Witness"
+        }
+      },
+      "required": [
+        "fallbacks",
+        "retries",
+        "silly_renamed",
+        "enotempty",
+        "witness"
+      ],
+      "title": "Leftovers",
+      "type": "object"
+    },
+    "LockWait": {
+      "additionalProperties": false,
+      "description": "The waits for one lock, or one kind of lock, in a phase, pooled over every\ncontender, and the holds that followed them. `witness` describes the longest\nwait, and is None with no acquisition. docs/metrics.md defines each field.",
+      "properties": {
+        "acquisitions": {
+          "minimum": 0,
+          "title": "Acquisitions",
+          "type": "integer"
+        },
+        "contenders": {
+          "minimum": 0,
+          "title": "Contenders",
+          "type": "integer"
+        },
+        "hold_max_ns": {
+          "minimum": 0,
+          "title": "Hold Max Ns",
+          "type": "integer"
+        },
+        "hold_p50_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Hold P50 Ns"
+        },
+        "hold_p99_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Hold P99 Ns"
+        },
+        "jain_fairness": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Jain Fairness"
+        },
+        "lock": {
+          "title": "Lock",
+          "type": "string"
+        },
+        "starved": {
+          "minimum": 0,
+          "title": "Starved",
+          "type": "integer"
+        },
+        "wait_max_ns": {
+          "minimum": 0,
+          "title": "Wait Max Ns",
+          "type": "integer"
+        },
+        "wait_p50_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Wait P50 Ns"
+        },
+        "wait_p999_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Wait P999 Ns"
+        },
+        "wait_p99_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Wait P99 Ns"
+        },
+        "wait_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Wait Share"
+        },
+        "waits_over_10s": {
+          "minimum": 0,
+          "title": "Waits Over 10S",
+          "type": "integer"
+        },
+        "waits_over_1s": {
+          "minimum": 0,
+          "title": "Waits Over 1S",
+          "type": "integer"
+        },
+        "witness": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Witness"
+        }
+      },
+      "required": [
+        "lock",
+        "contenders",
+        "acquisitions",
+        "wait_p50_ns",
+        "wait_p99_ns",
+        "wait_p999_ns",
+        "wait_max_ns",
+        "waits_over_1s",
+        "waits_over_10s",
+        "hold_p50_ns",
+        "hold_p99_ns",
+        "hold_max_ns",
+        "wait_share",
+        "jain_fairness",
+        "starved",
+        "witness"
+      ],
+      "title": "LockWait",
+      "type": "object"
+    },
+    "MissingJob": {
+      "additionalProperties": false,
+      "description": "A planned JobSpec with no `ok` record, as the summary's `missing_jobs`\nlists it, its `target` renamed by `--label`. The report document leaves out\nthe summary entry's `records` key.",
+      "properties": {
+        "job": {
+          "title": "Job",
+          "type": "string"
+        },
+        "job_id": {
+          "title": "Job Id",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": true,
+          "title": "Params",
+          "type": "object"
+        },
+        "ranks": {
+          "title": "Ranks",
+          "type": "integer"
+        },
+        "repeat_index": {
+          "title": "Repeat Index",
+          "type": "integer"
+        },
+        "scenario": {
+          "title": "Scenario",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string"
+        }
+      },
+      "required": [
+        "job_id",
+        "job",
+        "repeat_index",
+        "scenario",
+        "target",
+        "ranks",
+        "params"
+      ],
+      "title": "MissingJob",
+      "type": "object"
+    },
+    "NoiseBand": {
+      "additionalProperties": false,
+      "description": "The A/A band of one target and metric: `band`, the largest `log_ratio` of\nthe target's `replication` rows of the metric that are not `missing`,\n`hollow`, or `not comparable`, `factor`, its exponential, `cells`, how many\nrows it was taken over, and `worst`, the cell and phase of the row that set\nit.",
+      "properties": {
+        "band": {
+          "title": "Band",
+          "type": "number"
+        },
+        "cells": {
+          "title": "Cells",
+          "type": "integer"
+        },
+        "export": {
+          "title": "Export",
+          "type": "string"
+        },
+        "factor": {
+          "title": "Factor",
+          "type": "number"
+        },
+        "fs_type": {
+          "title": "Fs Type",
+          "type": "string"
+        },
+        "metric": {
+          "enum": [
+            "ops_per_s",
+            "throughput_bps",
+            "latency_p50_ns",
+            "latency_p99_ns"
+          ],
+          "title": "Metric",
+          "type": "string"
+        },
+        "target_label": {
+          "title": "Target Label",
+          "type": "string"
+        },
+        "worst": {
+          "title": "Worst",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target_label",
+        "fs_type",
+        "export",
+        "metric",
+        "band",
+        "factor",
+        "cells",
+        "worst"
+      ],
+      "title": "NoiseBand",
+      "type": "object"
+    },
+    "NoiseCampaign": {
+      "additionalProperties": false,
+      "description": "One campaign a noise document was measured from: its name in the report,\nits nonce, its records, and the least `started_at` and greatest\n`finished_at` of them, None without a record.",
+      "properties": {
+        "first_start": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "First Start"
+        },
+        "last_end": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last End"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "nonce": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Nonce"
+        },
+        "records": {
+          "title": "Records",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "nonce",
+        "first_start",
+        "last_end",
+        "records"
+      ],
+      "title": "NoiseCampaign",
+      "type": "object"
+    },
+    "NoiseDoc": {
+      "additionalProperties": false,
+      "description": "The `prism.noise/v1` document that `prism report --campaign` writes as\n`noise.json` for two or more campaigns of the plan `plan`, and that\n`--noise` reads. `source_digest` is the one build of every record, None\nwhen they ran several or name none. `days_apart` is the least number of UTC\ndays between the campaigns' first starts, None when fewer than two\ncampaigns have a record. `valid` is false, with `why`, when `days_apart` is\nNone or 0, when a record names no build, or when the records ran more than\none build, because then the campaigns' spread is not known to be the\nsystem's day-to-day noise.",
+      "properties": {
+        "bands": {
+          "items": {
+            "$ref": "#/$defs/NoiseBand"
+          },
+          "title": "Bands",
+          "type": "array"
+        },
+        "campaigns": {
+          "items": {
+            "$ref": "#/$defs/NoiseCampaign"
+          },
+          "title": "Campaigns",
+          "type": "array"
+        },
+        "days_apart": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Days Apart"
+        },
+        "excluded": {
+          "items": {
+            "$ref": "#/$defs/NoiseExcluded"
+          },
+          "title": "Excluded",
+          "type": "array"
+        },
+        "plan": {
+          "title": "Plan",
+          "type": "string"
+        },
+        "schema": {
+          "const": "prism.noise/v1",
+          "default": "prism.noise/v1",
+          "title": "Schema",
+          "type": "string"
+        },
+        "source_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Digest"
+        },
+        "valid": {
+          "title": "Valid",
+          "type": "boolean"
+        },
+        "why": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Why"
+        }
+      },
+      "required": [
+        "plan",
+        "source_digest",
+        "campaigns",
+        "days_apart",
+        "valid",
+        "why",
+        "bands",
+        "excluded"
+      ],
+      "title": "NoiseDoc",
+      "type": "object"
+    },
+    "NoiseExcluded": {
+      "additionalProperties": false,
+      "description": "A `replication` row that no band was taken over, with its state and\nreason.",
+      "properties": {
+        "cell_label": {
+          "title": "Cell Label",
+          "type": "string"
+        },
+        "metric": {
+          "enum": [
+            "ops_per_s",
+            "throughput_bps",
+            "latency_p50_ns",
+            "latency_p99_ns"
+          ],
+          "title": "Metric",
+          "type": "string"
+        },
+        "phase": {
+          "title": "Phase",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cell_label",
+        "phase",
+        "metric",
+        "reason"
+      ],
+      "title": "NoiseExcluded",
+      "type": "object"
+    },
+    "Overlap": {
+      "additionalProperties": false,
+      "description": "Two runs on one storage system whose windows overlap: `first` started\nfirst, and both ran for `overlap_s` seconds.",
+      "properties": {
+        "first": {
+          "title": "First",
+          "type": "string"
+        },
+        "overlap_s": {
+          "title": "Overlap S",
+          "type": "number"
+        },
+        "second": {
+          "title": "Second",
+          "type": "string"
+        },
+        "system": {
+          "title": "System",
+          "type": "string"
+        }
+      },
+      "required": [
+        "system",
+        "first",
+        "second",
+        "overlap_s"
+      ],
+      "title": "Overlap",
+      "type": "object"
+    },
+    "PhaseHazards": {
+      "additionalProperties": false,
+      "description": "The outcomes of one measured phase that its mount does not promise to\nprevent. Each block is None in a phase that cannot show it.",
+      "properties": {
+        "append": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AppendOutcome"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "leftovers": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Leftovers"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "lock_wait": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LockWait"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "segments": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SegmentOutcome"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sqlite": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SqliteOutcome"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "stale_read": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StaleRead"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "PhaseHazards",
+      "type": "object"
+    },
+    "ReplicationRow": {
+      "additionalProperties": false,
+      "description": "One metric of one `all` cell, phase, role, and pass in the campaigns of\n`prism report --campaign`, as `replication.replication_rows` judges it.\n`export` is the export of the cell's targets, as `target_exports` gives it,\njoined by commas. `medians` holds the cell's median in each campaign, in\n`campaigns` order, None where a campaign lacks the cell. `log_ratio` is the\nnatural log of the largest median over the smallest, None when a campaign\nlacks the cell, and `band` the log of the A/A band that judged the row, None\nwithout one. `pooled_median` is the lower median of the cell's repeats in\nevery campaign. `reason` says why the row is neither `replicated` nor\n`differs`.",
+      "properties": {
+        "band": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Band"
+        },
+        "cell": {
+          "title": "Cell",
+          "type": "string"
+        },
+        "cell_label": {
+          "title": "Cell Label",
+          "type": "string"
+        },
+        "export": {
+          "title": "Export",
+          "type": "string"
+        },
+        "fs_type": {
+          "title": "Fs Type",
+          "type": "string"
+        },
+        "log_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Log Ratio"
+        },
+        "medians": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Medians",
+          "type": "array"
+        },
+        "metric": {
+          "enum": [
+            "ops_per_s",
+            "throughput_bps",
+            "latency_p50_ns",
+            "latency_p99_ns"
+          ],
+          "title": "Metric",
+          "type": "string"
+        },
+        "pass": {
+          "anyOf": [
+            {
+              "enum": [
+                "quiet_pre",
+                "contended",
+                "quiet_post"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pass"
+        },
+        "phase": {
+          "title": "Phase",
+          "type": "string"
+        },
+        "pooled_median": {
+          "title": "Pooled Median",
+          "type": "number"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "victim",
+                "neighbor"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Role"
+        },
+        "scenario": {
+          "title": "Scenario",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "replicated",
+            "differs",
+            "no band",
+            "not comparable",
+            "hollow",
+            "missing"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "target_label": {
+          "title": "Target Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cell",
+        "cell_label",
+        "scenario",
+        "phase",
+        "role",
+        "pass",
+        "target_label",
+        "fs_type",
+        "export",
+        "metric",
+        "medians",
+        "log_ratio",
+        "band",
+        "pooled_median",
+        "state",
+        "reason"
+      ],
+      "title": "ReplicationRow",
+      "type": "object"
+    },
+    "ReportDirection": {
+      "additionalProperties": false,
+      "description": "One IO direction of a phase: its `DirectionRecord` rates, `p99_ns`, and\nits latency's `open_from_ns`.",
+      "properties": {
+        "open_from_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Open From Ns"
+        },
+        "ops_per_s": {
+          "title": "Ops Per S",
+          "type": "number"
+        },
+        "p99_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "P99 Ns"
+        },
+        "throughput_bps": {
+          "title": "Throughput Bps",
+          "type": "number"
+        }
+      },
+      "required": [
+        "throughput_bps",
+        "ops_per_s",
+        "p99_ns"
+      ],
+      "title": "ReportDirection",
+      "type": "object"
+    },
+    "ReportPhase": {
+      "additionalProperties": false,
+      "description": "The unformatted values of the phase, ranks, rate, p99, and timing cells\nof a phase's text row. `open_from_ns` is the latency's, so a\n`p99_ns` at or above it is the lower bound that the p99 cell prints as\n`at least`. `role`, `pass_`, `pass` in JSON, `sweep_nodes`, and\n`window` copy the phase's record fields, which the text row adds to `name`\n(`_phase_name`). `ranks` is the phase's `world_size`, `caveats` the list\n`summary.record_caveats` gives, and `directions`, `slow_ops`,\n`errno_counts`, `hazards`, and `wire_per_op` are None when the record has\nnone.",
+      "properties": {
+        "caveats": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Caveats",
+          "type": "array"
+        },
+        "directions": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/ReportDirection"
+              },
+              "propertyNames": {
+                "enum": [
+                  "read",
+                  "write"
+                ]
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Directions"
+        },
+        "errno_counts": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Errno Counts"
+        },
+        "hazards": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PhaseHazards"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "open_from_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Open From Ns"
+        },
+        "ops_per_s": {
+          "title": "Ops Per S",
+          "type": "number"
+        },
+        "p99_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "P99 Ns"
+        },
+        "pass": {
+          "anyOf": [
+            {
+              "enum": [
+                "quiet_pre",
+                "contended",
+                "quiet_post"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pass"
+        },
+        "ranks": {
+          "title": "Ranks",
+          "type": "integer"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "victim",
+                "neighbor"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        },
+        "slow_ops": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SlowOpRecord"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Slow Ops"
+        },
+        "sweep_nodes": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sweep Nodes"
+        },
+        "throughput_bps": {
+          "title": "Throughput Bps",
+          "type": "number"
+        },
+        "timing_quality": {
+          "enum": [
+            "good",
+            "degraded"
+          ],
+          "title": "Timing Quality",
+          "type": "string"
+        },
+        "window": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Window"
+        },
+        "wire_per_op": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wire Per Op"
+        }
+      },
+      "required": [
+        "name",
+        "ranks",
+        "throughput_bps",
+        "ops_per_s",
+        "p99_ns",
+        "timing_quality",
+        "caveats",
+        "directions",
+        "slow_ops",
+        "errno_counts"
+      ],
+      "title": "ReportPhase",
+      "type": "object"
+    },
+    "ReportRecord": {
+      "additionalProperties": false,
+      "description": "One run record in the JSON report. `teardown` is the record's, None in a\nrecord written before PRISM recorded it. `semantics` is the record's own list\nof POSIX checks, an unpromised violation included, empty when it has none.",
+      "properties": {
+        "job_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Job Id"
+        },
+        "phases": {
+          "items": {
+            "$ref": "#/$defs/ReportPhase"
+          },
+          "title": "Phases",
+          "type": "array"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "scenario": {
+          "title": "Scenario",
+          "type": "string"
+        },
+        "semantics": {
+          "items": {
+            "$ref": "#/$defs/SemanticsCheck"
+          },
+          "title": "Semantics",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "failed",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "target": {
+          "$ref": "#/$defs/ReportTarget"
+        },
+        "teardown": {
+          "anyOf": [
+            {
+              "enum": [
+                "pending",
+                "done",
+                "failed"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Teardown"
+        }
+      },
+      "required": [
+        "run_id",
+        "job_id",
+        "scenario",
+        "status",
+        "teardown",
+        "target",
+        "phases",
+        "semantics"
+      ],
+      "title": "ReportRecord",
+      "type": "object"
+    },
+    "ReportTarget": {
+      "additionalProperties": false,
+      "description": "The keys of a record's `TargetInfo` that the JSON report copies.",
+      "properties": {
+        "fs_type": {
+          "title": "Fs Type",
+          "type": "string"
+        },
+        "mount_options": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Mount Options",
+          "type": "object"
+        },
+        "mount_source": {
+          "title": "Mount Source",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "fs_type",
+        "mount_source",
+        "mount_options"
+      ],
+      "title": "ReportTarget",
+      "type": "object"
+    },
+    "ScalingLevel": {
+      "additionalProperties": false,
+      "description": "One level of a sweep as `judge_scaling` judges it: its verdict, its\nrepeats and how many of them count, and, over the counted repeats, the\nefficiency `rate / (level * R1)`, the p99 over P1, and the slowest agent's\nsteps over the median agent's. `slowest_resolution` is one step over the\nmedian agent's steps, the smallest change of `slowest_ratio` the test can\nsee, and `slowest_note` is `n/a: <n> agent(s)` when the level's counted\nrepeats ran fewer than `MIN_FAIR_AGENTS` agents, where the test cannot\nfail. `cell` is the level's `CellRow.cell` in an `agent_scaling` row, None\nfrom `judge_scaling` and for a level that has no record. `unrecorded`\ncounts the repeats that a plan holds and that left no record, which count\nas repeats that do not count, `degraded` the repeats whose timing is\ndegraded, and `exhausted` the repeats whose phase ran out of work, which\ndo not count either, `busy` the repeats whose client was not idle,\nwhich count, and `unsettled` the repeats of a cell whose records leave it\nunsettled, which do not count. `effective_cpus` lists the distinct\nknown CPU allocations of the ranks of the counted repeats, None when one is\nunknown or none counts. `effective_cpus_bound` lists, when every counted\nrepeat's allocation is hidden above a cgroup namespace root, the distinct\nvisible upper bounds of their ranks that `evidence.hidden_bounds` gives,\nelse None. `throttled_local_us` aggregates the counted repeats' throttled\ntime diagnostic, None unless each has one. Neither changes a verdict or a\nconfound. `cpu_policy` lists, sorted, each distinct reason that a counted\nrepeat's CPU policy readings did not give its allocation, as\n`evidence.policy_gap` names it, and a level without one has no\n`cpu_policy` key, so a summary of records without readings stays as it\nwas. `confound` says why the level does not compare with level 1: its CPU\nallocation, or level 1's, is not proved for the whole phase or differs\nfrom level 1's, level 1's client facts differ between its repeats or are\nnot recorded, or its records differ from level 1's as `evaluate.confounds`\ncompares them, as `scaling_confounds` decides. `failed_tests` counts, by\ntest, the counted repeats that fail each test of the slowdown rule, as\n`_failed_tests` names them, and `marginal` lists the tests whose median\nlies within `SCALING_MARGIN` of its bound, both empty on a hollow level. On\nbusy time, `pooled_p99_ns` is the p99 of the steps of its counted repeats\npooled and `pooled_steps` their count, both None on the literal basis, and\n`idle_agents` counts the agents of its counted repeats whose pauses filled\nthe phase, so they ran no step.",
+      "properties": {
+        "busy": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Busy",
+          "type": "integer"
+        },
+        "cell": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cell"
+        },
+        "confound": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confound"
+        },
+        "cpu_policy": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Cpu Policy",
+          "type": "array"
+        },
+        "degraded": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Degraded",
+          "type": "integer"
+        },
+        "effective_cpus": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective Cpus"
+        },
+        "effective_cpus_bound": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective Cpus Bound"
+        },
+        "efficiency": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Aggregate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exhausted": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Exhausted",
+          "type": "integer"
+        },
+        "failed_tests": {
+          "additionalProperties": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "default": {},
+          "title": "Failed Tests",
+          "type": "object"
+        },
+        "idle_agents": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Idle Agents",
+          "type": "integer"
+        },
+        "level": {
+          "title": "Level",
+          "type": "integer"
+        },
+        "marginal": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Marginal",
+          "type": "array"
+        },
+        "ok_repeats": {
+          "title": "Ok Repeats",
+          "type": "integer"
+        },
+        "p99_ratio": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Aggregate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pooled_p99_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pooled P99 Ns"
+        },
+        "pooled_steps": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pooled Steps"
+        },
+        "repeats": {
+          "title": "Repeats",
+          "type": "integer"
+        },
+        "slowest_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Slowest Note"
+        },
+        "slowest_ratio": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Aggregate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "slowest_resolution": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Aggregate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "throttled_local_us": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Aggregate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "unrecorded": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Unrecorded",
+          "type": "integer"
+        },
+        "unsettled": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Unsettled",
+          "type": "integer"
+        },
+        "verdict": {
+          "enum": [
+            "pass",
+            "fail",
+            "mixed",
+            "hollow"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        }
+      },
+      "required": [
+        "level",
+        "verdict",
+        "repeats",
+        "ok_repeats",
+        "efficiency",
+        "p99_ratio",
+        "slowest_ratio"
+      ],
+      "title": "ScalingLevel",
+      "type": "object"
+    },
+    "SegmentOutcome": {
+      "additionalProperties": false,
+      "description": "What the writers and consumers of one `swarm.eventlog` window met: the\nseals, when consumers first read each seal's manifest line, an upper bound on\neach seal's delay to that read, and the counts of manifest lines, segment\nreads, and tail reads that went wrong. `delay_censored` names the delay\nquantiles whose rank fell among seals first read after the window or never.\n`unbounded` is None in records of builds that did not count it.\ndocs/metrics.md defines each field.",
+      "properties": {
+        "bad_lines": {
+          "minimum": 0,
+          "title": "Bad Lines",
+          "type": "integer"
+        },
+        "censored": {
+          "minimum": 0,
+          "title": "Censored",
+          "type": "integer"
+        },
+        "clock_err_max_ns": {
+          "minimum": 0,
+          "title": "Clock Err Max Ns",
+          "type": "integer"
+        },
+        "dangling_lines": {
+          "minimum": 0,
+          "title": "Dangling Lines",
+          "type": "integer"
+        },
+        "dangling_unresolved": {
+          "minimum": 0,
+          "title": "Dangling Unresolved",
+          "type": "integer"
+        },
+        "delay_censored": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Delay Censored",
+          "type": "array"
+        },
+        "delay_max_ns": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Delay Max Ns"
+        },
+        "delay_p50_ns": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Delay P50 Ns"
+        },
+        "delay_p99_ns": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Delay P99 Ns"
+        },
+        "duplicated_lines": {
+          "minimum": 0,
+          "title": "Duplicated Lines",
+          "type": "integer"
+        },
+        "estale": {
+          "minimum": 0,
+          "title": "Estale",
+          "type": "integer"
+        },
+        "mismatched_reads": {
+          "minimum": 0,
+          "title": "Mismatched Reads",
+          "type": "integer"
+        },
+        "rename_replays": {
+          "minimum": 0,
+          "title": "Rename Replays",
+          "type": "integer"
+        },
+        "seals": {
+          "minimum": 0,
+          "title": "Seals",
+          "type": "integer"
+        },
+        "seen_in_window": {
+          "minimum": 0,
+          "title": "Seen In Window",
+          "type": "integer"
+        },
+        "short_reads": {
+          "minimum": 0,
+          "title": "Short Reads",
+          "type": "integer"
+        },
+        "tail_mismatched_reads": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tail Mismatched Reads"
+        },
+        "tail_zero_filled_reads": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tail Zero Filled Reads"
+        },
+        "torn_tails": {
+          "minimum": 0,
+          "title": "Torn Tails",
+          "type": "integer"
+        },
+        "unbounded": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unbounded"
+        },
+        "unseen": {
+          "minimum": 0,
+          "title": "Unseen",
+          "type": "integer"
+        },
+        "writer_defects": {
+          "minimum": 0,
+          "title": "Writer Defects",
+          "type": "integer"
+        },
+        "zero_filled_reads": {
+          "minimum": 0,
+          "title": "Zero Filled Reads",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seals",
+        "rename_replays",
+        "writer_defects",
+        "seen_in_window",
+        "censored",
+        "unseen",
+        "delay_p50_ns",
+        "delay_p99_ns",
+        "delay_max_ns",
+        "delay_censored",
+        "clock_err_max_ns",
+        "torn_tails",
+        "bad_lines",
+        "duplicated_lines",
+        "dangling_lines",
+        "dangling_unresolved",
+        "short_reads",
+        "zero_filled_reads",
+        "mismatched_reads",
+        "estale",
+        "tail_zero_filled_reads",
+        "tail_mismatched_reads"
+      ],
+      "title": "SegmentOutcome",
+      "type": "object"
+    },
+    "SemanticsCheck": {
+      "additionalProperties": false,
+      "description": "One POSIX property judged over a run. `checked` counts the events the check\njudged, `violations` the ones that broke the property, `timed_out` the ones\nwhose wait passed the scenario's timeout with nothing that broke the property,\n`faults` the storage errors, by syscall and errno as `stat ESTALE`, that the\ncheck's readers met and that it judged as no event, so `checked` leaves them\nout, and `example` describes the first violation, else the first timeout, or\nis None. `calls` counts the calls of the check's reads by syscall, and\n`misses` the calls among them that found no file, by `<syscall> ENOENT`, so\n`misses[\"stat ENOENT\"]` over `calls[\"stat\"]` is the miss rate of stat. Both are\nempty for a check that does not count its calls. Each count is at least 0,\nso counts summed over checks never cancel and a record with a negative count\nfails to load. When nothing counted the events that a check judged, as for\nviolations that a phase recorded without counting its reads, `checked` holds\nonly its violations and timeouts, so `violations` over `checked` is then no\nrate. The property held when\n`violations` and `timed_out` are 0 and `checked` is above 0. A check with all\nthree at 0 judged no event, so it reads not checked. `promised` says whether\nthe run promised the property, by the rule of docs/timing-protocol.md\n(\"Findings\"), and only a promised check with violations or timeouts fails the\nrun.",
+      "properties": {
+        "calls": {
+          "additionalProperties": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": "Calls",
+          "type": "object"
+        },
+        "checked": {
+          "minimum": 0,
+          "title": "Checked",
+          "type": "integer"
+        },
+        "example": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Example"
+        },
+        "faults": {
+          "additionalProperties": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": "Faults",
+          "type": "object"
+        },
+        "misses": {
+          "additionalProperties": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": "Misses",
+          "type": "object"
+        },
+        "promised": {
+          "title": "Promised",
+          "type": "boolean"
+        },
+        "property": {
+          "enum": [
+            "close_to_open",
+            "rename_exclusive",
+            "fcntl_exclusion",
+            "flock_exclusion",
+            "excl_create",
+            "atomic_replace",
+            "no_estale",
+            "append_atomic",
+            "visible_within_timeout",
+            "inplace_atomic",
+            "link_exclusive",
+            "write_visible"
+          ],
+          "title": "Property",
+          "type": "string"
+        },
+        "timed_out": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Timed Out",
+          "type": "integer"
+        },
+        "violations": {
+          "minimum": 0,
+          "title": "Violations",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "property",
+        "promised",
+        "checked",
+        "violations",
+        "example"
+      ],
+      "title": "SemanticsCheck",
+      "type": "object"
+    },
+    "Site": {
+      "additionalProperties": false,
+      "description": "The distinct launchers, ranks per node, and node counts of the records.",
+      "properties": {
+        "launchers": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Launchers",
+          "type": "array"
+        },
+        "nodes": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Nodes",
+          "type": "array"
+        },
+        "ranks_per_node": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Ranks Per Node",
+          "type": "array"
+        }
+      },
+      "required": [
+        "launchers",
+        "ranks_per_node",
+        "nodes"
+      ],
+      "title": "Site",
+      "type": "object"
+    },
+    "SlowNode": {
+      "additionalProperties": false,
+      "description": "A node of a `node_sweep` phase that `render_text` marks `slow`.",
+      "properties": {
+        "job_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Job Id"
+        },
+        "node": {
+          "title": "Node",
+          "type": "integer"
+        },
+        "phase": {
+          "title": "Phase",
+          "type": "string"
+        }
+      },
+      "required": [
+        "job_id",
+        "phase",
+        "node"
+      ],
+      "title": "SlowNode",
+      "type": "object"
+    },
+    "SlowOpRecord": {
+      "additionalProperties": false,
+      "description": "One of a phase's slowest ops, from `measure.SlowOp`. `started_at` is the\nearliest wall time the op can have started, on the clock `started_at` of the\nphase uses, and `path` is relative to the rank's target when it lies below it.\ndocs/metrics.md defines each field.",
+      "properties": {
+        "errno": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Errno"
+        },
+        "latency_ns": {
+          "title": "Latency Ns",
+          "type": "integer"
+        },
+        "op_index": {
+          "title": "Op Index",
+          "type": "integer"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Path"
+        },
+        "rank": {
+          "title": "Rank",
+          "type": "integer"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rank",
+        "op_index",
+        "latency_ns",
+        "started_at",
+        "path",
+        "errno"
+      ],
+      "title": "SlowOpRecord",
+      "type": "object"
+    },
+    "SqliteOutcome": {
+      "additionalProperties": false,
+      "description": "What the sessions and readers of one `swarm.sqlite` phase met on their\ndatabases: the transactions that started over after `database is locked`,\nthe readers' read transactions, and the size of the write-ahead log.\ndocs/metrics.md defines each field.",
+      "properties": {
+        "busy_retries": {
+          "minimum": 0,
+          "title": "Busy Retries",
+          "type": "integer"
+        },
+        "read_max_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Read Max Ns"
+        },
+        "read_p50_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Read P50 Ns"
+        },
+        "read_p99_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Read P99 Ns"
+        },
+        "reader_busy_retries": {
+          "minimum": 0,
+          "title": "Reader Busy Retries",
+          "type": "integer"
+        },
+        "readers": {
+          "minimum": 0,
+          "title": "Readers",
+          "type": "integer"
+        },
+        "reads": {
+          "minimum": 0,
+          "title": "Reads",
+          "type": "integer"
+        },
+        "wal_bytes_max": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Wal Bytes Max"
+        },
+        "writers": {
+          "minimum": 0,
+          "title": "Writers",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "writers",
+        "busy_retries",
+        "readers",
+        "reads",
+        "reader_busy_retries",
+        "read_p50_ns",
+        "read_p99_ns",
+        "read_max_ns",
+        "wal_bytes_max"
+      ],
+      "title": "SqliteOutcome",
+      "type": "object"
+    },
+    "StaleRead": {
+      "additionalProperties": false,
+      "description": "The polls of one phase whose readers wait to see what another rank\npublished, pooled over the readers. `method` names how a reader looks, such as\n`stat`, `delay_censored` names the delay quantiles that fell among timed-out\npolls, and `witness` describes the first poll whose first try was stale.\ndocs/metrics.md defines each field.",
+      "properties": {
+        "delay_censored": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Delay Censored",
+          "type": "array"
+        },
+        "delay_max_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Delay Max Ns"
+        },
+        "delay_p50_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Delay P50 Ns"
+        },
+        "delay_p99_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Delay P99 Ns"
+        },
+        "first_try_stale": {
+          "minimum": 0,
+          "title": "First Try Stale",
+          "type": "integer"
+        },
+        "first_try_stale_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "First Try Stale Share"
+        },
+        "lost_wakeups": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lost Wakeups"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "missed_by_p99_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Missed By P99 Ns"
+        },
+        "poller_spread": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Poller Spread"
+        },
+        "pollers": {
+          "minimum": 0,
+          "title": "Pollers",
+          "type": "integer"
+        },
+        "polls": {
+          "minimum": 0,
+          "title": "Polls",
+          "type": "integer"
+        },
+        "timeouts": {
+          "minimum": 0,
+          "title": "Timeouts",
+          "type": "integer"
+        },
+        "witness": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Witness"
+        }
+      },
+      "required": [
+        "method",
+        "polls",
+        "first_try_stale",
+        "first_try_stale_share",
+        "timeouts",
+        "delay_p50_ns",
+        "delay_p99_ns",
+        "delay_max_ns",
+        "delay_censored",
+        "pollers",
+        "poller_spread",
+        "witness"
+      ],
+      "title": "StaleRead",
+      "type": "object"
+    },
+    "StripLevel": {
+      "additionalProperties": false,
+      "description": "One level of a sweep from 1 to its highest tested level: its verdict, or\n`not run` for a doubling that the sweep did not test.",
+      "properties": {
+        "level": {
+          "title": "Level",
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "pass",
+            "fail",
+            "mixed",
+            "hollow",
+            "not run"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "level",
+        "state"
+      ],
+      "title": "StripLevel",
+      "type": "object"
+    },
+    "SurfaceLevel": {
+      "additionalProperties": false,
+      "description": "One tested level of a `capacity_surface` row: its `agent_scaling` level\nbeside the numbers of its cell and of the first `agent_cost` row of that\ncell. The cell fields are None for a level with no `ok` record, and the cost\nfields for a node-local or unpaired cell (docs/summary.md,\n`capacity_surface`).",
+      "properties": {
+        "agent_cpu_pct": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Aggregate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "agents_per_node": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agents Per Node"
+        },
+        "cell": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cell"
+        },
+        "client_rpcs_per_s": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Aggregate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "confound": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confound"
+        },
+        "cost_p50_ns": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cost P50 Ns"
+        },
+        "cost_p99_ns": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cost P99 Ns"
+        },
+        "cost_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cost Share"
+        },
+        "effective_cpus": {
+          "default": "unknown: not recorded",
+          "title": "Effective Cpus",
+          "type": "string"
+        },
+        "failed_tests": {
+          "additionalProperties": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": "Failed Tests",
+          "type": "object"
+        },
+        "level": {
+          "title": "Level",
+          "type": "integer"
+        },
+        "marginal": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Marginal",
+          "type": "array"
+        },
+        "node_cpu_busy_pct": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Aggregate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "num_nodes": {
+          "title": "Num Nodes",
+          "type": "integer"
+        },
+        "ops_per_s_per_node": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Aggregate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "p50_ns": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Aggregate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "p99_ns": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Aggregate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "switches_per_step": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Aggregate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "verdict": {
+          "enum": [
+            "pass",
+            "fail",
+            "mixed",
+            "hollow"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        }
+      },
+      "required": [
+        "level",
+        "cell",
+        "num_nodes",
+        "verdict",
+        "failed_tests",
+        "marginal",
+        "confound"
+      ],
+      "title": "SurfaceLevel",
+      "type": "object"
+    },
+    "SurvivorshipRow": {
+      "additionalProperties": false,
+      "description": "The attempts of one plan cell of a campaign: the plan JobSpecs of one plan\njob and target that differ only in `repeat_index`, as `survivorship.survivorship`\ncounts them. `attempts` counts the attempts that ended `ok`, `failed`,\n`skipped`, or `lost`. `lost_detail` names each lost attempt as `job <job_id>\nattempt <n>: <reason>`, in campaign order. `campaign` is the campaign's name in\nthe report. `scenario` and `ranks` are the benchmark and ranks of the cell's\nplan JobSpecs.",
+      "properties": {
+        "attempts": {
+          "title": "Attempts",
+          "type": "integer"
+        },
+        "campaign": {
+          "title": "Campaign",
+          "type": "string"
+        },
+        "cancelled": {
+          "title": "Cancelled",
+          "type": "integer"
+        },
+        "cell_label": {
+          "title": "Cell Label",
+          "type": "string"
+        },
+        "failed": {
+          "title": "Failed",
+          "type": "integer"
+        },
+        "in_flight": {
+          "title": "In Flight",
+          "type": "integer"
+        },
+        "incomplete": {
+          "title": "Incomplete",
+          "type": "integer"
+        },
+        "job": {
+          "title": "Job",
+          "type": "string"
+        },
+        "lost": {
+          "title": "Lost",
+          "type": "integer"
+        },
+        "lost_detail": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Lost Detail",
+          "type": "array"
+        },
+        "not_started": {
+          "title": "Not Started",
+          "type": "integer"
+        },
+        "ok": {
+          "title": "Ok",
+          "type": "integer"
+        },
+        "planned": {
+          "title": "Planned",
+          "type": "integer"
+        },
+        "ranks": {
+          "title": "Ranks",
+          "type": "integer"
+        },
+        "scenario": {
+          "title": "Scenario",
+          "type": "string"
+        },
+        "skipped": {
+          "title": "Skipped",
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "in flight",
+            "incomplete",
+            "lost",
+            "complete",
+            "failed",
+            "skipped",
+            "missing"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "target_label": {
+          "title": "Target Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "campaign",
+        "job",
+        "target_label",
+        "cell_label",
+        "scenario",
+        "ranks",
+        "planned",
+        "attempts",
+        "ok",
+        "failed",
+        "skipped",
+        "lost",
+        "cancelled",
+        "not_started",
+        "in_flight",
+        "incomplete",
+        "state",
+        "lost_detail"
+      ],
+      "title": "SurvivorshipRow",
+      "type": "object"
+    },
+    "SystemFacts": {
+      "additionalProperties": false,
+      "description": "One storage system, the records' targets that share one mount source.\n`mount_options` holds the mount options that every target and every node that\nresolved the mount shares. `effective_options` holds the effective NFS options\nthat every node of every record shares, None unless every node of every record\nrecorded them. `options_differ` names each option of either map that some\ntarget or node that recorded the map holds with another value or not at all.\n`nodes` counts the distinct hosts of the records with a target there, and the\nclient facts are the distinct values their nodes reported, empty when none\ndid, so a record with a target list gives each of its systems all its nodes.",
+      "properties": {
+        "cpu_models": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Cpu Models",
+          "type": "array"
+        },
+        "cpus": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Cpus",
+          "type": "array"
+        },
+        "effective_options": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Effective Options"
+        },
+        "fs_type": {
+          "title": "Fs Type",
+          "type": "string"
+        },
+        "kernels": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Kernels",
+          "type": "array"
+        },
+        "mem_total_bytes": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Mem Total Bytes",
+          "type": "array"
+        },
+        "mount_class": {
+          "enum": [
+            "local",
+            "nfs",
+            "lustre",
+            "other"
+          ],
+          "title": "Mount Class",
+          "type": "string"
+        },
+        "mount_options": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Mount Options",
+          "type": "object"
+        },
+        "nodes": {
+          "title": "Nodes",
+          "type": "integer"
+        },
+        "options_differ": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Options Differ",
+          "type": "array"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "fs_type",
+        "mount_class",
+        "mount_options",
+        "effective_options",
+        "options_differ",
+        "nodes",
+        "kernels",
+        "cpu_models",
+        "cpus",
+        "mem_total_bytes"
+      ],
+      "title": "SystemFacts",
+      "type": "object"
+    },
+    "XcheckRow": {
+      "additionalProperties": false,
+      "description": "One `prism.xcheck/v1` document that `prism report --xcheck` read from\n`file`, the fields below copied from it, never judged again. `reference` is\nthe tool's name and `display_version`, `license`, `origin`, and `sha256` are\nthe tool's, and `result` is `result_text` of the document. A ratio row holds\nthe median ratio, its interval, and the band it was judged by, and an outcome\nrow each side's count and the bounds of its share, which are None when the\ncounts could not be judged. `world_size` and `num_nodes` are those of PRISM's\nruns. Every number a row does not hold is None.",
+      "properties": {
+        "band_hi": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Band Hi"
+        },
+        "band_lo": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Band Lo"
+        },
+        "case": {
+          "title": "Case",
+          "type": "string"
+        },
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "fs_type": {
+          "title": "Fs Type",
+          "type": "string"
+        },
+        "interval_hi": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Interval Hi"
+        },
+        "interval_lo": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Interval Lo"
+        },
+        "license": {
+          "title": "License",
+          "type": "string"
+        },
+        "median_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Median Ratio"
+        },
+        "mode": {
+          "enum": [
+            "compare",
+            "aa",
+            "control"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "num_nodes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Num Nodes"
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "enum": [
+                "pinned",
+                "host"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Origin"
+        },
+        "params": {
+          "additionalProperties": true,
+          "title": "Params",
+          "type": "object"
+        },
+        "prism_hi": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prism Hi"
+        },
+        "prism_k": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prism K"
+        },
+        "prism_lo": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prism Lo"
+        },
+        "prism_n": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prism N"
+        },
+        "reference": {
+          "title": "Reference",
+          "type": "string"
+        },
+        "result": {
+          "title": "Result",
+          "type": "string"
+        },
+        "row": {
+          "title": "Row",
+          "type": "string"
+        },
+        "scenario": {
+          "title": "Scenario",
+          "type": "string"
+        },
+        "scenario_version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Scenario Version"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sha256"
+        },
+        "source_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Digest"
+        },
+        "statistic": {
+          "title": "Statistic",
+          "type": "string"
+        },
+        "tool_hi": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool Hi"
+        },
+        "tool_k": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool K"
+        },
+        "tool_lo": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool Lo"
+        },
+        "tool_n": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool N"
+        },
+        "verdict": {
+          "enum": [
+            "pass",
+            "below_floor",
+            "not_run",
+            "inconclusive",
+            "out_of_band"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        },
+        "world_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "World Size"
+        }
+      },
+      "required": [
+        "case",
+        "scenario",
+        "scenario_version",
+        "fs_type",
+        "mode",
+        "row",
+        "statistic",
+        "reference",
+        "license",
+        "origin",
+        "sha256",
+        "verdict",
+        "result",
+        "source_digest",
+        "params",
+        "file"
+      ],
+      "title": "XcheckRow",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The `prism.report/v1` document that `prism report --json` prints.\n`criteria` and `verdict` come from the plan verdict, empty and None without a\nplan, each `target` and `baseline_target` of `criteria` renamed by `--label`,\nas in summary.json. `written` lists the paths `--out` wrote, relative to its\ndirectory, empty without `--out`, `agent_scaling` holds the summary's judged\nagents-per-node and nodes sweeps, `agent_cost` its shared agent cells beside\ntheir node-local cells, `capacity_surface` its capacity surface of each\nsweep, and `lead_map`, `campaigns`, `survivorship`, `replication`, and\n`xchecks` its tables of those names, each empty without a summary.\n`disclosure` is the report's `prism.disclosure/v1` document, None when the\ncaller gives none, and `noise` the `prism.noise/v1` document of two or more\ncampaigns, None for fewer.",
+  "properties": {
+    "agent_cost": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/AgentCostRow"
+      },
+      "title": "Agent Cost",
+      "type": "array"
+    },
+    "agent_scaling": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/AgentScalingRow"
+      },
+      "title": "Agent Scaling",
+      "type": "array"
+    },
+    "campaigns": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CampaignRow"
+      },
+      "title": "Campaigns",
+      "type": "array"
+    },
+    "capacity_surface": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CapacitySurfaceRow"
+      },
+      "title": "Capacity Surface",
+      "type": "array"
+    },
+    "criteria": {
+      "items": {
+        "$ref": "#/$defs/CriterionResult"
+      },
+      "title": "Criteria",
+      "type": "array"
+    },
+    "disclosure": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Disclosure"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "lead_map": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/LeadMapRow"
+      },
+      "title": "Lead Map",
+      "type": "array"
+    },
+    "missing_jobs": {
+      "items": {
+        "$ref": "#/$defs/MissingJob"
+      },
+      "title": "Missing Jobs",
+      "type": "array"
+    },
+    "noise": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NoiseDoc"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "records": {
+      "items": {
+        "$ref": "#/$defs/ReportRecord"
+      },
+      "title": "Records",
+      "type": "array"
+    },
+    "replication": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ReplicationRow"
+      },
+      "title": "Replication",
+      "type": "array"
+    },
+    "schema": {
+      "const": "prism.report/v1",
+      "default": "prism.report/v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "slow_nodes": {
+      "items": {
+        "$ref": "#/$defs/SlowNode"
+      },
+      "title": "Slow Nodes",
+      "type": "array"
+    },
+    "survivorship": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SurvivorshipRow"
+      },
+      "title": "Survivorship",
+      "type": "array"
+    },
+    "verdict": {
+      "anyOf": [
+        {
+          "enum": [
+            "pass",
+            "fail",
+            "inconclusive"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Verdict"
+    },
+    "written": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Written",
+      "type": "array"
+    },
+    "xchecks": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/XcheckRow"
+      },
+      "title": "Xchecks",
+      "type": "array"
+    }
+  },
+  "required": [
+    "records",
+    "criteria",
+    "verdict",
+    "missing_jobs",
+    "slow_nodes",
+    "written"
+  ],
+  "title": "ReportDocument",
+  "type": "object"
+}

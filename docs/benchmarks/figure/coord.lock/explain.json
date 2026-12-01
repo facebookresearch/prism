@@ -1,0 +1,214 @@
+{
+  "schema_version": 2,
+  "name": "coord.lock",
+  "title": "Lost updates under a file lock",
+  "one_liner": "Every rank increments a shared 8-byte counter under a file lock (fcntl by default, flock, or an O_EXCL lock file), timing each locked update, then rank 0 checks that no update was lost and no two ranks held the lock at once.",
+  "measures": {
+    "summary": "Whether a file lock really excludes other clients, so a read-modify-write of shared state never loses an update, and what one protected update costs when every rank contends for the same lock. It is a correctness check first and a latency benchmark second.",
+    "op": "One locked increment that met no storage error. An op that met one counts in `errno_counts`, and in neither the ops, the latency, nor the bytes.",
+    "details": [
+      "Each counter file `counter-<i>` holds an 8-byte little-endian counter at byte 0 and an 8-byte owner slot at byte 8. One op, once it holds the lock: `pread` 8 bytes of the slot at offset 8, `pwrite` its `owner_mark` there (the top bit set, the op number in the 31 bits below it, and 2 x w + 1 in the low 32 bits, where w is the contender, the rank itself at the default `procs_per_rank=1`, so its first and last bytes are never 0), `pread` the counter at offset 0, `pwrite` the counter plus 1, an `fsync` only under `durability=fsync`, a sleep of `hold_ms` milliseconds (default 0, which skips the sleep), then `pwrite` 8 zero bytes to clear the slot. Each 8-byte `pread` or `pwrite` that moves fewer bytes goes on from where it stopped until all 8 moved, or a `pread` meets end of file, as the first op's read of the empty slot does.",
+      "`lock_kind=fcntl` (the default) takes `fcntl.lockf(fd, LOCK_EX)`, a POSIX record lock, on the rank's held fd of the counter and releases it with `LOCK_UN`. `flock` does the same with `fcntl.flock`. `excl_file` creates `lock-<i>.held` with `O_WRONLY|O_CREAT|O_EXCL` and closes it at once, opens the counter afresh, makes the same increment, closes the counter, and unlinks the lock file to release.",
+      "A nonzero owner slot found right after taking the lock means another holder had the lock at the same time. It counts one violation, also when the op then fails, which catches an overlap that happened not to lose an update. The message names the holder of a mark as `rank <r>`, or `rank <r> proc <p>` with `procs_per_rank` above 1, and reads `the slot held 0x...` for a value that is no mark.",
+      "Op n of contender w uses counter (w + n) modulo `lock_files`, where w is the rank at the default `procs_per_rank=1`. At the default `lock_files=1` every rank contends for the one file `counter-0`.",
+      "Each rank makes up to `ops_per_rank` (default 1,000,000,000) ops and starts no new op once `duration_s` (default 300) seconds have passed on its own clock since its loop began. An op that is waiting for the lock then goes on until it takes it. The stonewall is tested before each op after the first, so the cap only bounds a run with `duration_s=null`.",
+      "A storage error of a call ends the op there and fails it. A `pwrite` that moves 0 bytes is a storage error too, counted under `SHORT_WRITE` in place of an errno. An error before the counter `pwrite` completes leaves the counter unwritten, and one after part of the counter's 8 bytes landed leaves that counter holding bytes of two values, so verify judges it as a counter it could not read. After the counter write, a failed `fsync` leaves the update unsure, and so does a failed `close` of the counter fd: under excl_file the close that ends every op, under fcntl and flock the close that drops the held fd after a failed clear or unlock. A failed clear or unlock whose close works leaves the update completed. An error on a held fd closes that fd after the release, and the rank's next op on the counter opens it again by path inside its span.",
+      "Under `excl_file` a rank whose create finds the lock file sleeps with `time.sleep`, which gives up the CPU, 100 us at first and twice as long after each failed try, at most 1 ms, and calls `check_alive` between tries, so a holder that died ends the wait with `rank_lost`. It gives up when two readings of the lock file's inode and ctime `timeout_s` (default 90) apart are equal, or when every `stat` failed for `timeout_s`, so at least 2 x `timeout_s` into the wait. That op is discarded, it is the rank's last, and after the check is recorded the run fails with `scenario_error` (exit 4).",
+      "Under `excl_file`, only a holder's release unlinks a lock file during the phase, so an unlink that raises ENOENT found the op's own lock file gone and counts one `excl_create` violation, and the op and the rank go on as if the unlink had worked. A create of the lock file that raises ESTALE counts as a storage error and fails only its op, since the rank cannot tell whether a file was made. A create that fails with an errno other than EEXIST or ESTALE, a failed close of the created file, or an unlink that fails with an errno other than ENOENT, fails the run with `io_error` (exit 4), since the file may stay.",
+      "How a run fails: a violation of a promised property fails the run with `verify_mismatch` (exit 4), and so does a counter that holds other than 16 bytes unless it is empty and no op incremented it, naming its path. Else a storage error met in the phase fails the run with `io_error` (exit 4), and one met in verify, such as a missing counter, with `scenario_error` (exit 4). A job across nodes on a `local` mount fails in setup with `context_conflict` (exit 2). A failed close in teardown fails with `io_error` (exit 4).",
+      "Under `fcntl` and `flock`, taking and releasing the lock is where an NFS client revalidates and flushes its cache of the counter, as the benchmark page infers from the Linux NFS client code. The `pwrite` calls are buffered (`io_mode` buffered), and `durability=close` adds no sync of its own.",
+      "After a storage error of its mark write or a later call, an op clears the slot once more. When that clear fails too, the op reads the slot back under the lock and keeps what it may have left there, the value read back, or when that read fails, the bytes of its last slot write calls. A later op that found a kept value is unjudged, since a holder still there gives the same find, unless `_after` places the keeping op after the finder from each rank's op order and the values the ops found. A found mark orders ops only when the finder read the slot in one call and the mark holds no bytes, at the same offset, of another op's slot write call that wrote less than the whole slot. An unjudged find counts in neither `checked` nor `violations`, and the check counts it in `faults` under `pread RESIDUE`. The run already fails with the storage error of the failed clear.",
+      "After the phase, verify also reads each counter's owner slot. A slot that still holds a value counts one more violation, since every holder clears it before it releases, as `<path> owner slot names rank 1 after the phase, want 0`, or `holds 0x...` for a value that is no mark. A value that an op whose clear failed may have left there counts none, since that op's storage error already fails the run.",
+      "`hold_ms` (default 0, at most 60000) sleeps that long after the counter write and its `fsync`, before the clear, so the slot stays marked through the sleep. It stands for work done under a lock. Each op also reads the clock when the call that took the lock returns: its wait runs from the start of its span to that reading, and its hold from there to the end of the span, the release included. The waits and holds of the ops that met no storage error go to the phase's `hazards.lock_wait`.",
+      "With `procs_per_rank` (default 1, at most 64) above 1, which needs `lock_kind` `fcntl` or `flock`, each rank forks that many processes during setup and runs no op itself. Process p opens the counters itself, so it is its own fcntl lock owner and holds its own open file for flock, and runs one in every `procs_per_rank` of the rank's ops, from the p-th. It is contender w = rank x `procs_per_rank` + p, which picks its counters and goes in its marks, and messages name it `rank <r> proc <p>`."
+    ]
+  },
+  "runs_on": {
+    "kind": "cpu",
+    "summary": "CPU only. Each rank is one PRISM process that makes plain Python syscalls (`os.pread`, `os.pwrite`, `fcntl.lockf`, `fcntl.flock`, `os.open` with `O_EXCL`). There is no GPU or torch code path and no thread. At the default `procs_per_rank=1` there is no child process. Above 1, each rank forks that many processes, which make the same calls.",
+    "requirements": [
+      "`requires` is empty: no torch, GPU, fio, git, conda, root, or direct I/O.",
+      "Buffered I/O is recorded. Durability is `close` (nothing extra, the default) or `fsync` before each release.",
+      "Every launcher PRISM ships starts each rank as its own process, and each rank opens its own fd of every counter in setup. With `procs_per_rank` above 1 each forked process opens its own fds too. fcntl record locks belong to a process and flock locks to an open file description, so both exclude between ranks. Ranks run as threads only in the test harness.",
+      "A job across more than one node needs a target that every node shares. A `local` mount (ext4, xfs, btrfs, tmpfs, zfs) raises `context_conflict` (exit 2).",
+      "Under `excl_file` on an NFS mount, `timeout_s` must exceed the mount's attribute cache time, the larger of `acregmax` and `acdirmax` (60 s when the options leave them out, 0 under `noac`), else setup raises `context_conflict` (exit 2)."
+    ]
+  },
+  "phases": [
+    {
+      "name": "setup",
+      "timed": false,
+      "span": "A job across nodes with a `local` mount stops here. Under excl_file the attribute cache rule is checked. Every rank then opens each `counter-<i>` under `<target>/prism-<run_id>/` with `O_RDWR|O_CREAT`, mode 0644. At the default `procs_per_rank=1` it keeps the fd until teardown under fcntl and flock, and under excl_file it closes the fd at once with `close_named`, since each op opens the counter afresh. Above 1 it closes each fd at once with `close_named`, then forks that many processes, and each opens every counter again with `O_RDWR`. No lock file is created here.",
+      "outside": "All of it, recorded only as `setup_ns`."
+    },
+    {
+      "name": "cache prep",
+      "timed": false,
+      "span": "Cache policy `as-is`: nothing is evicted or read. The lowest rank of each node stats the regular files under the workdir, here the counters, and measures how much of them sits in its page cache, for the record. A barrier and an agreement follow, then each rank reads its own clock as t0."
+    },
+    {
+      "name": "lock",
+      "timed": true,
+      "span": "Window: each rank reads t0 just before `run_phase` and t1 just after it. Op span (`rec.op`): for fcntl and flock, the blocking lock call on the held fd (so the wait for other holders is inside the span), the slot `pread`, the mark `pwrite`, the counter `pread` and `pwrite`, an `fsync` under `durability=fsync`, the `hold_ms` sleep, the clearing `pwrite`, and the unlock call, each 8-byte read or write going on until all 8 bytes moved. Also inside: an `open` by path when an earlier op dropped the fd, and on a faulted op a second clear, a read back of the slot when that clear fails, and the close of the fd. For excl_file: the create loop with its sleeps and `check_alive` calls, the `open` of the counter, the same increment, the counter's `close`, and the unlink of the lock file. Each op also reads the clock when the call that took the lock returns, which splits its span into its wait and its hold. With `procs_per_rank` above 1 each process times its own ops, and the rank's window also holds the processes' wakeup and, after the last op, the merge of their op timings into the rank's phase. The stonewall is tested only before each op, and the fcntl and flock lock calls have no deadline, so a rank's last op can end after `duration_s` by as long as its lock wait lasts.",
+      "outside": "Per-op bookkeeping (the wait and hold of an op that met no storage error, fault tally, values found in the slot, unsure counts, kept values, torn counters, short slot writes) runs after each span, inside the window. The rank's raw doc `r<rank>-lock.json` (`attempts`, `increments`, `estale`, `faults`, and the wait and hold sums, maxima, and histograms, or with `procs_per_rank` above 1 one such doc per process under `contenders`) is kept by a deferred call after t1, which also buckets the waits and holds."
+    },
+    {
+      "name": "verify",
+      "timed": false,
+      "span": "Every contender, each rank or with `procs_per_rank` above 1 each of its processes, hands rank 0 its completed increments per counter, its unsure increments, the values its failed clears may have left, the counters whose write it tore, each value it found in the owner slot with whether that read took one call, its slot write calls that wrote less than the whole slot, its faults, whether it gave up on a lock file, and the waits and holds of its ops: the first four through `exchange`, which the runner gives every rank's `verify`, and all of them in its rank's `verify` doc, which the runner gives rank 0's static `judge`. Rank 0's `verify` then opens each counter again by path, read-only, takes a shared lock of `lock_kind` on it, none under excl_file, whose ops need no lock support, and reads up to 17 bytes: the counter, the owner slot, and one byte more, which only a longer file has. A storage error of that `open`, lock call, or `pread` leaves the counter unread. A failed close of it counts as a storage error of verify, and the bytes read are still judged. Rank 0 judges each counter it reads: a counter that holds other than 16 bytes, unless it is empty and no increment landed on it, is wrong data, which fails the run with `verify_mismatch`, and with every rank's share a count outside its range, or an owner slot that still holds a value that no kept step may have left, is a violation of the lock's property. The `judge` then runs `judge_lock`, which treats a torn counter as unread, finds the unjudged finds, and clears a slot value that a faulted op may have left, then `check_lock` compares each counter read with the completed increments of all contenders, plus up to the unsure ones, and counts each slot that still holds a value. The judge keeps the rest of that tally, past what rank 0's `verify` recorded, and pools the waits and holds into the phase's `hazards.lock_wait`.",
+      "outside": "All of it, recorded as `verify_ns`."
+    },
+    {
+      "name": "teardown",
+      "timed": false,
+      "span": "With `procs_per_rank` above 1 each rank first stops its processes. Each rank closes its held fds, every one even after another close fails. Then, in a `finally`, every rank meets a barrier and rank 0 removes `counter-<i>` and `lock-<i>.held`, skipping a name that does not exist."
+    }
+  ],
+  "metrics": [
+    {
+      "name": "semantics[].violations",
+      "formula": "sum over the counters rank 0 read, a torn counter counting as unread, of max(expected - held, held - (expected + unsure), 0), plus the finds of another holder's value in the owner slot that are not unjudged, plus the counters whose owner slot still holds a value after the phase that no faulted op may have left, plus under excl_file each release whose unlink of the lock file raised ENOENT",
+      "unit": "count",
+      "read": "Must be 0. Any violation on a mount that promises the property fails the run (exit 4). On an unpromised mount it is reported but never fails the run. Unpromised cases: excl_file on any NFS or Lustre mount; fcntl and flock on Lustre without `flock`; fcntl and flock on NFS with `nolock`, or with `local_lock` set to that kind or `all`; any `other` filesystem; and any run where one rank's mount lacks the promise."
+    },
+    {
+      "name": "semantics[].checked",
+      "formula": "sum of completed increments on the counters rank 0 could read, less the completed ops whose find was unjudged, or, when larger, the counters out of range plus the owner slots counted in violations; when rank 0's verify raises after it found one of those, no judge runs and checked is their count; under excl_file each release whose unlink of the lock file raised ENOENT adds one more",
+      "unit": "updates",
+      "read": "The size of the sample behind the verdict. A counter rank 0 could not read, or one a failed counter write tore, adds nothing here. An op whose increment failed adds nothing either, but its find still counts, so `violations` can exceed `checked`."
+    },
+    {
+      "name": "semantics[].promised",
+      "formula": "property in common_promises(every rank's fs_type and mount options)",
+      "unit": "bool",
+      "read": "local: all three. nfs: fcntl and flock exclusion. `nolock` or `local_lock=all` drops both, `local_lock=flock` drops only flock_exclusion, `local_lock=posix` drops only fcntl_exclusion, and `local_lock=none` drops nothing. NFS never promises excl_create. lustre: fcntl and flock only with `flock`, never excl_create. other: none. The run promises a property only if every rank's mount promises it."
+    },
+    {
+      "name": "phases[].latency.p50_ns / p99_ns",
+      "formula": "nearest-rank percentile of every completed op span, pooled across ranks, exact up to 1,000,000 samples, a log histogram above",
+      "unit": "ns",
+      "read": "Lower is better. One sample is a whole protected update, including the wait for the lock. With R contenders always queued on one counter, Little's law fixes the mean span, not the median: `latency.mean_ns` is about R / `ops_per_s` (R times the mean hold time), less the short per-op work each rank does outside its span (inferred). When the lock hand-off is not fair, the p50 can be well below the mean and the p99 well above it, so check `mean_ns` against R / `ops_per_s`, not p50. A p99 far above p50 means some updates waited much longer. `hazards.lock_wait` splits the samples into waits for the lock and holds, so a wait far above the hold says the op waited on another holder or on the lock server. Neither POSIX nor flock(2) promises first-come grant order (inferred). The dashboard headline is p99, lower better."
+    },
+    {
+      "name": "phases[].ops_per_s",
+      "formula": "sum of completed ops over ranks * 1e9 / the longest rank window (t1_ns - t0_ns)",
+      "unit": "updates/s (aggregate)",
+      "read": "Higher is better. With one counter the lock serializes every update, so this is the lock's hand-off rate, not a per-client rate. Divide by ranks for a per-rank rate."
+    },
+    {
+      "name": "phases[].bytes",
+      "formula": "40 bytes per completed op (8 slot read, 8 mark, 8 counter read, 8 counter write, 8 clear). The first completed op on a new counter reads an empty slot and moves 32. A failed op adds no bytes. So a clean run moves ops x 40 - 8 x the counters used",
+      "unit": "bytes",
+      "read": "Bookkeeping only. A byte rate means nothing here, and the dashboard leaves out a byte throughput tile."
+    },
+    {
+      "name": "phases[].exhausted_ranks",
+      "formula": "ranks that made all ops_per_rank before the stonewall",
+      "unit": "ranks",
+      "read": "Between 0 and world_size: the phase ran below full load for part of duration_s. Compare only runs with the same ops_per_rank. At world_size every rank did all its work, as with `duration_s=null`."
+    },
+    {
+      "name": "cell aggregate over repeats",
+      "formula": "lower median, min, and max of each metric across a cell's repeats",
+      "unit": "same as metric",
+      "read": "A plan's `repeat: 3` gives three records, and reports show the lower median."
+    },
+    {
+      "name": "semantics[].faults",
+      "formula": "storage errors of the phase and of verify by syscall and errno, such as `pread EIO`, plus `pread RESIDUE`, the count of unjudged finds",
+      "unit": "count",
+      "read": "`pread RESIDUE` is no storage error: `prism report` and the evidence page show it after `checked` as unjudged lock observations."
+    },
+    {
+      "name": "phases[].hazards.lock_wait",
+      "formula": "the waits and holds of every op that met no storage error, pooled over the contenders, where an op's wait runs from the start of its span to the return of the call that took the lock and its hold from there to the end of the span, as histogram percentiles (`wait_p50_ns`, `wait_p99_ns`, `hold_p50_ns`, ...), exact maxima, counts of waits over 1 s and 10 s, `wait_share`, `jain_fairness`, and `starved`",
+      "unit": "ns, counts, and ratios",
+      "read": "Never fails a run, since no mount promises how long a wait lasts. A wait far above the hold says the op waited on another holder or on the lock server, and a hold far above `hold_ms` says the update itself was slow. `jain_fairness` is 1 when every contender took the lock at the same rate, and `starved` counts the contenders whose longest wait was at least half their window. `witness` names the longest wait."
+    }
+  ],
+  "workloads": [
+    {
+      "name": "Lock-guarded shared state in dev tools",
+      "why": "Package managers, git's index lock, and experiment trackers guard a shared file with a lock or an O_EXCL lock file. `excl_file` copies git's index-lock pattern."
+    },
+    {
+      "name": "Agent swarms sharing a status file",
+      "why": "Many agents read-modify-write one status or counter file under a lock. Lost updates corrupt the shared state and contention sets the update rate."
+    },
+    {
+      "name": "Job coordination counters and leader files (inferred)",
+      "why": "Training launchers and sweep schedulers that hand out work indices through a locked counter on shared storage hit the same serialized read-modify-write path. The code does not name these."
+    },
+    {
+      "name": "Not data loading or checkpointing (inferred)",
+      "why": "Each op moves 40 bytes, so it says nothing about bandwidth-bound training I/O."
+    }
+  ],
+  "at_32_nodes": {
+    "inferred": true,
+    "assumptions": [
+      "8 ranks per node, the `launch.ranks_per_node` of the shipped Slurm site profile, so 256 ranks. `examples/reference/posix-ml.yaml` sweeps ranks 8 and 64.",
+      "Defaults: lock_kind=fcntl, lock_files=1, ops_per_rank=1,000,000,000 (a cap), duration_s=300, durability=close, hold_ms=0, procs_per_rank=1, so each rank is one contender.",
+      "A shared mount that promises fcntl locks (for example NFS with neither `nolock` nor `local_lock=posix` or `local_lock=all`).",
+      "The lock job of `examples/reference/posix-ml.yaml` runs fixed work instead (`ops_per_rank: 200`, `duration_s: null`, `lock_files: 1`, `hold_ms: 0.0`, `procs_per_rank: 1`) for each lock_kind at 8 and 64 ranks. The last two rows apply those params to 256 ranks."
+    ],
+    "rows": [
+      {
+        "quantity": "Ranks",
+        "expression": "32 nodes x 8 ranks/node",
+        "value": "256"
+      },
+      {
+        "quantity": "Shared files",
+        "expression": "lock_files counters (+ lock_files lock files under excl_file)",
+        "value": "1 counter, 16 bytes after its first update"
+      },
+      {
+        "quantity": "Held fds",
+        "expression": "256 ranks x lock_files",
+        "value": "256 open handles on one file"
+      },
+      {
+        "quantity": "Contenders per lock",
+        "expression": "256 / lock_files",
+        "value": "256"
+      },
+      {
+        "quantity": "Timed window",
+        "expression": "duration_s stonewall per rank",
+        "value": "about 300 s plus the last op"
+      },
+      {
+        "quantity": "Ops",
+        "expression": "aggregate ops_per_s x window, capped at 256 x 1e9",
+        "value": "unknown until measured, set by the lock hand-off rate, not by node count"
+      },
+      {
+        "quantity": "Bytes",
+        "expression": "40 x ops - 8 x lock_files (the first update of the counter moves 32)",
+        "value": "40 bytes per update, 8 fewer in all"
+      },
+      {
+        "quantity": "Per-rank rate",
+        "expression": "ops_per_s / 256",
+        "value": "aggregate divided by 256"
+      },
+      {
+        "quantity": "Expected mean latency",
+        "expression": "about 256 / aggregate ops_per_s (256 x mean hold time) when every rank is always queued (Little's law)",
+        "value": "grows with rank count. The p50 is not fixed by this rule and can be well below the mean when the hand-off is not fair"
+      },
+      {
+        "quantity": "Fixed-work updates with the params of `examples/reference/posix-ml.yaml`",
+        "expression": "256 ranks x 200 ops_per_rank",
+        "value": "51,200 updates, and the counter must end at 51,200"
+      },
+      {
+        "quantity": "Fixed-work bytes with the params of `examples/reference/posix-ml.yaml`",
+        "expression": "51,200 x 40 - 8 (the first update of the new counter moves 32)",
+        "value": "2,047,992 bytes"
+      }
+    ],
+    "reading": "Adding nodes adds contenders, not capacity: with one counter every update is serialized behind one lock, so aggregate updates/s should stay flat or drop as nodes grow while the mean latency rises roughly with rank count (Little's law). p50 and p99 depend also on how fairly the lock is handed over. An aggregate of X updates/s means about X/256 per rank and X/32 per node. Raise lock_files to spread ranks over independent locks. The verdict (violations = 0 on a promised mount) is the result that matters, and the numbers are the cost of that guarantee."
+  }
+}

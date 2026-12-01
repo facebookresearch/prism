@@ -1,0 +1,26 @@
+schema: prism.plan/v1
+name: metadata-under-data-load
+intent: Measure metadata latency while data IO runs on the same mount.
+# The victim and the neighbor share every node and the one target. The plan has no
+# criteria: the report's neighbor line gives slowdown_p99, and the per-node table
+# gives the client counters that tell a client-bound node from a server-bound one.
+targets:
+  scratch: /mnt/filer/prism
+defaults:
+  repeat: 3
+jobs:
+  - name: create
+    scenario: metadata.create
+    target: scratch
+    ranks: 16
+    params:
+      files_per_rank: 1000000
+      file_size: 0
+      duration_s: 30
+    neighbor:
+      ranks: 8
+      scenario: data.write
+      placement: same_nodes
+      params:
+        files_per_rank: 1000
+        file_size: 1GiB

@@ -1,0 +1,13 @@
+schema: prism.plan/v1
+name: render
+intent: One 16-rank job that the launch renderer turns into each site's golden files.
+targets:
+  scratch: /tmp/prism-render
+jobs:
+  - name: sleep
+    scenario: selftest.sleep
+    target: scratch
+    ranks: 16
+    params:
+      ops: 10
+      sleep_ns: 1000000

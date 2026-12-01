@@ -1,0 +1,1092 @@
+{
+ "name": "agent.session",
+ "period": 35,
+ "title": {
+  "t": "agent.session: what one run does, panel by panel",
+  "c": [
+   "facts:title"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "agents_per_rank": 1,
+  "follows": "The figure follows agent 0 on node 0 and agent 4 on node 1. Agents 1 to 3 and 5 to 7 make the same calls on their own files at the same time.",
+  "notes": [
+   {
+    "text": "Each rank runs 1 agent (agents_per_rank=1, the default) in the rank's own process. With more, the rank forks one process per agent and only coordinates."
+   },
+   {
+    "text": "No GPU and no child process at these defaults: every call is a POSIX call from Python (requires is empty), and git runs as a child process only under start_method=git_worktree, git_status or commit."
+   }
+  ],
+  "callers": [
+   {
+    "id": "a0",
+    "kind": "agent",
+    "agent": 0,
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "a4",
+    "kind": "agent",
+    "agent": 4,
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "subtitle": {
+  "t": "Agents copy one source tree into their own workspace, then loop over small steps in it. Panels play in order; the blue bar says what is happening now. All values are defaults.",
+  "c": [
+   "facts:one_liner",
+   "facts:measures.details[0]"
+  ]
+ },
+ "mount": "one mount, shared by all nodes: NFS, Lustre",
+ "staticCaption": "All four panels at once (motion reduced). Read them in order: 1 setup, 2 startup herd, 3 steady step, 4 verify.",
+ "md": {
+  "t": "The figure is a storyboard of one agent.session run at its defaults, drawn for 8 ranks on 2 nodes. Each numbered panel is one phase. On the left are the callers: agent 0, which at the default of one agent per rank runs in rank 0's own process on node 0, and agent 4 on node 1. On the right is the mount under test, with the real file and directory names the code uses. The arrows between them are the system calls, labeled with their flags and counts. A call or a write points at the mount, and a read points back at the caller, where its data goes. A green box with a stopwatch marks a timed span, and a grey dashed box marks untimed work. Panel 1 is setup (untimed): rank 0 writes the 1000-file, 64 MiB source tree on node 0 and every rank makes its agent directory and notes file. Panel 2 is the startup herd (timed, one span per agent, starting on every rank at one instant): every agent copies the tree into rank<g>/ws/ and reads it back; node 0 may serve agent 0's source reads from its page cache, while node 1 reads each source file from storage at least once, and its agents 5 to 7 fill a page cache that may serve agent 4. Panel 3 is one steady step (timed, one span per step) in five parts: lstat all 1000 files, read 20 whole, rewrite 2 by temp file and rename, append a 256-byte note, and read 4 peers' last notes. Each agent's workspace rank<g>/ws/ is its own, but notes/ is one directory that all agents share. Panel 4 is verify (untimed): replay the plan, check every workspace file by blake2b, and check that each notes file holds exactly the planned notes. The last panel says which span each reported number comes from.",
+  "c": [
+   "facts:phases[0].span",
+   "facts:phases[2].span",
+   "facts:phases[3].op",
+   "facts:phases[6].span"
+  ]
+ },
+ "footer": {
+  "t": "Drawn at defaults: start_method=copy, share=private, agents_per_rank=1, durability=close, cache=as-is. Off by default and not drawn: the op-<class> probe phases, cleanup, git modes and shared trees.",
+  "c": [
+   "facts:measures.details[0]",
+   "facts:phases[4].name",
+   "facts:phases[5].name"
+  ]
+ },
+ "beats": [
+  {
+   "id": "s1",
+   "t0": 0,
+   "t1": 2.5,
+   "caption": {
+    "t": "1 Setup, untimed. Rank 0 writes the seeded source tree src/ on node 0: 1000 files, 64 MiB in total (defaults), all in directory d0000.",
+    "c": [
+     "facts:phases[0].span",
+     "facts:measures.details[0]"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "t0": 2.5,
+   "t1": 5,
+   "caption": {
+    "t": "1 Setup, untimed. Every rank makes its agent directory rank<g>/ and an empty notes/r<g:05d>.log in the one notes/ dir all agents share. Every step is planned now.",
+    "c": [
+     "facts:phases[0].span"
+    ]
+   }
+  },
+  {
+   "id": "u1",
+   "t0": 5,
+   "t1": 8,
+   "caption": {
+    "t": "2 Startup herd, timed. At one instant on every rank, all agents start. Each copies src/ into its own rank<g>/ws/: read a source file, write the copy, close.",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   }
+  },
+  {
+   "id": "u2",
+   "t0": 8,
+   "t1": 11,
+   "caption": {
+    "t": "2 Startup herd, timed. Then each agent lstats, opens and reads to the end every file of its copy. Its span ends here: one span per agent.",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   }
+  },
+  {
+   "id": "t1",
+   "t0": 11,
+   "t1": 14,
+   "caption": {
+    "t": "3 Steady, part A of one step (parts A to E), timed: lstat all 1000 files of rank<g>/ws/ (attributes only, no file data).",
+    "c": [
+     "facts:phases[3].op"
+    ]
+   }
+  },
+  {
+   "id": "t2",
+   "t0": 14,
+   "t1": 17,
+   "caption": {
+    "t": "3 Steady, part B, timed: read 20 seeded files whole (open, readv to the end of the file, close).",
+    "c": [
+     "facts:phases[3].op"
+    ]
+   }
+  },
+  {
+   "id": "t3",
+   "t0": 17,
+   "t1": 20,
+   "caption": {
+    "t": "3 Steady, parts C1 then C2, timed: rewrite 2 files, one at a time: write f<j>.tmp.<g>, close it, rename it over f<j>, then the next.",
+    "c": [
+     "facts:phases[3].op"
+    ]
+   }
+  },
+  {
+   "id": "t4",
+   "t0": 20,
+   "t1": 23,
+   "caption": {
+    "t": "3 Steady, part D, timed: append one 256-byte note to its own notes/r<g:05d>.log, in the notes/ dir all agents share.",
+    "c": [
+     "facts:phases[3].op"
+    ]
+   }
+  },
+  {
+   "id": "t5",
+   "t0": 23,
+   "t1": 26,
+   "caption": {
+    "t": "3 Steady, part E, timed: read the last note of agents g+1 to g+4 (open, fstat, pread 256 B, close; no pread while a log is empty).",
+    "c": [
+     "facts:phases[3].op"
+    ]
+   }
+  },
+  {
+   "id": "tr",
+   "t0": 26,
+   "t1": 27.5,
+   "caption": {
+    "t": "3 Steady: the step's span ends. The next step starts after the think gap (0 ms default), until 300 s or 30,000 steps (defaults).",
+    "c": [
+     "facts:phases[3].span",
+     "facts:measures.details[0]"
+    ]
+   }
+  },
+  {
+   "id": "v1",
+   "t0": 27.5,
+   "t1": 29.5,
+   "caption": {
+    "t": "4 Verify, untimed. Rank 0 checks the source tree; each rank replays the planned steps and checks every workspace file by blake2b.",
+    "c": [
+     "facts:phases[6].span"
+    ]
+   }
+  },
+  {
+   "id": "v2",
+   "t0": 29.5,
+   "t1": 31.5,
+   "caption": {
+    "t": "4 Verify, untimed. Each notes file must hold exactly the planned notes, in order. Then teardown removes the run's files.",
+    "c": [
+     "facts:phases[6].span",
+     "facts:phases[7].span"
+    ]
+   }
+  },
+  {
+   "id": "m",
+   "t0": 31.5,
+   "t1": 35,
+   "caption": {
+    "t": "What the numbers mean: startup reports the slowest agent's span; steady reports p50 and p99 over all step spans.",
+    "c": [
+     "facts:metrics[0].read",
+     "facts:metrics[1].formula"
+    ]
+   }
+  }
+ ],
+ "panels": [
+  {
+   "num": 1,
+   "phase": 0,
+   "timed": false,
+   "beats": [
+    "s1",
+    "s2"
+   ],
+   "title": {
+    "t": "Setup",
+    "c": [
+     "facts:phases[0].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-agent/<run_id>/",
+    "rows": [
+     {
+      "id": "src",
+      "text": "src/d0000/f00000000 … f00000999"
+     },
+     {
+      "id": "rankdir",
+      "text": "rank<g>/   (agent g's own)"
+     },
+     {
+      "id": "note",
+      "text": "notes/r<g:05d>.log  (empty; dir shared)"
+     }
+    ]
+   },
+   "callers": [
+    {
+     "lanes": [
+      {
+       "op": "mkdir d0000; open, write, close ×1000",
+       "sub": {
+        "t": "rank 0 only: 1000 files, 64 MiB (defaults)",
+        "c": [
+         "facts:measures.details[0]"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "rows": [
+          "src"
+         ]
+        }
+       ]
+      }
+     ],
+     "caller": "a0",
+     "color": 0
+    },
+    {
+     "lanes": [
+      {
+       "op": "mkdir rank<g>/",
+       "sub": "its agent directory",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s2",
+         "from": 0,
+         "to": 0.5,
+         "rows": [
+          "rankdir"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "open(O_CREAT|O_EXCL), close",
+       "sub": "its empty notes file",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s2",
+         "from": 0.5,
+         "to": 1,
+         "rows": [
+          "note"
+         ]
+        }
+       ]
+      }
+     ],
+     "caller": "a4",
+     "color": 1,
+     "lines": [
+      "every rank does this"
+     ]
+    }
+   ],
+   "note": {
+    "t": "Also untimed: every step's file picks and payloads are made here, before any phase. Rank 0 closes each source file with no fsync, and cache=as-is (default) drops nothing before startup, so node 0 may still hold src/ in its page cache.",
+    "c": [
+     "facts:measures.details[2]",
+     "facts:phases[1].span"
+    ]
+   }
+  },
+  {
+   "num": 2,
+   "phase": 2,
+   "timed": true,
+   "beats": [
+    "u1",
+    "u2"
+   ],
+   "title": {
+    "t": "Startup herd",
+    "c": [
+     "facts:phases[2].name"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: one span per agent",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "inside the timed span",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-agent/<run_id>/",
+    "rows": [
+     {
+      "id": "src",
+      "text": "src/d0000/f00000000 … f00000999"
+     },
+     {
+      "id": "ws",
+      "text": "rank0/ws/d0000/f00000000 … f00000999"
+     },
+     {
+      "id": "ws4",
+      "text": "rank4/ws/d0000/f00000000 … f00000999"
+     }
+    ]
+   },
+   "callers": [
+    {
+     "herd": true,
+     "lanes": [
+      {
+       "op": "open, readv into a 1 MiB buffer",
+       "sub": "src/d0000/f…; may be node 0's page cache",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "u1",
+         "rows": [
+          "src"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "open(O_CREAT|O_TRUNC), write, close",
+       "sub": "its own copy rank0/ws/d0000/f…",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "u1",
+         "rows": [
+          "ws"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "lstat, open, readv to EOF, close",
+       "sub": {
+        "t": "every file of its copy, 64 MiB",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "u2",
+         "rows": [
+          "ws"
+         ]
+        }
+       ]
+      }
+     ],
+     "caller": "a0",
+     "color": 0,
+     "lines": [
+      {
+       "t": "every agent at once",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "a4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "open, readv into a 1 MiB buffer",
+       "sub": "same src/ files: server, or node 1's cache",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "u1",
+         "rows": [
+          "src"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "open(O_CREAT|O_TRUNC), write, close",
+       "sub": "its own copy rank4/ws/d0000/f…",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "u1",
+         "from": 0.3,
+         "to": 1,
+         "rows": [
+          "ws4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "lstat, open, readv to EOF, close",
+       "sub": "every file of its copy; one span, like agent 0",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "u2",
+         "rows": [
+          "ws4"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "strip": {
+    "leadW": 80,
+    "rows": [
+     {
+      "color": 0,
+      "lead": {
+       "t": "agent 0:",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "agent 0's start: copy + read back",
+        "w": 250,
+        "c": [
+         "facts:phases[2].span"
+        ],
+        "beats": [
+         "u1",
+         "u2"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "its own end",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       }
+      ]
+     },
+     {
+      "color": 1,
+      "lead": {
+       "t": "agent 4:",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "agent 4's start: copy + read back",
+        "w": 312,
+        "c": [
+         "facts:phases[2].span"
+        ],
+        "beats": [
+         "u1",
+         "u2"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "its own end, later in this example",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "note": {
+    "t": "Reported: latency.max_ns, the slowest of all 8 agents' spans, whichever agent that is. Also inside the span: one mkdir and one scandir per directory. durability=close (default) closes each copy with no fsync. The op counts 64 MiB per agent (the read back only), so bytes/s undercounts a copy; the read back may be served from the client page cache the copy just filled.",
+    "c": [
+     "facts:metrics[3].formula",
+     "facts:metrics[3].read",
+     "facts:metrics[0].formula"
+    ]
+   }
+  },
+  {
+   "num": 3,
+   "phase": 3,
+   "timed": true,
+   "beats": [
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "tr"
+   ],
+   "title": {
+    "t": "Steady: one step, repeated",
+    "c": [
+     "facts:phases[3].name"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: one span per step",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "inside one step's span",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-agent/<run_id>/",
+    "rows": [
+     {
+      "id": "wsdir",
+      "text": {
+       "t": "rank0/ws/d0000/  private, 1000 files",
+       "c": [
+        "facts:measures.details[0]"
+       ]
+      }
+     },
+     {
+      "id": "pick",
+      "indent": 1,
+      "text": {
+       "t": "f<k>   20 seeded picks",
+       "c": [
+        "facts:measures.details[1]"
+       ]
+      }
+     },
+     {
+      "id": "tmp",
+      "indent": 1,
+      "text": "f<j>.tmp.0   new temp file"
+     },
+     {
+      "id": "edit",
+      "indent": 1,
+      "text": {
+       "t": "f<j>   2 seeded picks, replaced",
+       "c": [
+        "facts:measures.details[1]"
+       ]
+      }
+     },
+     {
+      "id": "notes",
+      "text": "notes/   one dir shared by all agents"
+     },
+     {
+      "id": "note",
+      "indent": 1,
+      "text": "r00000.log   its own notes"
+     },
+     {
+      "id": "peers",
+      "indent": 1,
+      "text": "r00001 … r00004.log  other agents' notes"
+     }
+    ]
+   },
+   "callers": [
+    {
+     "lanes": [
+      {
+       "op": {
+        "t": "lstat ×1000",
+        "c": [
+         "facts:phases[3].op"
+        ]
+       },
+       "sub": "every file in rank0/ws/d0000/",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t1",
+         "rows": [
+          "wsdir"
+         ]
+        }
+       ],
+       "badge": "A"
+      },
+      {
+       "op": {
+        "t": "open, readv to EOF, close ×20",
+        "c": [
+         "facts:phases[3].op"
+        ]
+       },
+       "sub": {
+        "t": "20 seeded picks; may be page cache",
+        "c": [
+         "facts:measures.details[1]",
+         "facts:metrics[3].read"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "t2",
+         "rows": [
+          "pick"
+         ]
+        }
+       ],
+       "badge": "B"
+      },
+      {
+       "op": "write f<j>.tmp.0, close, rename",
+       "sub": "1st pick: temp, then os.replace over f<j>",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t3",
+         "from": 0,
+         "to": 0.3,
+         "rows": [
+          "tmp"
+         ]
+        },
+        {
+         "beat": "t3",
+         "from": 0.3,
+         "to": 0.5,
+         "rows": [
+          "edit"
+         ]
+        }
+       ],
+       "badge": "C1"
+      },
+      {
+       "op": "write f<j>.tmp.0, close, rename",
+       "sub": "2nd pick, after C1's rename; f<j>'s size",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t3",
+         "from": 0.5,
+         "to": 0.8,
+         "rows": [
+          "tmp"
+         ]
+        },
+        {
+         "beat": "t3",
+         "from": 0.8,
+         "to": 1,
+         "rows": [
+          "edit"
+         ]
+        }
+       ],
+       "badge": "C2"
+      },
+      {
+       "op": {
+        "t": "open(O_APPEND), write 256 B, close",
+        "c": [
+         "facts:measures.details[0]"
+        ]
+       },
+       "sub": "one note to its own file in shared notes/",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t4",
+         "rows": [
+          "note"
+         ]
+        }
+       ],
+       "badge": "D"
+      },
+      {
+       "op": {
+        "t": "open, fstat, pread 256 B, close ×4",
+        "c": [
+         "facts:measures.details[0]"
+        ]
+       },
+       "sub": "agents 1-3 on node 0, 4 on node 1",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "t5",
+         "rows": [
+          "peers"
+         ]
+        }
+       ],
+       "badge": "E"
+      }
+     ],
+     "caller": "a0",
+     "color": 0,
+     "lines": [
+      {
+       "t": "one step at a time, in a loop; picks seeded per agent and step",
+       "c": [
+        "facts:measures.details[2]"
+       ]
+      }
+     ]
+    }
+   ],
+   "strip": {
+    "leadW": 80,
+    "rows": [
+     {
+      "color": 0,
+      "lead": {
+       "t": "agent 0:",
+       "c": [
+        "facts:phases[3].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0",
+        "c": [
+         "facts:phases[3].span"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "step s: parts A to E",
+        "w": 150,
+        "c": [
+         "facts:phases[3].span"
+        ],
+        "beats": [
+         "t1",
+         "t2",
+         "t3",
+         "t4",
+         "t5"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "think gap",
+        "c": [
+         "facts:phases[3].outside"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "step s+1",
+        "w": 96,
+        "c": [
+         "facts:phases[3].span"
+        ],
+        "beats": [
+         "tr"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "…",
+        "c": [
+         "facts:phases[3].span"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "stop: 300 s or 30,000 steps",
+        "c": [
+         "facts:measures.details[0]"
+        ]
+       }
+      ]
+     },
+     {
+      "color": 1,
+      "lead": {
+       "t": "agent 4:",
+       "c": [
+        "facts:phases[3].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "text",
+        "t": "not aligned:",
+        "c": [
+         "facts:phases[1].span"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t0",
+        "c": [
+         "facts:phases[3].span"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "step s, other picks",
+        "w": 186,
+        "c": [
+         "facts:phases[3].span"
+        ],
+        "beats": [
+         "t1",
+         "t2",
+         "t3",
+         "t4",
+         "t5"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "think gap",
+        "c": [
+         "facts:phases[3].outside"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "step s+1",
+        "w": 124,
+        "c": [
+         "facts:phases[3].span"
+        ],
+        "beats": [
+         "tr"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "… its own stop",
+        "c": [
+         "facts:phases[3].span"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "note": {
+    "t": "One latency sample is one whole step, parts A to E. No aligned start: each rank reads its t0 as the start agreement reaches it. The think gap (0 ms default) and its sleep sit outside every span. durability=close (default): no fsync. A step's reads may be served from the client page cache, not storage.",
+    "c": [
+     "facts:metrics[1].read",
+     "facts:phases[3].outside",
+     "facts:measures.details[0]",
+     "facts:metrics[3].read",
+     "facts:phases[1].span"
+    ]
+   }
+  },
+  {
+   "num": 4,
+   "phase": 6,
+   "timed": false,
+   "beats": [
+    "v1",
+    "v2"
+   ],
+   "title": {
+    "t": "Verify",
+    "c": [
+     "facts:phases[6].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: checks, not in rate",
+    "c": [
+     "facts:phases[6].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[6].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-agent/<run_id>/",
+    "rows": [
+     {
+      "id": "ws",
+      "text": "rank0/ws/d0000/f00000000 … f00000999"
+     },
+     {
+      "id": "note",
+      "text": "notes/r00000.log"
+     }
+    ]
+   },
+   "callers": [
+    {
+     "lanes": [
+      {
+       "op": "open, read 1 MiB chunks, blake2b",
+       "sub": "each file vs its manifest or last edit",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "rows": [
+          "ws"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "read notes/r00000.log whole",
+       "sub": "must equal the planned notes, in order",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v2",
+         "rows": [
+          "note"
+         ]
+        }
+       ]
+      }
+     ],
+     "caller": "a0",
+     "color": 0,
+     "lines": [
+      {
+       "t": "each rank checks its own agent",
+       "c": [
+        "facts:phases[6].span"
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "A file that differs fails the run with verify_mismatch (exit 4). share=private (default) judges no POSIX property. Teardown then removes the run's files (keep=false default).",
+    "c": [
+     "facts:phases[7].span"
+    ]
+   }
+  },
+  {
+   "num": 5,
+   "kind": "meaning",
+   "beats": [
+    "m"
+   ],
+   "title": "What the reported numbers mean",
+   "rows": [
+    {
+     "lead": {
+      "t": "startup max",
+      "c": [
+       "facts:metrics[0].name"
+      ]
+     },
+     "text": {
+      "t": "latency.max_ns of the startup spans: the slowest agent's copy + read back (panel 2). Lower is better.",
+      "c": [
+       "facts:metrics[0].formula",
+       "facts:metrics[0].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "steady p50 / p99",
+      "c": [
+       "facts:metrics[1].name"
+      ]
+     },
+     "text": {
+      "t": "nearest-rank percentiles over every step span of every agent (panel 3). One sample is one whole step. A p99 far above p50 means stalls.",
+      "c": [
+       "facts:metrics[1].formula",
+       "facts:metrics[1].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "steps/s, bytes/s",
+      "c": [
+       "facts:metrics[2].name",
+       "facts:metrics[3].name"
+      ]
+     },
+     "text": {
+      "t": "all steps of all agents / the longest rank window, think gaps included. Bytes/s is a logical rate, not storage bandwidth.",
+      "c": [
+       "facts:metrics[2].formula",
+       "facts:metrics[2].read",
+       "facts:metrics[3].read"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

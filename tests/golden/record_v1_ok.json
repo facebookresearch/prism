@@ -1,0 +1,1052 @@
+{
+  "schema_version": "prism.record/v1",
+  "run_id": "selftest.sleep-20260928T120000Z-0123abcd",
+  "job_id": "0123456789ab",
+  "scenario": "selftest.sleep",
+  "scenario_version": 1,
+  "workload": {
+    "op_unit": "one sleep",
+    "phase_op_unit": {},
+    "synchronized": false,
+    "param_scale": {
+      "ops": "per_rank",
+      "warmup_ops": "per_rank",
+      "bytes_per_op": "per_rank"
+    }
+  },
+  "params": {
+    "ops": 1,
+    "bytes_per_op": 1000000000,
+    "duration_s": 1.0
+  },
+  "status": "ok",
+  "error": null,
+  "started_at": "2026-09-28T12:00:00.000000Z",
+  "finished_at": "2026-09-28T12:00:05.250000Z",
+  "tool": {
+    "version": "0.1.0.dev0",
+    "python": "/opt/venv/bin/python",
+    "platform": "Linux-6.16.1-x86_64",
+    "torch_version": null,
+    "source_digest": "3f2a9c41d07e",
+    "bundle_digest": "8b1e5d02c9fa"
+  },
+  "ranks": {
+    "world_size": 8,
+    "num_nodes": 4,
+    "ranks_per_node": 2,
+    "launcher": "local",
+    "nodes": [
+      "host-a",
+      "host-b",
+      "host-c",
+      "host-d"
+    ],
+    "node_hosts": [
+      "host-a",
+      "host-b",
+      "host-c",
+      "host-d"
+    ],
+    "node_names": []
+  },
+  "target": {
+    "path_template": "${SCRATCH}/prism",
+    "path": "/mnt/ext4/prism",
+    "fs_type": "ext4",
+    "block_size": 4096,
+    "direct_io_supported": true,
+    "mount_source": "/dev/loop0",
+    "mount_options": {
+      "relatime": "",
+      "rw": ""
+    }
+  },
+  "targets": [
+    {
+      "path_template": "${SCRATCH}/prism",
+      "path": "/mnt/ext4/prism",
+      "fs_type": "ext4",
+      "block_size": 4096,
+      "direct_io_supported": true,
+      "mount_source": "/dev/loop0",
+      "mount_options": {
+        "relatime": "",
+        "rw": ""
+      }
+    },
+    {
+      "path_template": "/mnt/xfs/prism",
+      "path": "/mnt/xfs/prism",
+      "fs_type": "xfs",
+      "block_size": 4096,
+      "direct_io_supported": true,
+      "mount_source": "/dev/loop1",
+      "mount_options": {
+        "relatime": "",
+        "rw": ""
+      }
+    }
+  ],
+  "target_list": [
+    "${SCRATCH}/prism",
+    "/mnt/xfs/prism"
+  ],
+  "neighbor": {
+    "ranks": 4,
+    "scenario": "selftest.sleep",
+    "params": {
+      "ops": 1,
+      "bytes_per_op": 1000000000
+    },
+    "target": null,
+    "placement": "separate_nodes",
+    "lead_s": 0.1,
+    "tail_s": 0.1,
+    "qos_cap_bps": null
+  },
+  "neighbor_version": 1,
+  "timing": {
+    "clock": "perf_counter_ns",
+    "barrier_spread_ns": 3500000,
+    "rtt_p99_ns": 1000000,
+    "skew_bound_ns": 4000000,
+    "drift_err_ns": 0,
+    "node_clock_ns": [
+      [
+        -500000,
+        502000
+      ],
+      [
+        -1500000,
+        1502000
+      ],
+      [
+        -500000,
+        502000
+      ],
+      [
+        -1500000,
+        1502000
+      ]
+    ]
+  },
+  "cache": null,
+  "durability": null,
+  "io_mode": null,
+  "data_pattern": null,
+  "phases": [
+    {
+      "name": "sleep",
+      "kind": "measured",
+      "role": "victim",
+      "pass": "quiet_pre",
+      "started_at": "2026-09-28T12:00:00.500000Z",
+      "cache": {
+        "policy": "as-is",
+        "drop_method": "none",
+        "residency_before_pct": 0.0,
+        "residency_unknown": null,
+        "cold_after_ns": null,
+        "sample_files": null,
+        "first_pass_ns": null,
+        "residency_min_pct": null,
+        "residency_max_pct": null,
+        "missing": null,
+        "missing_first": null
+      },
+      "world_size": 4,
+      "wall_ns": 400000000,
+      "skew_bound_ns": 4000000,
+      "bytes": 4000000000,
+      "logical_bytes": null,
+      "ops": 4,
+      "throughput_bps": 10000000000.0,
+      "throughput_bps_lower": 9900990099.009901,
+      "ops_per_s": 10.0,
+      "straggler_ratio": 2.0,
+      "timing_quality": "good",
+      "stonewall_ns": 1000000000,
+      "exhausted_ranks": 4,
+      "start_spread_ns": 3500000,
+      "latency": {
+        "n": 4,
+        "min_ns": 100000000,
+        "max_ns": 400000000,
+        "mean_ns": 250000000.0,
+        "p50_ns": 200000000,
+        "p90_ns": null,
+        "p99_ns": null,
+        "p999_ns": null,
+        "method": "exact",
+        "relative_error": 0.0,
+        "histogram": {
+          "scheme": "log2-linear-32",
+          "counts": {
+            "719": 1,
+            "751": 1,
+            "771": 1,
+            "783": 1
+          }
+        }
+      },
+      "concurrency_ratio": 0.2376237623762376,
+      "onset_latency": {
+        "n": 4,
+        "min_ns": 100000000,
+        "max_ns": 400000000,
+        "mean_ns": 250000000.0,
+        "p50_ns": 200000000,
+        "p90_ns": null,
+        "p99_ns": null,
+        "p999_ns": null,
+        "method": "exact",
+        "relative_error": 0.0,
+        "histogram": {
+          "scheme": "log2-linear-32",
+          "counts": {
+            "719": 1,
+            "751": 1,
+            "771": 1,
+            "783": 1
+          }
+        }
+      },
+      "herd_ratio": 1.0,
+      "first_op_offset_max_ns": 0,
+      "bytes_per_s": [
+        4000000000
+      ],
+      "throughput_peak_1s_bps": null,
+      "throughput_steady_bps": null,
+      "throughput_steady_gap": "the phase is under 2 s",
+      "ops_steady_per_s": null,
+      "directions": null,
+      "client": [
+        {
+          "node": 0,
+          "target": 0,
+          "op_class": null,
+          "rpc_ops": null,
+          "rpc_retrans": null,
+          "queue_mean_ns": null,
+          "rtt_mean_ns": null,
+          "exe_mean_ns": null,
+          "calls": null,
+          "llite": null,
+          "llite_unreadable": null,
+          "ldlm": null,
+          "mdc_max_rpcs_in_flight": null,
+          "per_call": null,
+          "interval_ns": null,
+          "rpc_depth_mean": null
+        },
+        {
+          "node": 1,
+          "target": 1,
+          "op_class": null,
+          "rpc_ops": null,
+          "rpc_retrans": null,
+          "queue_mean_ns": null,
+          "rtt_mean_ns": null,
+          "exe_mean_ns": null,
+          "calls": null,
+          "llite": null,
+          "llite_unreadable": null,
+          "ldlm": null,
+          "mdc_max_rpcs_in_flight": null,
+          "per_call": null,
+          "interval_ns": null,
+          "rpc_depth_mean": null
+        }
+      ],
+      "node_counters": null,
+      "mount_state": null,
+      "wire_per_op": null,
+      "server_observed_bytes": null,
+      "sweep_nodes": null,
+      "window": null,
+      "neighbor_effect": null,
+      "slow_ops": null,
+      "errno_counts": null,
+      "intervals": {
+        "width_ns": 100000000,
+        "ops": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "bytes": [
+          2083333333,
+          1083333333,
+          583333334,
+          250000000
+        ],
+        "errors": {},
+        "latency_p50_ns": [
+          null,
+          null,
+          null,
+          null
+        ],
+        "latency_p99_ns": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "scans": null,
+      "revisit": null,
+      "child": null,
+      "hazards": null,
+      "copy_offload": null,
+      "per_rank": [
+        {
+          "rank": 0,
+          "duration_ns": 100000000,
+          "bytes": 1000000000,
+          "ops": 1,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 0,
+          "target": 0
+        },
+        {
+          "rank": 1,
+          "duration_ns": 200000000,
+          "bytes": 1000000000,
+          "ops": 1,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 0,
+          "target": 0
+        },
+        {
+          "rank": 2,
+          "duration_ns": 300000000,
+          "bytes": 1000000000,
+          "ops": 1,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 1,
+          "target": 1
+        },
+        {
+          "rank": 3,
+          "duration_ns": 400000000,
+          "bytes": 1000000000,
+          "ops": 1,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 1,
+          "target": 1
+        }
+      ]
+    },
+    {
+      "name": "sleep",
+      "kind": "measured",
+      "role": "victim",
+      "pass": "contended",
+      "started_at": "2026-09-28T12:00:02.100000Z",
+      "cache": {
+        "policy": "as-is",
+        "drop_method": "none",
+        "residency_before_pct": 0.0,
+        "residency_unknown": null,
+        "cold_after_ns": null,
+        "sample_files": null,
+        "first_pass_ns": null,
+        "residency_min_pct": null,
+        "residency_max_pct": null,
+        "missing": null,
+        "missing_first": null
+      },
+      "world_size": 4,
+      "wall_ns": 400000000,
+      "skew_bound_ns": 4000000,
+      "bytes": 4000000000,
+      "logical_bytes": null,
+      "ops": 4,
+      "throughput_bps": 10000000000.0,
+      "throughput_bps_lower": 9900990099.009901,
+      "ops_per_s": 10.0,
+      "straggler_ratio": 2.0,
+      "timing_quality": "degraded",
+      "stonewall_ns": 1000000000,
+      "exhausted_ranks": 4,
+      "start_spread_ns": 3500000,
+      "latency": {
+        "n": 4,
+        "min_ns": 100000000,
+        "max_ns": 400000000,
+        "mean_ns": 250000000.0,
+        "p50_ns": 200000000,
+        "p90_ns": null,
+        "p99_ns": null,
+        "p999_ns": null,
+        "method": "exact",
+        "relative_error": 0.0,
+        "histogram": null
+      },
+      "concurrency_ratio": 0.2376237623762376,
+      "onset_latency": {
+        "n": 4,
+        "min_ns": 100000000,
+        "max_ns": 400000000,
+        "mean_ns": 250000000.0,
+        "p50_ns": 200000000,
+        "p90_ns": null,
+        "p99_ns": null,
+        "p999_ns": null,
+        "method": "exact",
+        "relative_error": 0.0,
+        "histogram": null
+      },
+      "herd_ratio": 1.0,
+      "first_op_offset_max_ns": 0,
+      "bytes_per_s": [
+        4000000000
+      ],
+      "throughput_peak_1s_bps": null,
+      "throughput_steady_bps": null,
+      "throughput_steady_gap": "the phase is under 2 s",
+      "ops_steady_per_s": null,
+      "directions": null,
+      "client": [
+        {
+          "node": 0,
+          "target": 0,
+          "op_class": null,
+          "rpc_ops": null,
+          "rpc_retrans": null,
+          "queue_mean_ns": null,
+          "rtt_mean_ns": null,
+          "exe_mean_ns": null,
+          "calls": null,
+          "llite": null,
+          "llite_unreadable": null,
+          "ldlm": null,
+          "mdc_max_rpcs_in_flight": null,
+          "per_call": null,
+          "interval_ns": null,
+          "rpc_depth_mean": null
+        },
+        {
+          "node": 1,
+          "target": 1,
+          "op_class": null,
+          "rpc_ops": null,
+          "rpc_retrans": null,
+          "queue_mean_ns": null,
+          "rtt_mean_ns": null,
+          "exe_mean_ns": null,
+          "calls": null,
+          "llite": null,
+          "llite_unreadable": null,
+          "ldlm": null,
+          "mdc_max_rpcs_in_flight": null,
+          "per_call": null,
+          "interval_ns": null,
+          "rpc_depth_mean": null
+        },
+        {
+          "node": 2,
+          "target": 0,
+          "op_class": null,
+          "rpc_ops": null,
+          "rpc_retrans": null,
+          "queue_mean_ns": null,
+          "rtt_mean_ns": null,
+          "exe_mean_ns": null,
+          "calls": null,
+          "llite": null,
+          "llite_unreadable": null,
+          "ldlm": null,
+          "mdc_max_rpcs_in_flight": null,
+          "per_call": null,
+          "interval_ns": null,
+          "rpc_depth_mean": null
+        },
+        {
+          "node": 3,
+          "target": 1,
+          "op_class": null,
+          "rpc_ops": null,
+          "rpc_retrans": null,
+          "queue_mean_ns": null,
+          "rtt_mean_ns": null,
+          "exe_mean_ns": null,
+          "calls": null,
+          "llite": null,
+          "llite_unreadable": null,
+          "ldlm": null,
+          "mdc_max_rpcs_in_flight": null,
+          "per_call": null,
+          "interval_ns": null,
+          "rpc_depth_mean": null
+        }
+      ],
+      "node_counters": [
+        {
+          "node": 0,
+          "cpu_busy_pct": 12.5,
+          "net": {
+            "eth0": {
+              "rx_bytes": 4096,
+              "tx_bytes": 1024
+            }
+          },
+          "mem_used_bytes": 8589934592,
+          "cpu_some_us": null,
+          "delegreturns": null,
+          "interval_ns": null,
+          "netns": null,
+          "netns_host": null,
+          "dentries_before": null,
+          "dentries_after": null,
+          "memory_cgroup": null,
+          "unread": {}
+        },
+        {
+          "node": 1,
+          "cpu_busy_pct": null,
+          "net": {},
+          "mem_used_bytes": null,
+          "cpu_some_us": null,
+          "delegreturns": null,
+          "interval_ns": null,
+          "netns": null,
+          "netns_host": null,
+          "dentries_before": null,
+          "dentries_after": null,
+          "memory_cgroup": null,
+          "unread": {}
+        }
+      ],
+      "mount_state": null,
+      "wire_per_op": null,
+      "server_observed_bytes": null,
+      "sweep_nodes": null,
+      "window": null,
+      "neighbor_effect": {
+        "covered": false,
+        "slowdown_p99": 1.0,
+        "throughput_retained": 1.0,
+        "neighbor_bps": 10000000000.0,
+        "baseline_drift": 0.0,
+        "qos_cap_ratio": null
+      },
+      "slow_ops": null,
+      "errno_counts": null,
+      "intervals": null,
+      "scans": null,
+      "revisit": null,
+      "child": null,
+      "hazards": null,
+      "copy_offload": null,
+      "per_rank": [
+        {
+          "rank": 0,
+          "duration_ns": 100000000,
+          "bytes": 1000000000,
+          "ops": 1,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 0,
+          "target": 0
+        },
+        {
+          "rank": 1,
+          "duration_ns": 200000000,
+          "bytes": 1000000000,
+          "ops": 1,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 0,
+          "target": 0
+        },
+        {
+          "rank": 2,
+          "duration_ns": 300000000,
+          "bytes": 1000000000,
+          "ops": 1,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 1,
+          "target": 1
+        },
+        {
+          "rank": 3,
+          "duration_ns": 400000000,
+          "bytes": 1000000000,
+          "ops": 1,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 1,
+          "target": 1
+        }
+      ]
+    },
+    {
+      "name": "sleep",
+      "kind": "measured",
+      "role": "neighbor",
+      "pass": "contended",
+      "started_at": "2026-09-28T12:00:02.000000Z",
+      "cache": {
+        "policy": "as-is",
+        "drop_method": "none",
+        "residency_before_pct": 0.0,
+        "residency_unknown": null,
+        "cold_after_ns": null,
+        "sample_files": null,
+        "first_pass_ns": null,
+        "residency_min_pct": null,
+        "residency_max_pct": null,
+        "missing": null,
+        "missing_first": null
+      },
+      "world_size": 4,
+      "wall_ns": 400000000,
+      "skew_bound_ns": 4000000,
+      "bytes": 4000000000,
+      "logical_bytes": null,
+      "ops": 4,
+      "throughput_bps": 10000000000.0,
+      "throughput_bps_lower": 9900990099.009901,
+      "ops_per_s": 10.0,
+      "straggler_ratio": 2.0,
+      "timing_quality": "good",
+      "stonewall_ns": 1200000000,
+      "exhausted_ranks": 4,
+      "start_spread_ns": 3500000,
+      "latency": {
+        "n": 4,
+        "min_ns": 100000000,
+        "max_ns": 400000000,
+        "mean_ns": 250000000.0,
+        "p50_ns": 200000000,
+        "p90_ns": null,
+        "p99_ns": null,
+        "p999_ns": null,
+        "method": "exact",
+        "relative_error": 0.0,
+        "histogram": null
+      },
+      "concurrency_ratio": 0.2376237623762376,
+      "onset_latency": {
+        "n": 4,
+        "min_ns": 100000000,
+        "max_ns": 400000000,
+        "mean_ns": 250000000.0,
+        "p50_ns": 200000000,
+        "p90_ns": null,
+        "p99_ns": null,
+        "p999_ns": null,
+        "method": "exact",
+        "relative_error": 0.0,
+        "histogram": null
+      },
+      "herd_ratio": 1.0,
+      "first_op_offset_max_ns": 0,
+      "bytes_per_s": [
+        4000000000
+      ],
+      "throughput_peak_1s_bps": null,
+      "throughput_steady_bps": null,
+      "throughput_steady_gap": "the phase is under 2 s",
+      "ops_steady_per_s": null,
+      "directions": null,
+      "client": null,
+      "node_counters": null,
+      "mount_state": null,
+      "wire_per_op": null,
+      "server_observed_bytes": null,
+      "sweep_nodes": null,
+      "window": null,
+      "neighbor_effect": null,
+      "slow_ops": null,
+      "errno_counts": null,
+      "intervals": null,
+      "scans": null,
+      "revisit": null,
+      "child": null,
+      "hazards": null,
+      "copy_offload": null,
+      "per_rank": [
+        {
+          "rank": 4,
+          "duration_ns": 100000000,
+          "bytes": 1000000000,
+          "ops": 1,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 2,
+          "target": 0
+        },
+        {
+          "rank": 5,
+          "duration_ns": 200000000,
+          "bytes": 1000000000,
+          "ops": 1,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 2,
+          "target": 0
+        },
+        {
+          "rank": 6,
+          "duration_ns": 300000000,
+          "bytes": 1000000000,
+          "ops": 1,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 3,
+          "target": 1
+        },
+        {
+          "rank": 7,
+          "duration_ns": 400000000,
+          "bytes": 1000000000,
+          "ops": 1,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 3,
+          "target": 1
+        }
+      ]
+    },
+    {
+      "name": "sleep",
+      "kind": "measured",
+      "role": "victim",
+      "pass": "quiet_post",
+      "started_at": "2026-09-28T12:00:03.700000Z",
+      "cache": {
+        "policy": "as-is",
+        "drop_method": "none",
+        "residency_before_pct": 0.0,
+        "residency_unknown": null,
+        "cold_after_ns": null,
+        "sample_files": null,
+        "first_pass_ns": null,
+        "residency_min_pct": null,
+        "residency_max_pct": null,
+        "missing": null,
+        "missing_first": null
+      },
+      "world_size": 4,
+      "wall_ns": 400000000,
+      "skew_bound_ns": 4000000,
+      "bytes": 4000000000,
+      "logical_bytes": null,
+      "ops": 4,
+      "throughput_bps": 10000000000.0,
+      "throughput_bps_lower": 9900990099.009901,
+      "ops_per_s": 10.0,
+      "straggler_ratio": 2.0,
+      "timing_quality": "good",
+      "stonewall_ns": 1000000000,
+      "exhausted_ranks": 4,
+      "start_spread_ns": 3500000,
+      "latency": {
+        "n": 4,
+        "min_ns": 100000000,
+        "max_ns": 400000000,
+        "mean_ns": 250000000.0,
+        "p50_ns": 200000000,
+        "p90_ns": null,
+        "p99_ns": null,
+        "p999_ns": null,
+        "method": "exact",
+        "relative_error": 0.0,
+        "histogram": null
+      },
+      "concurrency_ratio": 0.2376237623762376,
+      "onset_latency": {
+        "n": 4,
+        "min_ns": 100000000,
+        "max_ns": 400000000,
+        "mean_ns": 250000000.0,
+        "p50_ns": 200000000,
+        "p90_ns": null,
+        "p99_ns": null,
+        "p999_ns": null,
+        "method": "exact",
+        "relative_error": 0.0,
+        "histogram": null
+      },
+      "herd_ratio": 1.0,
+      "first_op_offset_max_ns": 0,
+      "bytes_per_s": [
+        4000000000
+      ],
+      "throughput_peak_1s_bps": null,
+      "throughput_steady_bps": null,
+      "throughput_steady_gap": "the phase is under 2 s",
+      "ops_steady_per_s": null,
+      "directions": null,
+      "client": [
+        {
+          "node": 0,
+          "target": 0,
+          "op_class": null,
+          "rpc_ops": null,
+          "rpc_retrans": null,
+          "queue_mean_ns": null,
+          "rtt_mean_ns": null,
+          "exe_mean_ns": null,
+          "calls": null,
+          "llite": null,
+          "llite_unreadable": null,
+          "ldlm": null,
+          "mdc_max_rpcs_in_flight": null,
+          "per_call": null,
+          "interval_ns": null,
+          "rpc_depth_mean": null
+        },
+        {
+          "node": 1,
+          "target": 1,
+          "op_class": null,
+          "rpc_ops": null,
+          "rpc_retrans": null,
+          "queue_mean_ns": null,
+          "rtt_mean_ns": null,
+          "exe_mean_ns": null,
+          "calls": null,
+          "llite": null,
+          "llite_unreadable": null,
+          "ldlm": null,
+          "mdc_max_rpcs_in_flight": null,
+          "per_call": null,
+          "interval_ns": null,
+          "rpc_depth_mean": null
+        }
+      ],
+      "node_counters": null,
+      "mount_state": null,
+      "wire_per_op": null,
+      "server_observed_bytes": null,
+      "sweep_nodes": null,
+      "window": null,
+      "neighbor_effect": null,
+      "slow_ops": null,
+      "errno_counts": null,
+      "intervals": null,
+      "scans": null,
+      "revisit": null,
+      "child": null,
+      "hazards": null,
+      "copy_offload": null,
+      "per_rank": [
+        {
+          "rank": 0,
+          "duration_ns": 100000000,
+          "bytes": 1000000000,
+          "ops": 1,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 0,
+          "target": 0
+        },
+        {
+          "rank": 1,
+          "duration_ns": 200000000,
+          "bytes": 1000000000,
+          "ops": 1,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 0,
+          "target": 0
+        },
+        {
+          "rank": 2,
+          "duration_ns": 300000000,
+          "bytes": 1000000000,
+          "ops": 1,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 1,
+          "target": 1
+        },
+        {
+          "rank": 3,
+          "duration_ns": 400000000,
+          "bytes": 1000000000,
+          "ops": 1,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 1,
+          "target": 1
+        }
+      ]
+    }
+  ],
+  "semantics": [],
+  "client_idle": null,
+  "client_idle_use": null,
+  "node_facts": [
+    {
+      "node": 0,
+      "kernel": "6.16.1",
+      "cpu_model": "Example CPU @ 2.00GHz",
+      "cpus": 8,
+      "mem_total_bytes": 34359738368,
+      "nic_speeds_mbps": {
+        "eth0": 100000,
+        "lo": null
+      },
+      "mounts": [
+        {
+          "source": "/dev/loop0",
+          "options": {
+            "relatime": "",
+            "rw": ""
+          },
+          "effective_options": null,
+          "lustre_version": null,
+          "capabilities": null
+        },
+        {
+          "source": "/dev/loop1",
+          "options": {
+            "relatime": "",
+            "rw": ""
+          },
+          "effective_options": null,
+          "lustre_version": null,
+          "capabilities": null
+        }
+      ],
+      "sources": null,
+      "tools": [],
+      "tool_path": null,
+      "libc": null,
+      "tools_digest": null,
+      "modules": null
+    },
+    {
+      "node": 1,
+      "kernel": "6.16.1",
+      "cpu_model": "Example CPU @ 2.00GHz",
+      "cpus": 8,
+      "mem_total_bytes": 34359738368,
+      "nic_speeds_mbps": {
+        "eth0": 100000,
+        "lo": null
+      },
+      "mounts": [
+        {
+          "source": "/dev/loop0",
+          "options": {
+            "relatime": "",
+            "rw": ""
+          },
+          "effective_options": null,
+          "lustre_version": null,
+          "capabilities": null
+        },
+        {
+          "source": "/dev/loop1",
+          "options": {
+            "relatime": "",
+            "rw": ""
+          },
+          "effective_options": null,
+          "lustre_version": null,
+          "capabilities": null
+        }
+      ],
+      "sources": null,
+      "tools": [],
+      "tool_path": null,
+      "libc": null,
+      "tools_digest": null,
+      "modules": null
+    },
+    {
+      "node": 2,
+      "kernel": "6.16.1",
+      "cpu_model": "Example CPU @ 2.00GHz",
+      "cpus": 8,
+      "mem_total_bytes": 34359738368,
+      "nic_speeds_mbps": {
+        "eth0": 100000,
+        "lo": null
+      },
+      "mounts": [
+        {
+          "source": "/dev/loop0",
+          "options": {
+            "relatime": "",
+            "rw": ""
+          },
+          "effective_options": null,
+          "lustre_version": null,
+          "capabilities": null
+        },
+        {
+          "source": "/dev/loop1",
+          "options": {
+            "relatime": "",
+            "rw": ""
+          },
+          "effective_options": null,
+          "lustre_version": null,
+          "capabilities": null
+        }
+      ],
+      "sources": null,
+      "tools": [],
+      "tool_path": null,
+      "libc": null,
+      "tools_digest": null,
+      "modules": null
+    },
+    {
+      "node": 3,
+      "kernel": "6.16.1",
+      "cpu_model": null,
+      "cpus": 8,
+      "mem_total_bytes": 34359738368,
+      "nic_speeds_mbps": {
+        "eth0": 100000,
+        "lo": null
+      },
+      "mounts": [
+        {
+          "source": "/dev/loop0",
+          "options": {
+            "relatime": "",
+            "rw": ""
+          },
+          "effective_options": null,
+          "lustre_version": null,
+          "capabilities": null
+        },
+        null
+      ],
+      "sources": null,
+      "tools": [],
+      "tool_path": null,
+      "libc": null,
+      "tools_digest": null,
+      "modules": null
+    }
+  ],
+  "teardown": "done",
+  "findings_complete": true,
+  "setup_ns": 1250000000,
+  "prepare_ns": 3500000,
+  "deferred_ns": 120000,
+  "verify_ns": 800000,
+  "teardown_ns": 41000000,
+  "cpu_policy_lead_ns": 42000000000,
+  "side_files": null,
+  "writeback_errors": [],
+  "failed_phase": null
+}

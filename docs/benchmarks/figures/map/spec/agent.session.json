@@ -1,0 +1,799 @@
+{
+ "name": "agent.session",
+ "alt": "System map of agent.session. Left: node 0 with agent 0 (rank 0), followed, with a stopwatch, and node 1 with agent 4 (rank 4); 8 ranks on 2 nodes, 1 agent per rank, each agent in its rank's own process, no GPU and no child process. Middle: the shared mount that every node sees (NFS or Lustre). Right: the tree under <target>/prism-agent/<run_id>/: the seed tree src/d0000/, each agent's workspace rank<g>/ws/d0000/ with 1000 files, and the shared notes/ directory with one log per agent. Steps light up in order: setup builds the tree on rank 0, startup has every agent copy the one shared src/ tree at the same moment and read its copy back (timed), each steady step lstats 1000 files, reads 20, rewrites 2 by temp file and rename, appends a 256-byte note and reads 4 peers' last notes (timed as one step), then verify replays every step and checks digests. Reads of files the node wrote, such as node 0's reads of src/ and the read back after the copy, may be served from that node's page cache. Node 1 fetches each src/ file from the server at least once, and agent 4 may read pages that agents 5 to 7 already fetched. Agent 0 reads the notes of agents 1 to 4 and agent 4 those of agents 5 to 7 and 0. The tree lists every row in every step: the workspace rows exist from step 3, each temp file only inside step 7 until its rename, and teardown in step 12 removes them all.",
+ "title": {
+  "text": "agent.session: what each agent does to the shared filesystem",
+  "cite": [
+   "facts:one_liner"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "agents_per_rank": 1,
+  "follows": "The figure follows agent 0 on node 0 and agent 4 on node 1. Agents 1 to 3 and 5 to 7 make the same calls on their own files at the same time.",
+  "notes": [
+   {
+    "text": "Each rank runs 1 agent (agents_per_rank=1, the default) in the rank's own process. With more, the rank forks one process per agent and only coordinates."
+   },
+   {
+    "text": "No GPU and no child process at these defaults: every call is a POSIX call from Python (requires is empty), and git runs as a child process only under start_method=git_worktree, git_status or commit."
+   }
+  ],
+  "callers": [
+   {
+    "id": "a0",
+    "kind": "agent",
+    "agent": 0,
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "a4",
+    "kind": "agent",
+    "agent": 4,
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "nodes": [
+  {
+   "node": 0,
+   "note": {
+    "text": "ranks 1-3 too"
+   },
+   "callers": [
+    {
+     "caller": "a0",
+     "stopwatch": true
+    }
+   ]
+  },
+  {
+   "node": 1,
+   "note": {
+    "text": "ranks 5-7 too"
+   },
+   "callers": [
+    {
+     "caller": "a4"
+    }
+   ]
+  }
+ ],
+ "nodesNote": {
+  "text": "Agent 4 (faint) runs its own seeded steps at the same time as agent 0."
+ },
+ "windowText": {
+  "text": "phase window open",
+  "cite": [
+   "facts:phases[2].span"
+  ]
+ },
+ "mount": {
+  "lines": [
+   "shared mount",
+   "seen by every node",
+   "(NFS or Lustre)",
+   "at <target>"
+  ]
+ },
+ "storage": {
+  "title": "shared FS (NFS/Lustre)",
+  "root": [
+   "<target>/prism-agent/",
+   "  <run_id>/"
+  ],
+  "rows": [
+   {
+    "id": "src",
+    "depth": 0,
+    "kind": "dir",
+    "text": "src/d0000/",
+    "note": "seed tree, 64 MiB"
+   },
+   {
+    "id": "src_all",
+    "depth": 1,
+    "text": "f00000000 … f00000999"
+   },
+   {
+    "id": "ws0",
+    "depth": 0,
+    "kind": "dir",
+    "text": "rank0/ws/d0000/",
+    "note": "agent 0, from step 3"
+   },
+   {
+    "id": "ws0_all",
+    "depth": 1,
+    "text": "f00000000 … f00000999"
+   },
+   {
+    "id": "ws0_pick",
+    "depth": 1,
+    "text": "f00000010 + 19 more",
+    "note": "20 picks",
+    "cite": [
+     "computed:random.Random('0:0:0').sample(range(1000), 22) gives 22 indices; the first 20 sorted are 10, 235, 250, 262, 339, 341, 422, 439, 459, 545, 556, 604, 619, 640, 644, 780, 844, 846, 859, 921"
+    ]
+   },
+   {
+    "id": "e1",
+    "depth": 1,
+    "text": "f00000768",
+    "note": "edit 1",
+    "cite": [
+     "computed:random.Random('0:0:0').sample(range(1000), 22)[20] = 768"
+    ]
+   },
+   {
+    "id": "e1t",
+    "depth": 1,
+    "kind": "temp",
+    "text": "f00000768.tmp.0",
+    "note": "step 7, till rename"
+   },
+   {
+    "id": "e2",
+    "depth": 1,
+    "text": "f00000812",
+    "note": "edit 2",
+    "cite": [
+     "computed:random.Random('0:0:0').sample(range(1000), 22)[21] = 812"
+    ]
+   },
+   {
+    "id": "e2t",
+    "depth": 1,
+    "kind": "temp",
+    "text": "f00000812.tmp.0",
+    "note": "step 7, till rename"
+   },
+   {
+    "id": "ws4",
+    "depth": 0,
+    "kind": "dir",
+    "text": "rank4/ws/d0000/",
+    "note": "agent 4, from step 3"
+   },
+   {
+    "id": "ws4_all",
+    "depth": 1,
+    "text": "f00000000 … f00000999"
+   },
+   {
+    "id": "notes",
+    "depth": 0,
+    "kind": "dir",
+    "text": "notes/",
+    "note": "one dir, all agents"
+   },
+   {
+    "id": "n0",
+    "depth": 1,
+    "text": "r00000.log",
+    "note": "agent 0's, agent 4 reads"
+   },
+   {
+    "id": "n13",
+    "depth": 1,
+    "text": "r00001…r00003.log",
+    "note": "agent 0 reads"
+   },
+   {
+    "id": "n4",
+    "depth": 1,
+    "text": "r00004.log",
+    "note": "agent 4's, agent 0 reads"
+   },
+   {
+    "id": "n57",
+    "depth": 1,
+    "text": "r00005…r00007.log",
+    "note": "agent 4 reads"
+   }
+  ]
+ },
+ "phases": [
+  {
+   "id": "setup",
+   "label": "setup",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[0]"
+   ]
+  },
+  {
+   "id": "prepare",
+   "label": "prepare",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[1]"
+   ]
+  },
+  {
+   "id": "startup",
+   "label": "startup",
+   "note": "timed",
+   "timed": true,
+   "cite": [
+    "facts:phases[2]"
+   ]
+  },
+  {
+   "id": "steady",
+   "label": "steady",
+   "note": "timed",
+   "timed": true,
+   "cite": [
+    "facts:phases[3]"
+   ]
+  },
+  {
+   "id": "probes",
+   "label": "probes",
+   "note": "off (default)",
+   "off": true,
+   "cite": [
+    "facts:measures.details[0]"
+   ]
+  },
+  {
+   "id": "cleanup",
+   "label": "cleanup",
+   "note": "off (default)",
+   "off": true,
+   "cite": [
+    "facts:phases[5]",
+    "facts:measures.details[0]"
+   ]
+  },
+  {
+   "id": "verify",
+   "label": "verify",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[6]"
+   ]
+  },
+  {
+   "id": "teardown",
+   "label": "teardown",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[7]"
+   ]
+  },
+  {
+   "id": "record",
+   "label": "record",
+   "note": "the numbers",
+   "cite": [
+    "facts:metrics"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "phase": "setup",
+   "dur": 3.5,
+   "timed": false,
+   "list": "rank 0 builds src/",
+   "caption": "Rank 0 writes the seeded source tree once, on node 0: 1000 files, 64 MiB in total, lognormal sizes, all in src/d0000/ (num_files=1000, total_bytes=64 MiB, files_per_dir=1000, defaults), each closed with no fsync. Every rank makes rank<g>/ (no ws/ yet) and an empty notes file per agent, and plans every step.",
+   "timer": "Setup is never timed.",
+   "cite": [
+    "facts:phases[0].span"
+   ],
+   "packets": [
+    {
+     "from": "a0",
+     "to": [
+      "src_all"
+     ],
+     "dir": "out",
+     "label": [
+      "write ×1000 files",
+      "64 MiB total"
+     ],
+     "reps": 2
+    },
+    {
+     "from": "a0",
+     "to": [
+      "n0"
+     ],
+     "dir": "out",
+     "at": [
+      0.5,
+      1
+     ],
+     "label": [
+      "create empty",
+      "r00000.log"
+     ],
+     "cite": [
+      "facts:phases[0].span"
+     ]
+    },
+    {
+     "from": "a4",
+     "to": [
+      "n4"
+     ],
+     "dir": "out",
+     "at": [
+      0.5,
+      1
+     ],
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 2,
+   "timed": false,
+   "list": "aligned start, t0",
+   "caption": "The runner prepares the phase. cache=as-is (default) drops nothing; the ranks of each node split src/ and stat their share, and one rank per node measures residency. A barrier lines all ranks up, then every rank waits for one shared instant and reads its clock: t0. The phase window opens now.",
+   "timer": "Waiting for t0.",
+   "cite": [
+    "facts:phases[1].span"
+   ]
+  },
+  {
+   "phase": "startup",
+   "dur": 3.5,
+   "timed": true,
+   "list": "copy src/ to ws/",
+   "caption": "Every agent's startup span begins at one instant. Agent 0 copies src/ (start_method=copy): mkdir, scandir, then per file open, read src/d0000/f…, open(O_CREAT|O_TRUNC), write rank0/ws/d0000/f…, close. Node 0 wrote src/ and may serve it from its page cache. Node 1 fetches each file from the server at least once; agent 4 may read pages agents 5 to 7 fetched.",
+   "timer": "Span: agent 0's whole startup.",
+   "cite": [
+    "facts:phases[2].span"
+   ],
+   "packets": [
+    {
+     "from": "a0",
+     "to": [
+      "src_all"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.6
+     ],
+     "label": [
+      "read src ×1000",
+      "node 0: may be cached",
+      "node 1: server/cache"
+     ],
+     "reps": 2
+    },
+    {
+     "from": "a0",
+     "to": [
+      "ws0_all"
+     ],
+     "dir": "out",
+     "at": [
+      0.35,
+      1
+     ],
+     "label": [
+      "mkdir, scandir,",
+      "write ×1000",
+      "64 MiB into ws/"
+     ],
+     "reps": 2
+    },
+    {
+     "from": "a4",
+     "to": [
+      "src_all"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.6
+     ],
+     "faint": true
+    },
+    {
+     "from": "a4",
+     "to": [
+      "ws4_all"
+     ],
+     "dir": "out",
+     "at": [
+      0.35,
+      1
+     ],
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "startup",
+   "dur": 3,
+   "timed": true,
+   "list": "read back all 1000",
+   "caption": "Same span, second half: lstat, open, read to EOF, close for every file of rank0/ws/. The copy just filled the client page cache, so these reads may be served from it. The span ends after the last file. One span = one startup sample; its reported bytes are the tree size, 64 MiB.",
+   "timer": "Span ends after the last read.",
+   "cite": [
+    "facts:phases[2].op",
+    "facts:metrics[3].read"
+   ],
+   "packets": [
+    {
+     "from": "a0",
+     "to": [
+      "ws0_all"
+     ],
+     "dir": "in",
+     "label": [
+      "lstat + read ×1000",
+      "64 MiB, may come",
+      "from page cache"
+     ],
+     "reps": 2,
+     "cite": [
+      "facts:metrics[3].read"
+     ]
+    },
+    {
+     "from": "a4",
+     "to": [
+      "ws4_all"
+     ],
+     "dir": "in",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "steady",
+   "dur": 2.5,
+   "timed": true,
+   "list": "lstat 1000 files",
+   "caption": "A new op span starts for each steady step. Part A of A to E: lstat every file of the agent's workspace, 1000 lstat calls. These are metadata calls: no file data moves.",
+   "timer": "Span: one whole steady step.",
+   "cite": [
+    "facts:phases[3].op"
+   ],
+   "packets": [
+    {
+     "from": "a0",
+     "to": [
+      "ws0_all"
+     ],
+     "dir": "out",
+     "label": [
+      "lstat ×1000",
+      "metadata, no data"
+     ],
+     "reps": 2,
+     "cite": [
+      "facts:phases[3].op"
+     ]
+    },
+    {
+     "from": "a4",
+     "to": [
+      "ws4_all"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ],
+   "part": "part A of A to E"
+  },
+  {
+   "phase": "steady",
+   "dur": 3,
+   "timed": true,
+   "list": "read 20 files",
+   "caption": "Part B: read 20 seeded picks whole (search_files=20, default): open, read to EOF, close. Step 0 of agent 0 at seed 0 (default) picks 20 files from f00000010 to f00000921, 1.23 MB in total. These reads may come from the page cache that startup filled.",
+   "timer": "Span: one whole steady step.",
+   "cite": [
+    "facts:phases[3].op",
+    "computed:tree_sizes(1000, 64 MiB, lognormal, 0) summed over the 20 search picks of random.Random('0:0:0').sample(range(1000), 22) = 1,227,778 B",
+    "facts:metrics[3].read"
+   ],
+   "packets": [
+    {
+     "from": "a0",
+     "to": [
+      "ws0_pick"
+     ],
+     "dir": "in",
+     "label": [
+      "read 20 files whole",
+      "1.23 MB at step 0",
+      "may be page cache"
+     ],
+     "reps": 2,
+     "cite": [
+      "facts:metrics[3].read"
+     ]
+    },
+    {
+     "from": "a4",
+     "to": [
+      "ws4_all"
+     ],
+     "dir": "in",
+     "faint": true
+    }
+   ],
+   "part": "part B"
+  },
+  {
+   "phase": "steady",
+   "dur": 4,
+   "timed": true,
+   "list": "rewrite 2 via rename",
+   "caption": "Parts C1 then C2: rewrite 2 other picks (edit_files=2, default), each with a seeded payload of the file's own size. Each in turn: open(O_CREAT|O_TRUNC) <file>.tmp.0, write, close, then rename (os.replace) the temp over the file before the next. Step 0 writes 148,389 B to f00000768, then 62,318 B to f00000812.",
+   "timer": "Span: one whole steady step.",
+   "cite": [
+    "facts:phases[3].span",
+    "computed:tree_sizes(1000, 64 MiB, lognormal, 0)[768] = 148,389 and [812] = 62,318; random.Random('0:0:0').sample(range(1000), 22)[20:] = [768, 812]"
+   ],
+   "packets": [
+    {
+     "from": "a0",
+     "to": [
+      "e1t",
+      "e1"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.48
+     ],
+     "label": [
+      "C1: f00000768",
+      "write .tmp.0, 148 KB",
+      "then rename over it"
+     ],
+     "cite": [
+      "computed:tree_sizes(1000, 64 MiB, lognormal, 0)[768] = 148,389; random.Random('0:0:0').sample(range(1000), 22)[20] = 768"
+     ]
+    },
+    {
+     "from": "a0",
+     "to": [
+      "e2t",
+      "e2"
+     ],
+     "dir": "out",
+     "at": [
+      0.52,
+      1
+     ],
+     "label": [
+      "C2: f00000812",
+      "write .tmp.0, 62 KB",
+      "then rename over it"
+     ],
+     "cite": [
+      "computed:tree_sizes(1000, 64 MiB, lognormal, 0)[812] = 62,318; random.Random('0:0:0').sample(range(1000), 22)[21] = 812"
+     ]
+    },
+    {
+     "from": "a4",
+     "to": [
+      "ws4_all"
+     ],
+     "dir": "out",
+     "at": [
+      0.2,
+      1
+     ],
+     "faint": true
+    }
+   ],
+   "part": "parts C1 then C2"
+  },
+  {
+   "phase": "steady",
+   "dur": 2.5,
+   "timed": true,
+   "list": "append 256 B note",
+   "caption": "Part D: append one 256-byte note (note_size=256, default) to the agent's own log in the shared notes/ directory: open(O_APPEND), write, close. The note holds (agent, step), seeded filler and a 16-byte blake2b.",
+   "timer": "Span: one whole steady step.",
+   "cite": [
+    "facts:measures.details[1]"
+   ],
+   "packets": [
+    {
+     "from": "a0",
+     "to": [
+      "n0"
+     ],
+     "dir": "out",
+     "label": [
+      "open(O_APPEND)",
+      "write 256 B, close"
+     ]
+    },
+    {
+     "from": "a4",
+     "to": [
+      "n4"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ],
+   "part": "part D"
+  },
+  {
+   "phase": "steady",
+   "dur": 3,
+   "timed": true,
+   "list": "read 4 peer notes",
+   "caption": "Part E (peer_reads=4): open, fstat, pread 256 B, close per peer log, no pread while it is empty. Agent 0 reads r00001 to r00004, agent 4 reads r00005 to r00007 and r00000. Node 0 wrote r00001 to r00003 and may cache them. After agent 4 appends to r00004, node 0 reads it from the server; agents 1 to 3 may then hit node 0's cache. The span ends.",
+   "timer": "Span ends after the peer reads.",
+   "cite": [
+    "facts:phases[3].op"
+   ],
+   "packets": [
+    {
+     "from": "a0",
+     "to": [
+      "n13",
+      "n4"
+     ],
+     "dir": "in",
+     "label": [
+      "open, fstat, pread,",
+      "close; 256 B each",
+      "(no pread if empty)"
+     ]
+    },
+    {
+     "from": "a4",
+     "to": [
+      "n57",
+      "n0"
+     ],
+     "dir": "in",
+     "faint": true
+    }
+   ],
+   "part": "part E"
+  },
+  {
+   "phase": "steady",
+   "dur": 2.5,
+   "timed": false,
+   "window": true,
+   "list": "between steps: loop",
+   "caption": "Not a part of the step: between steps the stopwatch is stopped for a clock read and the think gap (think_ms=0, default). Then the next step opens a new span. Each agent loops until duration_s=300 or iterations=30,000 (defaults), whichever comes first.",
+   "timer": "Between spans: not in latency.",
+   "cite": [
+    "facts:phases[3].span"
+   ]
+  },
+  {
+   "phase": "verify",
+   "dur": 3.5,
+   "timed": false,
+   "list": "check src/, replay steps",
+   "caption": "Untimed. Rank 0, the setup rank, first reads every source file and checks its blake2b against the tree manifest. Then each rank replays every step that ran from the seed, checks the blake2b of each workspace file (manifest or last planned edit) and that each notes file holds exactly the planned notes in order. A mismatch fails the run (verify_mismatch, exit 4).",
+   "timer": "Verify is never timed.",
+   "cite": [
+    "facts:phases[6].span"
+   ],
+   "packets": [
+    {
+     "from": "a0",
+     "to": [
+      "src_all"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.4
+     ],
+     "label": [
+      "src: read+blake2b",
+      "rank 0 only"
+     ]
+    },
+    {
+     "from": "a0",
+     "to": [
+      "ws0_all"
+     ],
+     "dir": "in",
+     "at": [
+      0.3,
+      0.7
+     ],
+     "label": [
+      "read + blake2b",
+      "every ws file"
+     ]
+    },
+    {
+     "from": "a0",
+     "to": [
+      "n0"
+     ],
+     "dir": "in",
+     "at": [
+      0.6,
+      1
+     ],
+     "label": [
+      "read notes, compare",
+      "to planned notes"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "teardown",
+   "dur": 2,
+   "timed": false,
+   "list": "remove dirs and files",
+   "caption": "Untimed. With keep=false (default) each rank removes its agent dirs rank<g>/ and unlinks its own notes, and rank 0 removes src/ and the empty run dir. After this step no row of the tree exists.",
+   "timer": "Teardown is never timed.",
+   "cite": [
+    "facts:phases[7].span"
+   ],
+   "packets": [
+    {
+     "from": "a0",
+     "to": [
+      "ws0",
+      "n0",
+      "src"
+     ],
+     "dir": "out",
+     "label": [
+      "rmtree, unlink",
+      "own files; src/ last"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "record",
+   "dur": 4,
+   "timed": false,
+   "list": "what is reported",
+   "caption": "At defaults the record holds two timed phases (probes and cleanup are off). startup: one sample per agent, the whole copy plus read-back. steady: one sample per step, parts A to E. Gaps between steps, setup, prepare, verify and teardown are never inside a sample.",
+   "timer": "Timed: startup, steady spans.",
+   "cite": [
+    "facts:metrics[0]",
+    "facts:metrics[1]",
+    "facts:measures.details[0]"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "text": "startup latency.max_ns: the slowest agent's startup span, pooled over all ranks. Lower is better.",
+   "cite": [
+    "facts:metrics[0]"
+   ]
+  },
+  {
+   "text": "steady latency.p50_ns / p99_ns: one sample is one whole step (lstat pass, 20 reads, 2 edits, note, 4 peer reads). A p99 many times the p50 signals stalls.",
+   "cite": [
+    "facts:metrics[1]"
+   ]
+  },
+  {
+   "text": "ops_per_s: steps (or starts) per second over the longest rank window, think gaps included. throughput_bps is not storage bandwidth: startup counts only the 64 MiB read-back, while a copy start passes about 3× that through read and write calls.",
+   "cite": [
+    "facts:metrics[2]",
+    "facts:metrics[3]",
+    "facts:phases[2].span"
+   ]
+  }
+ ]
+}

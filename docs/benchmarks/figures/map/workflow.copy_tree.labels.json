@@ -1,0 +1,993 @@
+{
+ "name": "workflow.copy_tree",
+ "style": "map",
+ "inputs_sha256": "aa7a5f059f919841057f7eed614ab04316fb2f0f85f549e48e25d0b438644146",
+ "loop_s": 39.5,
+ "checkpoints": [
+  2,
+  5.3,
+  8.3,
+  11,
+  14.8,
+  19.8,
+  24.5,
+  28.3,
+  31.3,
+  34.3,
+  37.5
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 4,
+   "phase": "setup",
+   "step": "1/11"
+  },
+  {
+   "t0": 4,
+   "t1": 6.5,
+   "phase": "setup",
+   "step": "2/11"
+  },
+  {
+   "t0": 6.5,
+   "t1": 10,
+   "phase": "prepare",
+   "step": "3/11"
+  },
+  {
+   "t0": 10,
+   "t1": 12,
+   "phase": "prepare",
+   "step": "4/11"
+  },
+  {
+   "t0": 12,
+   "t1": 17.5,
+   "phase": "copy",
+   "step": "5/11"
+  },
+  {
+   "t0": 17.5,
+   "t1": 22,
+   "phase": "copy",
+   "step": "6/11"
+  },
+  {
+   "t0": 22,
+   "t1": 27,
+   "phase": "copy",
+   "step": "7/11"
+  },
+  {
+   "t0": 27,
+   "t1": 29.5,
+   "phase": "copy",
+   "step": "8/11"
+  },
+  {
+   "t0": 29.5,
+   "t1": 33,
+   "phase": "verify",
+   "step": "9/11"
+  },
+  {
+   "t0": 33,
+   "t1": 35.5,
+   "phase": "teardown",
+   "step": "10/11"
+  },
+  {
+   "t0": 35.5,
+   "t1": 39.5,
+   "phase": "record",
+   "step": "11/11"
+  }
+ ],
+ "labels": [
+  {
+   "text": "workflow.copy_tree: every rank copies one shared tree",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    }
+   ]
+  },
+  {
+   "text": "animation 39.5 s · defaults",
+   "where": "title"
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0, which built the tree, and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 copy the same tree into their own directories at the same time.",
+   "where": "who strip"
+  },
+  {
+   "text": "Every caller is a CPU process: the rank itself makes each mkdir, open, readv, write, and close from Python. workflow.copy_tree requires nothing, has no GPU or torch code, and starts no thread or child process.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "The tree sits on the shared mount that every node sees: rank 0 builds it once, and each of the 8 ranks copies it 5 times (events=5), 40 tree copies in this example.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:8 ranks x 5 events = 40 ops; p90 needs 10, p99 needs 100"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "Step 1 of 11, setup: rank 0 builds the tree",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:replaying write_tree's loop over tree_sizes(1000, 67108864, 'lognormal', 0) with SEED_CHUNK=2**20 gives 1063 write_full calls; 63 files cross a 1 MiB seed-chunk boundary and take 2"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:replaying write_tree's loop over tree_sizes(1000, 67108864, 'lognormal', 0) with SEED_CHUNK=2**20 gives 1063 write_full calls; 63 files cross a 1 MiB seed-chunk boundary and take 2"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Rank 0 alone makes src/ and src/d0000/, then 1000 files, 64 MiB: each open(O_CREAT|O_TRUNC), write, close, 1063 writes in all (a file crossing a 1 MiB seed chunk takes 2). cache=as-is drops nothing, so node 0's page cache keeps the pages. Setup fsyncs only under cold. Then src.manifest.json.",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:replaying write_tree's loop over tree_sizes(1000, 67108864, 'lognormal', 0) with SEED_CHUNK=2**20 gives 1063 write_full calls; 63 files cross a 1 MiB seed-chunk boundary and take 2"
+    }
+   ]
+  },
+  {
+   "text": "Step 2 of 11, setup: barrier, rank<r>/",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. A barrier waits for rank 0's tree. Then every rank makes its own directory rank<r>/, reads the manifest, and names the 1000 tree files for cache preparation.",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 3 of 11, prepare: stat the tree (as-is)",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. cache=as-is (default) drops nothing. The 4 ranks of each node split the 1000 tree names, 250 each, and stat their share. The node's lowest rank, rank 0 or rank 4, also stats the workdir's files, then opens a sample of the tree for mincore.",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 4 of 11, prepare: barrier, then t0",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "Barriers and an agreement across all 8 ranks, then each rank reads its own clock: t0. The phase window copy opens. After this no rank waits for another.",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "Step 5 of 11, copy: op 1: src/ to copy0/",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "Op span 1 (method=copy, default): mkdir copy0/ and copy0/d0000/, scandir src/ and src/d0000/, then per file in sorted order: open src O_RDONLY, open dst O_WRONLY|O_CREAT|O_TRUNC, readv into a 1 MiB buffer until a readv returns 0, write, close both (durability=close, no fsync).",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "Step 6 of 11, copy: rank 4's op 1, node 1",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[6]"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[6]"
+    }
+   ]
+  },
+  {
+   "text": "Rank 4 on node 1 makes the same calls into rank4/copy0/ on its own clock. Node 1 did not write the tree, so its first copy reads the data as node 1's page cache stands, often from storage. Its later ops and ranks 5 to 7 may then find it in node 1's page cache.",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[6]"
+    }
+   ]
+  },
+  {
+   "text": "Step 7 of 11, copy: ops 2-5: copy1 … copy4",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "Ops 2 to 5, one span each: the same src/ again into copy1/ to copy4/ (events=5, cache=as-is makes no event copies, so every op reads the same tree). Each op is one latency sample of 64 MiB.",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "Step 8 of 11, copy: loop work, then t1",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "untimed (between op spans, phase window open)",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Between its spans each rank does loop work: inside the window t0 to t1, so in throughput, but in no latency sample. After its 5th op each rank reads its clock: t1, its own end, which closes its window.",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Step 9 of 11, verify: read back, blake2b",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Each rank reads every file of its 5 copies, compares each blake2b with the manifest, and walks each copy for files the manifest lacks. Rank 0 just wrote these copies, so the reads may come from node 0's page cache, not from storage.",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 10 of 11, teardown: remove copies, tree",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed (keep=false, default). Each rank removes rank<r>/ with its 5 copies. Rank 0 also removes src/ and src.manifest.json. Each rank then tries to remove the run directory and prism-workflow/, and the last one finds them empty. No file drawn on the right is left.",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 11 of 11, record: what is reported",
+   "where": "caption step 11",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "computed:8 ranks x 5 events = 40 ops; p90 needs 10, p99 needs 100"
+    },
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 11",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "computed:8 ranks x 5 events = 40 ops; p90 needs 10, p99 needs 100"
+    },
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "The record holds one timed phase, copy. One latency sample is one whole-tree copy of one rank: 40 samples here, so p50 and p90 are set and p99 is null. Setup, prepare, verify, and teardown are in no sample. The files on the right were removed in step 10.",
+   "where": "caption step 11",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "computed:8 ranks x 5 events = 40 ops; p90 needs 10, p99 needs 100"
+    },
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "node 0",
+   "where": "node"
+  },
+  {
+   "text": "ranks 1-3 too",
+   "where": "node note"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "caller"
+  },
+  {
+   "text": "node 1",
+   "where": "node"
+  },
+  {
+   "text": "ranks 5-7 too",
+   "where": "node note"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "caller"
+  },
+  {
+   "text": "Ranks do not wait for each other per op.",
+   "where": "node column note"
+  },
+  {
+   "text": "stopwatch",
+   "where": "stopwatch"
+  },
+  {
+   "text": "Setup is never timed.",
+   "where": "stopwatch step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:replaying write_tree's loop over tree_sizes(1000, 67108864, 'lognormal', 0) with SEED_CHUNK=2**20 gives 1063 write_full calls; 63 files cross a 1 MiB seed-chunk boundary and take 2"
+    }
+   ]
+  },
+  {
+   "text": "Setup is never timed.",
+   "where": "stopwatch step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Prepare is never timed.",
+   "where": "stopwatch step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Waiting for t0.",
+   "where": "stopwatch step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "Span: one whole-tree copy.",
+   "where": "stopwatch step 5",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "Rank 0's span: its own copy.",
+   "where": "stopwatch step 6",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[6]"
+    }
+   ]
+  },
+  {
+   "text": "Span: one whole-tree copy.",
+   "where": "stopwatch step 7",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "Between spans: not in latency.",
+   "where": "stopwatch step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Verify is never timed.",
+   "where": "stopwatch step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Teardown is never timed.",
+   "where": "stopwatch step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Latency: each copy. Throughput: t0 to t1.",
+   "where": "stopwatch step 11",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "computed:8 ranks x 5 events = 40 ops; p90 needs 10, p99 needs 100"
+    },
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "window open until t1",
+   "where": "stopwatch"
+  },
+  {
+   "text": "phase window closed",
+   "where": "stopwatch"
+  },
+  {
+   "text": "shared mount / seen by every node / at <target>",
+   "where": "mount"
+  },
+  {
+   "text": "syscall",
+   "where": "mount legend"
+  },
+  {
+   "text": "data to caller",
+   "where": "mount legend"
+  },
+  {
+   "text": "shared filesystem under test",
+   "where": "storage"
+  },
+  {
+   "text": "<target>/prism-workflow/  <run_id>/",
+   "where": "storage root"
+  },
+  {
+   "text": "src/d0000/  rank 0, step 1",
+   "where": "storage tree"
+  },
+  {
+   "text": "f00000000  33,577 B",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:tree_sizes(1000, 67108864, 'lognormal', 0) gives sizes[0] = 33577, min 1993, max 637843 at index 557, so every file is under the 1 MiB buffer"
+    }
+   ]
+  },
+  {
+   "text": "f00000001 … f00000999  64 MiB",
+   "where": "storage tree"
+  },
+  {
+   "text": "src.manifest.json  blake2b per file",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank0/  made in step 2",
+   "where": "storage tree"
+  },
+  {
+   "text": "copy0/d0000/  op 1, in step 5",
+   "where": "storage tree"
+  },
+  {
+   "text": "f00000000 … f00000999",
+   "where": "storage tree"
+  },
+  {
+   "text": "copy1/ … copy4/  ops 2 to 5, step 7",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank1/ rank2/ rank3/  made in step 2",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank4/  made in step 2",
+   "where": "storage tree"
+  },
+  {
+   "text": "copy0/d0000/  op 1, in step 6",
+   "where": "storage tree"
+  },
+  {
+   "text": "copy1/ … copy4/  ops 2 to 5, step 7",
+   "where": "storage tree"
+  },
+  {
+   "text": "rank5/ rank6/ rank7/  made in step 2",
+   "where": "storage tree"
+  },
+  {
+   "text": "mkdir, 1000 × open, | 1063 writes in all, | close, no fsync",
+   "where": "packet in step 1",
+   "sources": [
+    {
+     "src": "computed:replaying write_tree's loop over tree_sizes(1000, 67108864, 'lognormal', 0) with SEED_CHUNK=2**20 gives 1063 write_full calls; 63 files cross a 1 MiB seed-chunk boundary and take 2"
+    }
+   ]
+  },
+  {
+   "text": "mkdir rank0/",
+   "where": "packet in step 2"
+  },
+  {
+   "text": "mkdir rank4/",
+   "where": "packet in step 2"
+  },
+  {
+   "text": "stat ×250 + workdir | open a sample, | mincore on node 0",
+   "where": "packet in step 3"
+  },
+  {
+   "text": "rank 4: the same | stat ×250 + workdir, | mincore on node 1",
+   "where": "packet in step 3"
+  },
+  {
+   "text": "mkdir copy0/d0000/ | scandir src/, d0000/",
+   "where": "packet in step 5"
+  },
+  {
+   "text": "open, readv ×3 each | may come from node | 0's page cache",
+   "where": "packet in step 5",
+   "sources": [
+    {
+     "src": "computed:tree_sizes(1000, 67108864, 'lognormal', 0) gives sizes[0] = 33577, min 1993, max 637843 at index 557, so every file is under the 1 MiB buffer"
+    }
+   ]
+  },
+  {
+   "text": "open(O_CREAT), | write, close ×1000",
+   "where": "packet in step 5"
+  },
+  {
+   "text": "rank 4 reads as | node 1's cache stands",
+   "where": "packet in step 6"
+  },
+  {
+   "text": "rank 4: mkdir, | open(O_CREAT), write, | close into copy0/",
+   "where": "packet in step 6"
+  },
+  {
+   "text": "ops 2-5: same src/, | may hit page cache",
+   "where": "packet in step 7"
+  },
+  {
+   "text": "copy1/ … copy4/",
+   "where": "packet in step 7"
+  },
+  {
+   "text": "read + blake2b, | may hit page cache",
+   "where": "packet in step 9",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "rmtree rank0/, | src/, manifest",
+   "where": "packet in step 10"
+  },
+  {
+   "text": "1. rank 0 builds the tree",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:replaying write_tree's loop over tree_sizes(1000, 67108864, 'lognormal', 0) with SEED_CHUNK=2**20 gives 1063 write_full calls; 63 files cross a 1 MiB seed-chunk boundary and take 2"
+    }
+   ]
+  },
+  {
+   "text": "2. barrier, rank<r>/",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "3. stat the tree (as-is)",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "4. barrier, then t0",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "5. op 1: src/ to copy0/",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "6. rank 4's op 1, node 1",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[6]"
+    }
+   ]
+  },
+  {
+   "text": "7. ops 2-5: copy1 … copy4",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "8. loop work, then t1",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "9. read back, blake2b",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "10. remove copies, tree",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "11. what is reported",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "computed:8 ranks x 5 events = 40 ops; p90 needs 10, p99 needs 100"
+    },
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "setup: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[0]"
+    }
+   ]
+  },
+  {
+   "text": "prepare: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[1]"
+    }
+   ]
+  },
+  {
+   "text": "copy: timed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[2]"
+    }
+   ]
+  },
+  {
+   "text": "verify: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[3]"
+    }
+   ]
+  },
+  {
+   "text": "teardown: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[4]"
+    }
+   ]
+  },
+  {
+   "text": "record: the numbers",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "latency.p50_ns / p90_ns: one sample is one whole-tree copy of one rank, from the allocation of its 1 MiB buffer and the first mkdir to the last close, pooled over ranks. The dashboard headline is p50 at method=copy. In this example 40 samples: p99 needs 100, so it is null.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "computed:8 ranks x 5 events = 40 ops; p90 needs 10, p99 needs 100"
+    }
+   ]
+  },
+  {
+   "text": "throughput_bps = payload bytes copied by all ranks / the longest rank window (t0 to t1): 40 × 64 MiB = 2.5 GiB in this example. ops_per_s: tree copies per second over the same window.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "explain.json:metrics[2]"
+    },
+    {
+     "src": "computed:8 ranks x 5 ops x 67108864 B = 2684354560 B = 2.5 GiB"
+    }
+   ]
+  },
+  {
+   "text": "cache.residency_before_pct: the first node's page-cache residency of the tree (and the workdir files) before t0. residency_min_pct and residency_max_pct give the lowest and highest node, so the warm node 0 and the colder node 1 show as a spread.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "data_pattern seeded:0; distinct<=67108864: every copy repeats the tree's bytes, so at most 64 MiB of the copied bytes are distinct.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  }
+ ]
+}

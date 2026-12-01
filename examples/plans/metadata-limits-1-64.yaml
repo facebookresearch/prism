@@ -1,0 +1,46 @@
+schema: prism.plan/v1
+name: metadata-limits-1-64
+intent: find small-file metadata limits for 1 to 64 ranks
+# No criteria: the report shows ops_per_s per rank count. The herd job shows
+# herd_ratio per rank count. Its ranks start each phase at one instant, but a
+# herd_ratio bound is still "start window wider than op" wherever an open is
+# shorter than about twice the start window, as on a local disk. A 1-rank cell has
+# no onset median, so its herd_ratio is null.
+# The create job sets duration_s: null, the metadata.create default, to make
+# explicit that it creates all its files with no stonewall. A phase in which some
+# ranks but not all run out of files before a stonewall marks the point hollow
+# (work exhausted).
+targets:
+  scratch: /mnt/scratch
+defaults:
+  repeat: 3
+  params:
+    files_per_rank: 10000
+    file_size: 0
+jobs:
+  - name: create
+    scenario: metadata.create
+    target: scratch
+    params:
+      duration_s: null
+    matrix:
+      ranks: [1, 2, 4, 8, 16, 32, 64]
+  - name: stat
+    scenario: metadata.stat
+    target: scratch
+    matrix:
+      ranks: [1, 2, 4, 8, 16, 32, 64]
+  - name: delete
+    scenario: metadata.delete
+    target: scratch
+    matrix:
+      ranks: [1, 2, 4, 8, 16, 32, 64]
+  - name: herd
+    scenario: metadata.stat
+    target: scratch
+    params:
+      layout: shared
+      hot: true
+      files_per_rank: 100
+    matrix:
+      ranks: [1, 8, 64]

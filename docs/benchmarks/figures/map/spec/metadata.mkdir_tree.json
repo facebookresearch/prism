@@ -1,0 +1,673 @@
+{
+ "name": "metadata.mkdir_tree",
+ "alt": "System map of metadata.mkdir_tree with an example of 8 ranks on 2 nodes, 4 per node. Left: rank 0 on node 0 (followed, with a stopwatch) and rank 4 on node 1, each one PRISM process on the CPU. Middle: the mount under test, which every node shares in this example; layout=per_rank also runs on node-local directories. Right: the workdir <target>/prism-<run_id>/ with one top directory per rank; the tree below each, in grey italic, exists only from the timed phase to teardown. Setup makes each rank's top directory (untimed). Prepare lists each node's rank directories and drops nothing (untimed). Then rank 0 makes its tree breadth first, one timed mkdir per op: 4 level-1 directories, 16 at level 2, 64 at level 3, 84 in all. Verify walks the tree with scandir, and teardown removes it, deepest first. Then rank 0 lists and removes the empty workdir.",
+ "title": {
+  "text": "metadata.mkdir_tree: each rank builds a directory tree",
+  "cite": [
+   "facts:title",
+   "facts:one_liner"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 build the same tree in their own top directory at the same time.",
+  "notes": [
+   {
+    "text": "Each rank calls os.mkdir from Python in its own process, one call at a time. metadata.mkdir_tree has no GPU or torch code and requires nothing.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true,
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true,
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   }
+  ]
+ },
+ "nodes": [
+  {
+   "node": 0,
+   "note": {
+    "text": "ranks 1-3 too"
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "stopwatch": true
+    }
+   ]
+  },
+  {
+   "node": 1,
+   "note": {
+    "text": "ranks 5-7 too"
+   },
+   "callers": [
+    {
+     "caller": "r4"
+    }
+   ]
+  }
+ ],
+ "nodesNote": {
+  "text": "Ranks do not wait for each other per op."
+ },
+ "windowText": {
+  "text": "phase window open"
+ },
+ "mount": {
+  "lines": [
+   "mount under test",
+   "at <target>, shared",
+   "by every node in",
+   "this example"
+  ],
+  "cite": [
+   "facts:runs_on.requirements[1]"
+  ]
+ },
+ "storage": {
+  "title": "storage: all removed in step 9",
+  "root": [
+   "<target>/"
+  ],
+  "rows": [
+   {
+    "id": "w",
+    "depth": 0,
+    "kind": "dir",
+    "text": "prism-<run_id>/",
+    "note": "the workdir"
+   },
+   {
+    "id": "t0",
+    "depth": 1,
+    "kind": "dir",
+    "text": "rank-00000/",
+    "note": "empty until step 4"
+   },
+   {
+    "id": "a",
+    "depth": 2,
+    "kind": "temp",
+    "text": "d0/",
+    "cite": [
+     "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    ],
+    "note": "op 1, step 4"
+   },
+   {
+    "id": "aa",
+    "depth": 3,
+    "kind": "temp",
+    "text": "d0/",
+    "cite": [
+     "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    ],
+    "note": "op 5, step 5"
+   },
+   {
+    "id": "aaa",
+    "depth": 4,
+    "kind": "temp",
+    "text": "d0/ … d3/",
+    "cite": [
+     "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    ],
+    "note": "ops 21-24, step 6"
+   },
+   {
+    "id": "ab",
+    "depth": 3,
+    "kind": "temp",
+    "text": "d1/ … d3/",
+    "cite": [
+     "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    ],
+    "note": "ops 6-8, step 5"
+   },
+   {
+    "id": "b",
+    "depth": 2,
+    "kind": "temp",
+    "text": "d1/ … d3/",
+    "cite": [
+     "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    ],
+    "note": "ops 2-4, step 4"
+   },
+   {
+    "id": "o1",
+    "depth": 1,
+    "kind": "dir",
+    "text": "rank-00001/ …",
+    "note": "ranks 1-3 (node 0)"
+   },
+   {
+    "id": "t4",
+    "depth": 1,
+    "kind": "dir",
+    "text": "rank-00004/",
+    "note": "empty until step 4"
+   },
+   {
+    "id": "l1",
+    "depth": 2,
+    "kind": "temp",
+    "text": "d0/ … d3/",
+    "cite": [
+     "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    ],
+    "note": "ops 1-4, step 4"
+   },
+   {
+    "id": "l2",
+    "depth": 3,
+    "kind": "temp",
+    "text": "16 dirs",
+    "cite": [
+     "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    ],
+    "note": "ops 5-20, step 5"
+   },
+   {
+    "id": "l3",
+    "depth": 4,
+    "kind": "temp",
+    "text": "64 dirs",
+    "cite": [
+     "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+    ],
+    "note": "ops 21-84, step 6"
+   },
+   {
+    "id": "o5",
+    "depth": 1,
+    "kind": "dir",
+    "text": "rank-00005/ …",
+    "note": "ranks 5-7 (node 1)"
+   }
+  ]
+ },
+ "phases": [
+  {
+   "id": "setup",
+   "label": "setup",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[0]"
+   ]
+  },
+  {
+   "id": "prepare",
+   "label": "prepare",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[1]"
+   ]
+  },
+  {
+   "id": "tree",
+   "label": "mkdir_tree",
+   "note": "timed",
+   "timed": true,
+   "cite": [
+    "facts:phases[2]"
+   ],
+   "short": "tree"
+  },
+  {
+   "id": "verify",
+   "label": "verify",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[3]"
+   ]
+  },
+  {
+   "id": "teardown",
+   "label": "teardown",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[4]"
+   ]
+  },
+  {
+   "id": "record",
+   "label": "record",
+   "note": "the numbers",
+   "cite": [
+    "facts:metrics"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "phase": "setup",
+   "dur": 4,
+   "timed": false,
+   "list": "mkdir top dir, list 84 paths in memory",
+   "caption": "Untimed. Rank 0 made the workdir prism-<run_id>/ before setup. Each rank calls mkdir once for its own top directory rank-<r:05d>/ (layout=per_rank, default) and lists its 84 tree paths in memory: 4 + 16 + 64. The grey italic rows do not exist yet: the timed phase makes them in steps 4 to 6.",
+   "timer": "No op span, window closed.",
+   "cite": [
+    "facts:phases[0].span",
+    "computed:sum(4**d for d in range(1, 4)) = 4 + 16 + 64 = 84",
+    "facts:runs_on.requirements[1]"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "t0"
+     ],
+     "dir": "out",
+     "label": [
+      "mkdir rank-00000/",
+      "then 84 paths are",
+      "listed in memory"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "t4"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 4,
+   "timed": false,
+   "list": "list each node's empty top dirs",
+   "caption": "Untimed. The cache policy is as-is, so nothing is dropped. The lowest rank of each node lists its node's 4 top directories, all empty. No files to stat.",
+   "timer": "No op span, window closed.",
+   "cite": [
+    "facts:phases[1].span",
+    "computed:4 ranks per node = 4 rank directories listed per node"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "t0",
+      "o1"
+     ],
+     "dir": "in",
+     "label": [
+      "scandir 4 top dirs;",
+      "nothing dropped"
+     ],
+     "cite": [
+      "computed:4 ranks per node = 4 rank directories listed per node"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "t4",
+      "o5"
+     ],
+     "dir": "in",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 2,
+   "timed": false,
+   "list": "barrier, then t0",
+   "caption": "A barrier, counter snapshots and an agreement on failures across all 8 ranks, in no stage and no span. Then each rank reads its own clock: t0, and its window mkdir_tree opens. Until its t1, no rank waits for another (synchronized=False).",
+   "timer": "Waiting for t0."
+  },
+  {
+   "phase": "tree",
+   "dur": 4,
+   "timed": true,
+   "list": "level 1: 4 mkdirs, ops 1-4",
+   "caption": "Op span: one mkdir. Rank 0 creates rank-00000/d0 (op 1), then d1, d2, d3 (ops 2-4), each in its top directory, each timed alone. Rank 4 does the same in rank-00004/ on its own clock.",
+   "timer": "Span: one mkdir.",
+   "cite": [
+    "facts:phases[2].span",
+    "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "a"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.3
+     ],
+     "label": [
+      "op 1: mkdir",
+      "rank-00000/d0"
+     ],
+     "cite": [
+      "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "b"
+     ],
+     "dir": "out",
+     "at": [
+      0.3,
+      1
+     ],
+     "label": [
+      "ops 2-4: mkdir",
+      "d1, d2, d3"
+     ],
+     "reps": 3,
+     "cite": [
+      "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "l1"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "tree",
+   "dur": 4,
+   "timed": true,
+   "list": "level 2: 16 mkdirs, ops 5-20",
+   "caption": "Level 2, one mkdir per op: d0/d0 (op 5) to d0/d3 (op 8), then d1/d0 (op 9) to d3/d3 (op 20). Each new directory goes into a level-1 directory that this rank made 4 to 16 ops earlier.",
+   "timer": "Span: one mkdir.",
+   "cite": [
+    "facts:phases[2].span",
+    "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "aa"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.15
+     ],
+     "label": [
+      "op 5: mkdir",
+      "d0/d0"
+     ],
+     "cite": [
+      "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "ab",
+      "b"
+     ],
+     "dir": "out",
+     "at": [
+      0.15,
+      1
+     ],
+     "label": [
+      "ops 6-20: mkdir",
+      "d0/d1 … d3/d3"
+     ],
+     "reps": 4,
+     "cite": [
+      "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "l2"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "tree",
+   "dur": 5,
+   "timed": true,
+   "list": "level 3: 64 mkdirs, ops 21-84",
+   "caption": "Level 3, 64 more mkdirs, each timed alone: d0/d0/d0 (op 21) to d3/d3/d3 (op 84). Every directory below the top holds at most fanout=4 entries. Rank 4 runs at its own pace and ends at its own time.",
+   "timer": "Span: one mkdir.",
+   "cite": [
+    "facts:phases[2].span",
+    "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)",
+    "facts:measures.summary"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "aaa"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.2
+     ],
+     "label": [
+      "op 21: mkdir",
+      "d0/d0/d0"
+     ],
+     "cite": [
+      "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "ab",
+      "b"
+     ],
+     "dir": "out",
+     "at": [
+      0.2,
+      1
+     ],
+     "label": [
+      "ops 22-84: mkdir",
+      "… d3/d3/d3"
+     ],
+     "reps": 5,
+     "cite": [
+      "computed:_tree('rank-00000', '', 4, 3) gives 84 paths: d0..d3 are ops 1-4, d0/d0..d3/d3 ops 5-20, d0/d0/d0..d3/d3/d3 ops 21-84; d0/d1 is op 6, d1/d0 op 9, d0/d1/d0 op 25, d1/d0/d0 op 37 (op = list index + 1)"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "l3"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "tree",
+   "dur": 2,
+   "timed": false,
+   "list": "84 ops done, t1",
+   "caption": "Right after op 84 rank 0 reads its clock: t1, and its phase window closes. duration_s is unset (default), so every rank builds its whole tree. fsync_dir=false (default), so no directory sync. Loop work between spans counts in ops_per_s, not latency. Then every rank waits at a barrier for the slowest rank, outside the window.",
+   "timer": "t1: the window closes.",
+   "cite": [
+    "facts:phases[2].outside"
+   ]
+  },
+  {
+   "phase": "verify",
+   "dur": 3,
+   "timed": false,
+   "list": "walk the tree, compare",
+   "caption": "Untimed. Rank 0 walks rank-00000/ with one scandir per directory, parents before children, 85 in all, and compares the paths it finds with the 84 its ops made: a missing, extra, or non-directory entry fails the run (verify_mismatch, exit 4).",
+   "timer": "No op span, window closed.",
+   "cite": [
+    "facts:phases[3].span",
+    "computed:1 top directory + 4 + 16 = 21 directories with children, plus 64 leaves = 85 scandirs per rank"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "t0",
+      "a",
+      "aa",
+      "aaa",
+      "ab",
+      "b"
+     ],
+     "dir": "in",
+     "label": [
+      "85 scandirs:",
+      "names, entry types"
+     ],
+     "cite": [
+      "computed:1 top directory + 4 + 16 = 21 directories with children, plus 64 leaves = 85 scandirs per rank"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "t4",
+      "l1",
+      "l2",
+      "l3"
+     ],
+     "dir": "in",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "teardown",
+   "dur": 3,
+   "timed": false,
+   "list": "rmdir, children first",
+   "caption": "Untimed. Each rank removes the 84 directories its ops made in reverse order, children before parents, without listing, then its top directory. After a meeting of all ranks, rank 0, which created the workdir, lists it with scandir and removes it.",
+   "timer": "No op span, window closed.",
+   "cite": [
+    "facts:phases[4].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "aaa",
+      "ab",
+      "b",
+      "aa",
+      "a",
+      "t0"
+     ],
+     "dir": "out",
+     "label": [
+      "rmdir 84 dirs,",
+      "deepest first,",
+      "then rank-00000/"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "l3",
+      "l2",
+      "l1",
+      "t4"
+     ],
+     "dir": "out",
+     "faint": true
+    },
+    {
+     "from": "r0",
+     "to": [
+      "w"
+     ],
+     "dir": "out",
+     "at": [
+      0.65,
+      1
+     ],
+     "label": [
+      "then scandir and",
+      "rmdir the workdir"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "record",
+   "dur": 3,
+   "timed": false,
+   "list": "what is reported",
+   "caption": "Summary: only the 84 mkdirs of each rank are timed, one span each, in the one timed phase mkdir_tree. In this example 8 ranks make 8 x 84 = 672 latency samples. No untimed stage is inside a span or the window. Teardown has removed the tree and the workdir.",
+   "timer": "Latency: each mkdir. Rate: t0 to t1.",
+   "cite": [
+    "facts:phases[2].span",
+    "facts:metrics[1].formula",
+    "computed:2 nodes x 4 ranks per node = 8 ranks; 8 x 84 = 672 mkdirs"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "text": "ops_per_s = mkdirs of all ranks x 1e9 / the longest rank window (t0 to t1), shown as dirs/s. It holds PRISM's loop work between spans, so on a fast target that work bounds it.",
+   "cite": [
+    "facts:metrics[0].formula",
+    "facts:metrics[0].unit",
+    "facts:metrics[0].read"
+   ]
+  },
+  {
+   "text": "latency.p50_ns / p99_ns: nearest-rank percentiles of every mkdir span, pooled over ranks. p99 needs 100 samples: null at 1 rank (84), present here (672).",
+   "cite": [
+    "facts:metrics[1].formula",
+    "facts:metrics[1].read",
+    "computed:2 nodes x 4 ranks per node = 8 ranks; 8 x 84 = 672 mkdirs"
+   ]
+  },
+  {
+   "text": "straggler_ratio: the slowest rank's window over the lower median. timing_quality is degraded when the clock skew bound is over 1% of wall_ns.",
+   "cite": [
+    "facts:metrics[2].formula",
+    "facts:metrics[3].formula"
+   ]
+  }
+ ]
+}

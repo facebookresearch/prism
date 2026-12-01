@@ -1,0 +1,8 @@
+#!/bin/sh
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+# SPDX-License-Identifier: MIT
+# Fake sinfo: the partition rows of tests/data/probe/slurm-glibc.txt, in the
+# `sinfo -h -o "%P\t%a\t%l\t%D\t%G"` format probe.sh asks for.
+printf 'cpu*\tup\t1-00:00:00\t4\t(null)\n'
+printf 'gpu\tup\t4:00:00\t2\tgpu:a100:8\n'
+printf 'gpu\tup\t4:00:00\t1\tgpu:a100:4\n'

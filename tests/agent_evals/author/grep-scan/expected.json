@@ -1,0 +1,17 @@
+{
+  "kind": "scenario",
+  "name": "agent.grep_scan",
+  "calls": [
+    "close",
+    "open",
+    "scandir",
+    "stat"
+  ],
+  "calls_any": [
+    [
+      "read",
+      "readv"
+    ]
+  ],
+  "moves_bytes": true
+}

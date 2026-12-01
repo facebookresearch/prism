@@ -1,0 +1,471 @@
+{
+ "name": "coord.claim",
+ "title": "coord.claim: ranks race to claim tasks by rename",
+ "titleSrc": [
+  "facts:title"
+ ],
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 try the same 800 tasks, each in its own shuffled order, at the same time.",
+  "notes": [
+   {
+    "text": "Every caller is a CPU process: the rank calls os.rename itself. coord.claim requires nothing and starts no threads, child processes, or GPU work.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "In this example all 8 ranks share one queue of 800 empty task files (8 x tasks_per_rank=100) in todo/s0 (shards=1). Rank 0 alone creates the queue in setup and checks it in verify."
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "desc": "Sequence diagram of coord.claim at its defaults, 8 ranks on 2 nodes. Rank 0 on node 0 and rank 4 on node 1 call the shared filesystem server. Setup: every rank runs statvfs on the target, then writes, reads back, and unlinks its own 4 KiB O_DIRECT probe file in it. Then rank 0 alone creates todo/s0, claimed/s0, and 800 empty task files. Prepare: each node's lowest rank lists the run directory, stats every file, and measures residency, dropping nothing. In the timed phase each rank tries to rename every task once, in its own shuffled order, into claimed/s0 under a name ending in its rank. A rename that returns is a win and one timed op. In this example rank 4 renames t0000375 first, so rank 0's later rename of it fails with ENOENT: a lost race, counted in errno_counts but not an op and not in latency. Each rank's window ends at its last win. Verify: rank 0 lists both directories and checks that each task has exactly one owner.",
+ "legend": [
+  [
+   "meta",
+   "metadata call: create, rename, stat, unlink"
+  ],
+  [
+   "write",
+   "data written: 4 KiB probe"
+  ],
+  [
+   "read",
+   "data back: probe, names"
+  ]
+ ],
+ "legendSrc": [
+  "facts:runs_on.requirements[1]"
+ ],
+ "timing": {
+  "row": 1.9,
+  "head": 1.3,
+  "hold": 4
+ },
+ "lanes": [
+  {
+   "id": "r0",
+   "x": 200,
+   "caller": "r0",
+   "w": 126
+  },
+  {
+   "id": "r4",
+   "x": 455,
+   "caller": "r4",
+   "w": 126
+  }
+ ],
+ "nodes": [
+  {
+   "node": 0,
+   "x0": 116,
+   "x1": 290,
+   "note": {
+    "text": "ranks 1-3 too"
+   }
+  },
+  {
+   "node": 1,
+   "x0": 374,
+   "x1": 536,
+   "note": {
+    "text": "ranks 5-7 too"
+   }
+  }
+ ],
+ "server": {
+  "x": 742,
+  "x0": 540,
+  "title": "shared filesystem server: the queue",
+  "sub": "NFS, Lustre, or other non-local, seen by every node",
+  "src": [
+   "facts:runs_on.requirements[2]"
+  ],
+  "tree": [
+   {
+    "id": "probe",
+    "path": "<target>/.prism-direct-probe-*",
+    "note": "1 per rank",
+    "noteX": 836
+   },
+   {
+    "id": "root",
+    "path": "<target>/prism-<run_id>/"
+   },
+   {
+    "id": "todo",
+    "path": "├ todo/s0/ t0000000 … t0000799",
+    "note": "800 empty files",
+    "noteX": 836
+   },
+   {
+    "id": "claimed",
+    "path": "└ claimed/s0/ t<i>.r<rank>",
+    "note": "one per win",
+    "noteX": 836
+   }
+  ]
+ },
+ "phases": [
+  {
+   "name": "setup",
+   "timed": false,
+   "band": "SETUP · untimed · every rank probes, rank 0 creates the queue",
+   "intro": "before any clock runs, every rank probes the target, then rank 0 alone creates the queue.",
+   "src": [
+    "facts:phases[0].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "write",
+     "tree": [
+      "probe"
+     ],
+     "label": "statvfs, create probe, write 4 KiB",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: its own probe"
+     },
+     "note": "target_info: os.statvfs(<target>), open(O_CREAT|O_DIRECT), statfs, one 4 KiB O_DIRECT write, close",
+     "caption": "every rank, ranks 1 to 7 too, runs target_info: it calls statvfs on <target>, then creates its own probe file there and writes 4 KiB with O_DIRECT."
+    },
+    {
+     "from": "r0",
+     "kind": "read",
+     "tree": [
+      "probe"
+     ],
+     "label": "read 4 KiB back, unlink",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: the same"
+     },
+     "note": "O_DIRECT read of the block, then os.unlink",
+     "caption": "each rank reads its 4 KiB back with O_DIRECT and unlinks its probe file."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "A local mount on 2 nodes fails here (context_conflict).",
+     "caption": "a local mount on a multi-node job stops the run."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "todo",
+      "claimed"
+     ],
+     "label": "mkdir todo/s0, claimed/s0",
+     "note": "os.makedirs, one pair per shard (shards=1, default)",
+     "caption": "rank 0 creates the queue directory and the claimed directory."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "todo"
+     ],
+     "label": "open(O_CREAT|O_EXCL), close",
+     "note": "todo/s0/t0000000 to t0000799, O_WRONLY too: x 800, one at a time, 0 bytes each",
+     "caption": "rank 0 creates 800 empty task files, one at a time. Ranks 1 to 7 create no queue file."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Every rank sorts the 800 task names and shuffles them with random.Random(rank), in memory: its pass, the order of its tries.",
+     "caption": "each rank builds its own order of all 800 tasks.",
+     "src": [
+      "facts:measures.details[2]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "prepare",
+   "timed": false,
+   "band": "PREPARE · untimed · cache as-is: nothing dropped",
+   "intro": "each node's lowest rank lists and stats every file, and nothing is evicted.",
+   "src": [
+    "facts:phases[1].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "read",
+     "tree": [
+      "todo",
+      "claimed"
+     ],
+     "label": "scandir: walk the run's directory",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: the same"
+     },
+     "note": "lists the run directory, todo/, todo/s0, claimed/, claimed/s0: the 800 task names come back",
+     "caption": "rank 0 and rank 4, the lowest ranks of their nodes, list the run's directory tree."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "todo"
+     ],
+     "label": "stat x 800, then x 800 twice",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: the same"
+     },
+     "note": "sizes of every file, then residency: the files hold 0 bytes, so it reads 0.0",
+     "caption": "rank 0 and rank 4, the lowest ranks of their nodes, stat every file. The files hold 0 bytes, so residency reads 0.0.",
+     "src": [
+      "facts:phases[1].span"
+     ]
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Barrier, counter reads, and an agreement that no rank failed. Then each rank reads its own clock: t0.",
+     "caption": "after the last collective, each rank reads its clock (t0)."
+    }
+   ]
+  },
+  {
+   "name": "claim",
+   "timed": true,
+   "band": "CLAIM · timed · 1 op = 1 rename that wins",
+   "intro": "each rank tries to rename every task once. A rename that returns is one timed op.",
+   "timer": [
+    "1 op =",
+    "1 winning",
+    "rename"
+   ],
+   "src": [
+    "facts:phases[2].span",
+    "facts:measures.op"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "todo",
+      "claimed"
+     ],
+     "label": "rename(t0000054, t0000054.r0)",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: t0000005, win"
+     },
+     "note": "todo/s0 to claimed/s0. Try 1 returns: a win, 1 op of 0 bytes",
+     "caption": "try 1: rank 0 renames t0000054 into claimed/ under its own name and wins. Rank 4 wins t0000005.",
+     "src": [
+      "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9",
+      "facts:measures.details[1]"
+     ]
+    },
+    {
+     "from": "r4",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "todo",
+      "claimed"
+     ],
+     "label": "rename(t0000375, t0000375.r4)",
+     "note": "rank 4's try 9: first to t0000375, so it wins (in this example)",
+     "caption": "in this example rank 4 reaches t0000375 first, at its try 9, and wins it.",
+     "src": [
+      "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9",
+      "computed:lockstep replay of the 8 shuffled passes (each rank one try per round, ranks in order) gives rank 4 t0000375 at try 9 before rank 0 reaches it at try 11; real ranks run on their own clocks, so the winner of any one task is chance"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "todo"
+     ],
+     "label": "rename(t0000375, …) = ENOENT",
+     "note": "rank 0's try 11 of t0000375: the name is gone. A lost race, timed but not an op: errno_counts, no latency",
+     "caption": "rank 0 tries t0000375 at its try 11: ENOENT. It counts in errno_counts, not in ops or latency.",
+     "src": [
+      "computed:random.Random(r).shuffle(sorted(('s0', f't{i:07d}') for i in range(800))) gives rank 0 the tries t0000054, t0000608, t0000205, ... with t0000375 at try 11, and rank 4 the tries t0000005, t0000479, t0000230, ... with t0000375 at try 9"
+     ],
+     "timed": true
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "todo",
+      "claimed"
+     ],
+     "label": "the same, up to its last win",
+     "also": {
+      "from": "r4",
+      "label": "rank 4 meanwhile, own order"
+     },
+     "note": "each win is 1 op, each loss before the last win is 1 ENOENT",
+     "caption": "each rank goes on through its own order. Every try up to its last win is inside its window.",
+     "src": [
+      "facts:measures.details[3]"
+     ]
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "t1 = the end of this rank's last win. Its window closes here, on its own clock. Rank 4 has its own t1.",
+     "caption": "each rank's window ends at its own t1, the end of its last win."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "todo"
+     ],
+     "label": "rename(…) = ENOENT, to try 800",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: the same, after its t1"
+     },
+     "note": "after t1, outside the window: dropped from errno_counts and slow_ops, in no number",
+     "caption": "after its t1 each rank still tries the rest of its order. Every try fails and counts nowhere.",
+     "src": [
+      "facts:measures.details[3]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "verify",
+   "timed": false,
+   "band": "VERIFY · untimed · one owner per task",
+   "intro": "after the clocks stop, rank 0 checks every task.",
+   "src": [
+    "facts:phases[3].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "read",
+     "tree": [
+      "todo"
+     ],
+     "label": "scandir(todo/s0)",
+     "note": "names left: none, since the queue drained",
+     "caption": "rank 0 lists todo/s0: empty when the queue drains."
+    },
+    {
+     "from": "r0",
+     "kind": "read",
+     "tree": [
+      "claimed"
+     ],
+     "label": "scandir(claimed/s0)",
+     "note": "names claimed: 800 in this example",
+     "caption": "rank 0 lists claimed/s0, one name per win."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "check_claim in memory, no storage call: with every rank's wins, each of the 800 tasks needs exactly one owner who knows it won.",
+     "caption": "rank 0 checks rename_exclusive over the 800 tasks."
+    }
+   ]
+  },
+  {
+   "name": "teardown",
+   "timed": false,
+   "band": "TEARDOWN · untimed · remove the queue",
+   "intro": "after a barrier, rank 0 removes both directories.",
+   "src": [
+    "facts:phases[4].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "todo",
+      "claimed"
+     ],
+     "label": "rmtree todo/, rmtree claimed/",
+     "note": "after every rank meets at a barrier",
+     "caption": "rank 0 removes the queue once every rank is done."
+    }
+   ]
+  }
+ ],
+ "finalCaption": "All stages shown. One timed op = one rename that wins. Lost renames count in errno_counts only. Setup, prepare, verify, and teardown are untimed.",
+ "finalCaptionSrc": [
+  "facts:phases[2].span",
+  "facts:measures.op"
+ ],
+ "numbersTitle": "What the reported numbers mean",
+ "numbersSrc": [
+  "facts:metrics"
+ ],
+ "numbers": [
+  {
+   "name": "ops",
+   "text": "tasks claimed, one per winning rename (800 in this example).",
+   "src": [
+    "facts:metrics[0]"
+   ]
+  },
+  {
+   "name": "ops_per_s",
+   "text": "ops over the longest rank window, t0 to that rank's last win.",
+   "src": [
+    "facts:metrics[1]"
+   ]
+  },
+  {
+   "name": "latency p50_ns, p99_ns",
+   "text": "one sample = one winning rename. p99 is the dashboard headline.",
+   "src": [
+    "facts:metrics[2]"
+   ]
+  },
+  {
+   "name": "errno_counts ENOENT",
+   "text": "losses before each rank's own last win: a lower bound on the races lost.",
+   "src": [
+    "facts:metrics[3]"
+   ]
+  },
+  {
+   "name": "semantics rename_exclusive",
+   "text": "checked = tasks that left todo/, were won, or have a claimed file, violations = broken tasks, promised only on a local mount.",
+   "src": [
+    "facts:metrics[8]"
+   ]
+  }
+ ],
+ "footer": "Which rank wins a task is chance, and the race drawn is one possible order. With duration_s set, a rank also stops at that many seconds and the rest of the queue stays in todo/.",
+ "footerSrc": [
+  "computed:lockstep replay of the 8 shuffled passes (each rank one try per round, ranks in order) gives rank 4 t0000375 at try 9 before rank 0 reaches it at try 11; real ranks run on their own clocks, so the winner of any one task is chance",
+  "facts:measures.details[4]"
+ ],
+ "example": "800 tasks (8 ranks x tasks_per_rank=100), shards=1. Paths are under <target>/prism-<run_id>/. Sizes and counts are defaults."
+}

@@ -1,0 +1,17 @@
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+# SPDX-License-Identifier: MIT
+# The fio read sample of `prism selfcheck`, which reads the file selfcheck-write.fio
+# wrote in the same round. Run alone, it finds no file and fails.
+[global]
+ioengine=psync
+direct=1
+bs=1M
+numjobs=1
+nrfiles=1
+filesize=${PRISM_SELFCHECK_FILE_SIZE}
+filename_format=../../selfcheck.fio.data
+
+[seq-read]
+# fio.job's layout (--create_only=1) leaves the write job's file as it is. Without that file, create_on_open makes the layout create it empty instead of writing it in full, so the read fails rather than time a read of data fio laid out itself (fio HOWTO, "create_on_open").
+create_on_open=1
+rw=read

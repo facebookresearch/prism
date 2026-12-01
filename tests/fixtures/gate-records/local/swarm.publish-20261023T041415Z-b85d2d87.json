@@ -1,0 +1,324 @@
+{
+  "schema_version": "prism.record/v1",
+  "run_id": "swarm.publish-20261023T041415Z-b85d2d87",
+  "job_id": null,
+  "scenario": "swarm.publish",
+  "params": {
+    "num_files": 100,
+    "total_bytes": 1048576,
+    "files_per_dir": 1000,
+    "size_distribution": "lognormal",
+    "seed": 0,
+    "iterations": 5,
+    "cache": "as-is",
+    "durability": "close",
+    "keep": false,
+    "source_dir": null,
+    "attempts": 4,
+    "evaluators": 1,
+    "poll_interval_ms": 0.0,
+    "timeout_s": 90.0,
+    "placement": "same_node",
+    "primitive": "rename",
+    "race": false,
+    "browses": 0,
+    "missing_lookups": 0,
+    "reap": false
+  },
+  "status": "ok",
+  "error": null,
+  "started_at": "2026-10-23T04:14:15.181389Z",
+  "finished_at": "2026-10-23T04:14:16.391243Z",
+  "tool": {
+    "version": "0.1.0.dev0",
+    "python": "/opt/venv/bin/python",
+    "platform": "Linux-x86_64",
+    "torch_version": "2.14.1"
+  },
+  "ranks": {
+    "world_size": 4,
+    "num_nodes": 1,
+    "ranks_per_node": 4,
+    "launcher": "env",
+    "nodes": [
+      "host-00"
+    ],
+    "node_hosts": [
+      "host-00"
+    ]
+  },
+  "target": {
+    "path_template": "/mnt/sshfs",
+    "path": "/mnt/sshfs",
+    "fs_type": "fuse.sshfs",
+    "block_size": 4096,
+    "direct_io_supported": true,
+    "mount_source": "server-0:/export",
+    "mount_options": {
+      "rw": "",
+      "nosuid": "",
+      "nodev": "",
+      "relatime": "",
+      "user_id": "1000",
+      "group_id": "1000"
+    }
+  },
+  "targets": null,
+  "neighbor": null,
+  "timing": {
+    "clock": "perf_counter_ns",
+    "barrier_spread_ns": 42589,
+    "rtt_p99_ns": 98598,
+    "skew_bound_ns": 91888,
+    "drift_err_ns": 431
+  },
+  "cache": {
+    "policy": "as-is",
+    "drop_method": "none",
+    "residency_before_pct": 0.0
+  },
+  "durability": "close",
+  "io_mode": "buffered",
+  "data_pattern": "seeded:0",
+  "phases": [
+    {
+      "name": "publish",
+      "kind": "measured",
+      "role": null,
+      "pass": null,
+      "started_at": "2026-10-23T04:14:15.204553Z",
+      "world_size": 4,
+      "wall_ns": 423018038,
+      "skew_bound_ns": 65170,
+      "bytes": 12763284,
+      "logical_bytes": null,
+      "ops": 12,
+      "throughput_bps": 30171961.603207096,
+      "throughput_bps_lower": 30167314.038140696,
+      "ops_per_s": 28.367584646591357,
+      "straggler_ratio": 1.0071558810604855,
+      "timing_quality": "good",
+      "stonewall_ns": null,
+      "exhausted_ranks": null,
+      "start_spread_ns": 15440,
+      "latency": {
+        "n": 12,
+        "min_ns": 40181724,
+        "max_ns": 44128363,
+        "mean_ns": 42571592.25,
+        "p50_ns": 42780358,
+        "p90_ns": 43706947,
+        "p99_ns": null,
+        "p999_ns": null,
+        "method": "exact",
+        "relative_error": 0.0
+      },
+      "concurrency_ratio": 0.4006826465400041,
+      "onset_latency": {
+        "n": 3,
+        "min_ns": 40181724,
+        "max_ns": 41167383,
+        "mean_ns": 40819107.0,
+        "p50_ns": 41108214,
+        "p90_ns": null,
+        "p99_ns": null,
+        "p999_ns": null,
+        "method": "exact",
+        "relative_error": 0.0
+      },
+      "herd_ratio": 0.9609132770698179,
+      "first_op_offset_max_ns": 36545,
+      "bytes_per_s": [
+        12763284
+      ],
+      "throughput_peak_1s_bps": null,
+      "throughput_steady_bps": null,
+      "directions": null,
+      "client": [
+        {
+          "node": 0,
+          "target": null,
+          "op_class": null,
+          "rpc_ops": null,
+          "rpc_retrans": null,
+          "queue_mean_ns": null,
+          "rtt_mean_ns": null,
+          "exe_mean_ns": null
+        }
+      ],
+      "server_observed_bytes": null,
+      "sweep_nodes": null,
+      "neighbor_effect": null,
+      "per_rank": [
+        {
+          "rank": 0,
+          "duration_ns": 170282316,
+          "bytes": 4254428,
+          "ops": 4,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 0,
+          "target": null
+        },
+        {
+          "rank": 1,
+          "duration_ns": 171500836,
+          "bytes": 4254428,
+          "ops": 4,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 0,
+          "target": null
+        },
+        {
+          "rank": 2,
+          "duration_ns": 169561157,
+          "bytes": 4254428,
+          "ops": 4,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 0,
+          "target": null
+        },
+        {
+          "rank": 3,
+          "duration_ns": 423018038,
+          "bytes": 0,
+          "ops": 0,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 0,
+          "target": null
+        }
+      ]
+    },
+    {
+      "name": "evaluate",
+      "kind": "measured",
+      "role": null,
+      "pass": null,
+      "started_at": "2026-10-23T04:14:15.856428Z",
+      "world_size": 4,
+      "wall_ns": 309777013,
+      "skew_bound_ns": 77249,
+      "bytes": 12763284,
+      "logical_bytes": null,
+      "ops": 12,
+      "throughput_bps": 41201520.65640842,
+      "throughput_bps_lower": 41191248.80715696,
+      "ops_per_s": 38.73754183303459,
+      "straggler_ratio": 1.0,
+      "timing_quality": "good",
+      "stonewall_ns": null,
+      "exhausted_ranks": null,
+      "start_spread_ns": 27519,
+      "latency": {
+        "n": 12,
+        "min_ns": 24382557,
+        "max_ns": 27221965,
+        "mean_ns": 25736708.25,
+        "p50_ns": 25552895,
+        "p90_ns": 26905548,
+        "p99_ns": null,
+        "p999_ns": null,
+        "method": "exact",
+        "relative_error": 0.0
+      },
+      "concurrency_ratio": 0.0,
+      "onset_latency": {
+        "n": 1,
+        "min_ns": 27221965,
+        "max_ns": 27221965,
+        "mean_ns": 27221965.0,
+        "p50_ns": null,
+        "p90_ns": null,
+        "p99_ns": null,
+        "p999_ns": null,
+        "method": "exact",
+        "relative_error": 0.0
+      },
+      "herd_ratio": null,
+      "first_op_offset_max_ns": 102294,
+      "bytes_per_s": [
+        12763284
+      ],
+      "throughput_peak_1s_bps": null,
+      "throughput_steady_bps": null,
+      "directions": null,
+      "client": [
+        {
+          "node": 0,
+          "target": null,
+          "op_class": null,
+          "rpc_ops": null,
+          "rpc_retrans": null,
+          "queue_mean_ns": null,
+          "rtt_mean_ns": null,
+          "exe_mean_ns": null
+        }
+      ],
+      "server_observed_bytes": null,
+      "sweep_nodes": null,
+      "neighbor_effect": null,
+      "per_rank": [
+        {
+          "rank": 0,
+          "duration_ns": 18808,
+          "bytes": 0,
+          "ops": 0,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 0,
+          "target": null
+        },
+        {
+          "rank": 1,
+          "duration_ns": 43907,
+          "bytes": 0,
+          "ops": 0,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 0,
+          "target": null
+        },
+        {
+          "rank": 2,
+          "duration_ns": 39731,
+          "bytes": 0,
+          "ops": 0,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 0,
+          "target": null
+        },
+        {
+          "rank": 3,
+          "duration_ns": 309777013,
+          "bytes": 12763284,
+          "ops": 12,
+          "start_lag_ns": null,
+          "exit_lag_ns": null,
+          "node": 0,
+          "target": null
+        }
+      ]
+    }
+  ],
+  "semantics": [
+    {
+      "property": "close_to_open",
+      "promised": false,
+      "checked": 24,
+      "violations": 0,
+      "example": null
+    },
+    {
+      "property": "visible_within_timeout",
+      "promised": false,
+      "checked": 12,
+      "violations": 0,
+      "example": null
+    }
+  ],
+  "client_idle": null
+}

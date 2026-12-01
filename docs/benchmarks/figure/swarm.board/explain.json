@@ -1,0 +1,206 @@
+{
+  "schema_version": 2,
+  "name": "swarm.board",
+  "title": "How long until readers on other nodes see a new board, and is every read whole",
+  "one_liner": "Experimental: the params, metrics, and record fields of `swarm.board` may change in a later release. Writer ranks republish a shared message board one generation at a time while reader ranks on other nodes poll it; the benchmark times each reader's poll for the new generation and checks every read for torn, short, missing or older boards.",
+  "measures": {
+    "summary": "Cross-client visibility and atomicity of one small shared file that one writer republishes and many readers poll. Phase `visibility` times how long each reader polls (stat then read, whole reads, or reads of a held fd) before it sees a generation published between two collectives. Phase `race` has writers publish back to back while readers poll, and judges every read for torn, short, missing or older content. The `race-publish` co-phase times each writer's publish in the same window. Under `writer_fd=held` the separate `append` phase times each writer's append of one generation with its `flush`. It is a metadata, attribute-cache and consistency benchmark, not a bandwidth benchmark: under the default `change=grow` the board is at most `2 * flushes * posts_per_flush * post_size` bytes.",
+    "op": "one reader's stat of one board, with a whole read under `check=digest` or when its size changed; in phase `visibility`, one reader's polls of every board it judges, until each holds the generation just published or the reader times out; in phase `race-publish`, one writer's publish of one generation by `publish` with its `durability`, or under `writer_fd=held` its append to the board it holds open with its `flush`; in phase `append`, one writer's append of one generation to the board it holds open, with its flush",
+    "details": [
+      "A board is a list of fixed-size post records. Record j is `(writer, gen, index)` packed as 12 little-endian bytes, seeded filler, a 16-byte blake2b of what precedes it, and a newline. `change` sets how many records generation g holds: `g * posts_per_flush` under `grow` (the default, so generation 0 is empty), `posts_per_flush` under `same_size`, and `(2 * flushes + 1 - g) * posts_per_flush` under `shrink`. Under `replace`, `rewrite` and `copyfile` every record carries the board's generation g; under `append` record j carries `j // posts_per_flush + 1`, the generation that appended it.",
+      "`publish=replace` (default) writes `b<r>.tmp` with `write_full`, applies durability, and `rename`s it over the board. `publish=append` opens with `O_APPEND` and issues one `os.write` of the new records. That one write is the publish, so a write that moves fewer bytes raises `IoError` (`io_error`, exit 4) naming the board and both lengths, and the writer never writes the rest. `publish=rewrite` opens the board with `O_TRUNC` and writes the whole board in place. `publish=copyfile` writes `b<r>.tmp`, stats both files, opens the board with `O_TRUNC`, copies the temporary file into it with `sendfile`, applies durability, and removes `b<r>.tmp`, with no rename; a failed call raises `IoError` naming it.",
+      "`writer_fd=held` (needs `publish=append`) opens the board once with `O_APPEND` in setup and appends every generation of every phase through that fd with `write_full`, then `flush`: nothing (`none`, the default), `fdatasync`, or `fsync`. The writer closes the fd only in verify, after every rank has ended its last phase, so no close tells a judging reader that the data is there. `durability` must stay `close`, and the record's `durability` holds the `flush`.",
+      "A read is classified by `classify_board`. Under `replace`, `rewrite` and `copyfile`, a partial trailing record or a record that differs from its expected bytes is `torn`, and whole records of mixed generations or the wrong count for `change` are `short`; under `rewrite` and `copyfile` an empty read is `short`. Under `append` a partial trailing record is skipped, a record that differs is `torn`, and the read is generation `whole records // posts_per_flush`. A read by path whose `stat`, `open` or `read` fails with ENOENT is `missing`.",
+      "Three read patterns: `check=size` stats by path and reads whole once the size matches the new generation's; `check=digest` opens, reads whole and closes on every try, and under `change=same_size` a try ends the poll only when the first record also carries the new generation; `check=held` keeps one fd open per phase and on each try runs `fstat`, then `pread` from its offset, again from where a short `pread` stopped, until it reaches the size `fstat` gave or end of file (needs `publish=append`). `change=same_size` needs `check=digest`, and `same_size` and `shrink` need a publish other than `append`."
+    ]
+  },
+  "runs_on": {
+    "kind": "cpu",
+    "summary": "CPU only. Plain buffered POSIX calls from Python (`os.stat`, `os.open`, `os.read`, `os.write`, `os.rename`, `os.sendfile`, `os.fstat`, `os.pread`, `os.fsync`, `os.fdatasync`) and PRISM's TCP hub collectives. There is no GPU code path and no torch import.",
+    "requirements": [
+      "`requires` is the empty set: no torch, GPU, fio, git, conda, root or O_DIRECT.",
+      "Buffered IO only, apart from the untimed 4 KiB O_DIRECT probe that `target_info` runs on every rank in setup. The record's `io_mode` is buffered, and its `durability` is `close` or `fsync`, or under `writer_fd=held` the `flush`.",
+      "At least `boards + 1` ranks. With the default `placement=cross_node`, at least 2 nodes and a reader on another node for every writer, else exit 2 `context_conflict`.",
+      "A multi-node job needs a target every node mounts; a `local` mount class (ext4, xfs, btrfs, tmpfs, zfs) on more than one node exits 2.",
+      "Memory: setup refuses (exit 2, `context_conflict`) when the board bytes a rank would keep exceed physical memory divided by ranks per node. A writer keeps two generations, a held writer every generation of `append` plus one, and a reader three of the largest board for each board it judges."
+    ]
+  },
+  "phases": [
+    {
+      "name": "setup",
+      "timed": false,
+      "span": "Takes the promises of every rank's mount from the runner, drops `atomic_replace` on multi-node NFS when a reader shares its writer's node, and drops `close_to_open` on NFS under `change=same_size` with `rewrite` or `copyfile`. Assigns readers to writers by `placement`, checks memory, and creates each writer's board `boards/b<r>` (or `boards/d<r mod key_dirs>/b<r>`) at generation 0, empty under `grow`; under `writer_fd=held` it opens the board with `O_APPEND` and keeps the fd. Each writer builds generation 1 in memory, and each reader builds the final board (generation `2 * flushes`) of each board it judges."
+    },
+    {
+      "name": "visibility",
+      "timed": true,
+      "span": "One op per reader per round: the clock is read after the round's second gather and broadcast (`b`), then the reader polls each board it judges with no sleep until the board holds generation k+1 (size `board_posts(change, k+1) * post_size`, and under `same_size` a first record stamped k+1) or a try starts at or past `b + timeout_s`. Polls that met a storage error are parked and tried again after the reader's other boards. The op's bytes are every byte read by every try.",
+      "outside": "Per round, outside the span: optional `quiet_ms` polls of the unchanged board, a gather and broadcast that decide whether the round runs (stonewall `duration_s`), the writer's publish of the next generation, a second gather and broadcast (the agreement of the publish's `ctx.step`), and the writer's build of the generation after it, which runs while the readers poll. After its span each reader judges the round's polls (`_judge_round`), inside the phase window. The raw doc is built in a call deferred past the window. Writers and readers that judge no board record no ops. A round in which any poll met a storage error, a failed close after a read included, adds no op: it counts in `errno_counts` under the errno of its first error, and its polls are still judged.",
+      "op": "one reader's polls of every board it judges, until each holds the generation just published or the reader times out"
+    },
+    {
+      "name": "race",
+      "timed": true,
+      "span": "One op per reader try: `os.stat` of one board, plus one whole read (`os.open`, `os.read` to EOF, and `os.close`) when the size differs from the last recorded size or under `check=digest`. Under `check=held` the span holds an `open` if no fd is held, then `fstat` and the `pread` calls of the bytes past the offset. A try that met a storage error, the ENOENT of a missing board and a failed close after a read included, adds no op and counts in `errno_counts` under its errno; a read whose close failed is still judged. Readers take their boards round-robin and stop a board when a read equals its final generation, or stop at `timeout_s` from their start of the phase; each board not yet seen at its final generation then counts in the race check's `timed_out`. In the same window, `race-publish` times each writer's publish of one generation, with the generation's bytes.",
+      "outside": "The writer publishes `flushes` more generations, each an op of `race-publish`; after each publish it builds the next generation and sleeps only the rest of `flush_interval_ms`, both outside the span. Readers sleep `poll_interval_ms` between tries outside the span, and judge each read between tries, judging a read equal to the board's previous read only once. Call counting and the raw doc happen after the window. No stonewall."
+    },
+    {
+      "name": "append",
+      "timed": true,
+      "span": "Only under `writer_fd=held`, and only writers record ops: each op is one append of one generation through the held fd (`write_full`) followed by its `flush`. The writer appends `flushes` generations back to back with no sleep, and the op's bytes are the generation's new records.",
+      "outside": "The generations are built in a call deferred past the end of `race`, so the window holds only the appends. Readers idle and record no ops. No stonewall.",
+      "op": "one writer's append of one generation to the board it holds open, with its flush"
+    },
+    {
+      "name": "verify",
+      "timed": false,
+      "span": "The phases recorded `close_to_open`, `visible_within_timeout`, and the race property of `publish` (under `writer_fd=held`, `write_visible` over both phases' polls and reads, and `visible_within_timeout`) as their readers judged each read, promised as `ctx.promises` holds them. In verify each writer closes its held fd, if any, reads its own board back whole, and judges it, and each reader returns its raw docs of both phases, from which rank 0's static `judge` records each phase's `hazards.stale_read`. A writer's board that is not the expected final generation, or under `writer_fd=held` a path that names another inode than the one appended to, fails the run with exit 4 `verify_mismatch` under that writer's rank, ahead of every other error, and the message goes on with any failed or timed-out check. Otherwise a promised violation, or a reader's wrong data, fails with exit 4 `verify_mismatch`. A promised check with `timed_out` entries and no violation (a `close_to_open` poll that timed out before any read, or a race board a reader had not seen at its final generation by `timeout_s`) is inconclusive and fails the run with exit 4 `scenario_error` as '<property> inconclusive, N of M timed out'. A failed read, close after the read, or stat of the writer's own board fails with exit 4 `scenario_error`, and an unexpected storage errno of a phase with exit 4 `io_error`; a read whose close failed is still judged. A failed close of the held fd fails with exit 4 `io_error`."
+    },
+    {
+      "name": "teardown",
+      "timed": false,
+      "span": "Each writer closes a held fd that a failed run left open, then unlinks its board and its `.tmp` file."
+    }
+  ],
+  "metrics": [
+    {
+      "name": "phases[visibility].latency.p50_ns / p99_ns / max_ns (poll time)",
+      "formula": "per op: `op_t1 - op_t0`, from the clock read after the second collective of the round to the end of the last judged board's poll; pooled over every reader's ops in the run; a round in which a poll met a storage error adds no sample",
+      "unit": "ns",
+      "read": "Lower is better. The time to read the new post, not the delay from the publish: it leaves out the publish and includes the whole try that saw the new generation, so it is neither a lower nor an upper bound on the delay from the publish to that try. With several boards per reader one op polls them in turn, so it grows with boards judged. The answer line, the side-by-side row, and the graphs page's scoreboard lead with p50 of this phase. The benchmark's card on the graphs page leads with this poll-time ladder and draws the observation delay as its first support chart."
+    },
+    {
+      "name": "delay_p50_ns / delay_p90_ns / delay_p99_ns / delay_max_ns (summary cell)",
+      "formula": "upper bound of the bracket `r - a`, where `a` is read before the round's first collective and `r` right after the try that saw the new generation (under `check=size` that try is the `os.stat` that found the new size, so `r` comes before the whole read that follows); histogram over all readers' polls of all repeats, timed-out polls ranked last; value = top edge of the log2-linear-32 bucket",
+      "unit": "ns",
+      "read": "Lower is better. 'Every reader saw the new board within X' for that share of polls, including the collective and one try. Empty and listed in `delay_censored` when its rank falls among timeouts (reads as more than `timeout_s`); p99 needs at least 100 polls. The benchmark's card on the graphs page draws the delay per read pattern, the median over repeats of each repeat's delay, as its first support chart."
+    },
+    {
+      "name": "delay_lower_*, width_*, try_* (summary cell)",
+      "formula": "`max(0, s - b)`, `upper - lower`, and `r - s` per seen poll; p50, p99, max over seen polls only",
+      "unit": "ns",
+      "read": "The lower bound on the delay, the bracket's width, and the time of the seeing try. Under `check=size` the seeing try is the `os.stat` that found the new size, so `try_*` and the delay upper bound leave out the whole read that follows (the op latency includes it); under `check=digest` they bracket the whole read, and under `check=held` the `fstat` + `pread`. A bracket lower bound near 0 with `first_try_stale` 0 means the upper bound measures the method's own cost, not a cache delay."
+    },
+    {
+      "name": "polls, first_try_stale, stale_tries, timeouts, tries, reader_nodes, delay_pooling",
+      "formula": "sums over reader raw docs: a poll counts when it ended on a read or timed out; `first_try_stale` += (stale tries > 0); `timeouts` when no seeing try or it started at or past the deadline; `reader_nodes` = distinct nodes of docs that hold polls or tries",
+      "unit": "count",
+      "read": "Compare systems by `first_try_stale` (polls whose first try missed), not `stale_tries`, which grows with poll rate. `delay_pooling` = 'pooled and correlated' when readers share a node and so a client cache. A writer's doc and a reader that judged no board hold no poll and no try, so they add no node in either cell."
+    },
+    {
+      "name": "semantics[]: close_to_open, visible_within_timeout, atomic_replace | append_atomic | inplace_atomic, or write_visible",
+      "formula": "violations of checked. `close_to_open`: polls whose end read or an earlier read is not exactly generation k+1 (timed-out-before-read polls go to `timed_out`). `visible_within_timeout`: late polls. Race property (`atomic_replace` under `replace`, `append_atomic` under `append`, `inplace_atomic` under `rewrite` and `copyfile`): race reads with a defect (under `replace` a torn or short read is wrong data instead where `placement=same_node` drops the nfs promise) or a generation below the reader's earlier max for that board; each board a reader had not seen at its final generation by `timeout_s` counts in `timed_out` and in `checked`. Under `writer_fd=held`, `write_visible` replaces `close_to_open` and the race property, and its counts are the sums of the two",
+      "unit": "count",
+      "read": "Any violation of a promised property fails the run (exit 4, `verify_mismatch`). A promised check with timeouts and no violation fails it as inconclusive (exit 4, `scenario_error`). `inplace_atomic` and `visible_within_timeout` are never promised, so `rewrite` and `copyfile` report torn reads without failing. Local filesystems promise `write_visible`; NFS and Lustre do not. The race check also carries `calls` and `misses` by syscall (not under `check=held` or `writer_fd=held`). Under `replace` on NFS across nodes, `placement=same_node` drops the `atomic_replace` promise. A torn or short race read is then wrong data (`verify_mismatch`, exit 4)."
+    },
+    {
+      "name": "phases[].ops_per_s, throughput_bps, wall_ns",
+      "formula": "`ops * 1e9 / wall_ns`, `bytes * 1e9 / wall_ns`, `wall_ns = max over ranks of d_r`",
+      "unit": "ops/s, bytes/s, ns",
+      "read": "In `visibility` they include each round's collectives, the writer's publish and build, the readers' judging, and under `quiet_ms` and `check=held` the readers' quiet polls and board opens, so they give the round rate, not a storage rate. In `race` they follow `flush_interval_ms`, `poll_interval_ms` and writer speed; most race ops are stats of an unchanged board. In `race-publish` the rate follows the writer's cadence, so its latency, one publish while readers poll, is the number to read."
+    },
+    {
+      "name": "phases[race].latency",
+      "formula": "per try: stat, plus a whole read when the size changed or under `check=digest`",
+      "unit": "ns",
+      "read": "One try under poll load. The graphs page captions it 'one try under poll load' and never as poll time."
+    },
+    {
+      "name": "phases[append].latency.p50_ns / p99_ns (writer_fd=held only)",
+      "formula": "per op: one `write_full` of one generation through the held fd plus its `flush`, pooled over the writers' ops",
+      "unit": "ns",
+      "read": "Lower is better. The writer's cost of one generation with no reader polling. Compare `flush=none` with `fdatasync` or `fsync` on the same mount for the cost of a sync after each generation. The answer line and side-by-side row lead with its p50. Under `flush=none` the window is short and often gets `timing_quality: degraded`."
+    },
+    {
+      "name": "phases[race-publish].latency.p50_ns / p99_ns",
+      "formula": "per op: one writer's publish of one generation with its `durability`, or under `writer_fd=held` its append with its `flush`, pooled over the writers' ops",
+      "unit": "ns",
+      "read": "Lower is better. The writer's cost of one publish while readers poll. The answer line and side-by-side row lead with its p50."
+    }
+  ],
+  "workloads": [
+    {
+      "name": "Agent swarm forums and shared message boards",
+      "why": "Many agents on many hosts poll one file that one writer republishes. This is the `replace`, `rewrite` or `copyfile` with `check=size` or `check=digest` pattern that the benchmark page names, with `change=same_size` for an edit in place and `shrink` for evicted posts."
+    },
+    {
+      "name": "Job logs tailed from other hosts",
+      "why": "One writer appends records and readers on other hosts tail them; `publish=append` with `check=held` (or small `post_size`) models it, and `writer_fd=held` models a writer that keeps its log open and never closes it."
+    },
+    {
+      "name": "Status, config or 'latest pointer' files published by rename (inferred)",
+      "why": "Any small file published by temp-file-plus-rename and polled by other clients, such as a run status file or a latest-checkpoint pointer, depends on the same `atomic_replace` and close-to-open behavior (inferred)."
+    },
+    {
+      "name": "Choosing NFS attribute-cache settings (inferred)",
+      "why": "`check=size` against `check=digest`, and `quiet_ms`, separate attribute-cache staleness from open-time revalidation (inferred from the read patterns that the benchmark page describes)."
+    }
+  ],
+  "at_32_nodes": {
+    "inferred": true,
+    "assumptions": [
+      "32 nodes at 8 ranks per node, the `launch.ranks_per_node` of the shipped Slurm site profile, so world size 256 (inferred).",
+      "All defaults: `boards=1`, `key_dirs=1`, `publish=replace`, `change=grow`, `post_size=10240`, `posts_per_flush=4`, `flushes=20`, `check=size`, `writer_fd=close`, `placement=cross_node`, `timeout_s=90`, `duration_s=300`, both intervals 0.",
+      "Ranks sit on nodes in blocks (`node = rank // local_world_size`), so writer rank 0 is on node 0 and under `cross_node` only readers on nodes 1..31 judge it.",
+      "No round is cut by the stonewall and no poll meets a storage error (inferred)."
+    ],
+    "rows": [
+      {
+        "quantity": "Writers / readers",
+        "expression": "boards = 1; 256 - 1",
+        "value": "1 writer, 255 readers"
+      },
+      {
+        "quantity": "Readers that judge the board",
+        "expression": "readers on nodes 1..31 = 31 * 8",
+        "value": "248 (the 7 readers on node 0 record no ops but join every round)"
+      },
+      {
+        "quantity": "Bytes one generation adds (S)",
+        "expression": "posts_per_flush * post_size = 4 * 10240",
+        "value": "40,960 B"
+      },
+      {
+        "quantity": "Board size at end of visibility / race",
+        "expression": "20 * S; 40 * S",
+        "value": "819,200 B; 1,638,400 B"
+      },
+      {
+        "quantity": "Files on the target",
+        "expression": "one board per writer at rest; `b0.tmp` exists only between its create and the rename in each publish",
+        "value": "1 file at rest (`boards/b0`), plus a transient `boards/b0.tmp` during each publish"
+      },
+      {
+        "quantity": "Visibility rounds and ops",
+        "expression": "flushes rounds; 20 * 248",
+        "value": "20 rounds, 4,960 polls (p99 is defined, >= 100 polls)"
+      },
+      {
+        "quantity": "Visibility bytes under check=size",
+        "expression": "248 * S * (1 + 2 + ... + 20) = 248 * 210 * 40,960",
+        "value": "2,133,196,800 B (about 2.1 GB), exact: one whole read per poll, stale tries are stats that read nothing; lower if polls time out or end on ENOENT"
+      },
+      {
+        "quantity": "Race publishes",
+        "expression": "flushes more generations, back to back",
+        "value": "20 renames over one file, the 20 ops of `race-publish`; the reader tries of `race` are set by timing, not params"
+      },
+      {
+        "quantity": "Memory kept per reader / per writer",
+        "expression": "reader: 3 * B per judged board, B = 2F * S; writer: 2 * B, with F = 20",
+        "value": "4,915,200 B per reader (one judged board); 3,276,800 B for the writer (about 39 MB per reader node at 8 ranks)"
+      },
+      {
+        "quantity": "What scales with node count",
+        "expression": "judging readers = (nodes - 1) * ranks per node",
+        "value": "polls per round, concurrent stats/opens/reads of one inode and one directory entry right after each rename"
+      },
+      {
+        "quantity": "What stays fixed",
+        "expression": "board size, generations, writer work",
+        "value": "independent of node count"
+      }
+    ],
+    "reading": "This is a 248-client fan-in on one small file, not a bandwidth test, so do not divide a GB/s by 32: visibility `throughput_bps` and `ops_per_s` are round rates that include collectives and the publish. Read `phases[visibility].latency.p50_ns`/`p99_ns` as 'after the second collective, a reader needed this long to see the new board', and `delay_p99_ns` as 'within this time of the publish window starting, at least 99% of polls saw it'. With 8 readers per node sharing one client cache, `delay_pooling` is 'pooled and correlated'. `reader_nodes` should be 31 in both the `visibility` and the `race` cell, because the 7 readers on node 0 judge no board and their docs hold no poll and no try. Any promised violation fails the run regardless of latency (inferred)."
+  }
+}

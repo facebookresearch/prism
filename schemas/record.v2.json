@@ -1,0 +1,4865 @@
+{
+  "$defs": {
+    "AppendNode": {
+      "additionalProperties": false,
+      "description": "Counts for the writers of one node. The tally excludes foreign chunks.",
+      "properties": {
+        "appended": {
+          "minimum": 0,
+          "title": "Appended",
+          "type": "integer"
+        },
+        "duplicated": {
+          "minimum": 0,
+          "title": "Duplicated",
+          "type": "integer"
+        },
+        "lost": {
+          "minimum": 0,
+          "title": "Lost",
+          "type": "integer"
+        },
+        "lost_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lost Share"
+        },
+        "node": {
+          "minimum": 0,
+          "title": "Node",
+          "type": "integer"
+        },
+        "out_of_order": {
+          "minimum": 0,
+          "title": "Out Of Order",
+          "type": "integer"
+        },
+        "torn": {
+          "minimum": 0,
+          "title": "Torn",
+          "type": "integer"
+        },
+        "writers": {
+          "minimum": 0,
+          "title": "Writers",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "node",
+        "writers",
+        "appended",
+        "lost",
+        "torn",
+        "duplicated",
+        "out_of_order",
+        "lost_share"
+      ],
+      "title": "AppendNode",
+      "type": "object"
+    },
+    "AppendOutcome": {
+      "additionalProperties": false,
+      "description": "What rank 0 found when it read back a log that every writer of a phase\nappended whole records to. `witness` maps each nonzero count among `lost`,\n`torn`, `duplicated`, `out_of_order`, and `foreign` to its first example.\ndocs/metrics.md defines each field.",
+      "properties": {
+        "appended": {
+          "minimum": 0,
+          "title": "Appended",
+          "type": "integer"
+        },
+        "by_node": {
+          "items": {
+            "$ref": "#/$defs/AppendNode"
+          },
+          "title": "By Node",
+          "type": "array"
+        },
+        "duplicated": {
+          "minimum": 0,
+          "title": "Duplicated",
+          "type": "integer"
+        },
+        "foreign": {
+          "minimum": 0,
+          "title": "Foreign",
+          "type": "integer"
+        },
+        "lost": {
+          "minimum": 0,
+          "title": "Lost",
+          "type": "integer"
+        },
+        "lost_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lost Share"
+        },
+        "out_of_order": {
+          "minimum": 0,
+          "title": "Out Of Order",
+          "type": "integer"
+        },
+        "torn": {
+          "minimum": 0,
+          "title": "Torn",
+          "type": "integer"
+        },
+        "witness": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Witness",
+          "type": "object"
+        },
+        "writers": {
+          "minimum": 0,
+          "title": "Writers",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "writers",
+        "appended",
+        "lost",
+        "torn",
+        "duplicated",
+        "out_of_order",
+        "foreign",
+        "lost_share",
+        "by_node",
+        "witness"
+      ],
+      "title": "AppendOutcome",
+      "type": "object"
+    },
+    "CacheInfo": {
+      "additionalProperties": false,
+      "description": "The page-cache state before one phase: the policy asked for, how the cache was\ndropped, and the percent of the target's bytes whose pages are resident,\nestimated over `sample_files` files, a seeded sample of up to 4,096 of the files\nprepared, drawn in proportion to their bytes, that holds every file of at least\n1/4,096 of their bytes.\n`residency_before_pct` and `sample_files` are None when the residency cannot be\nobserved, and then `residency_unknown` says why. `first_pass_ns` is how long the\nfirst fadvise pass of a `cold` preparation took, and `cold_after_ns` how long\nafter its first fadvise its retries ended, both None for other policies.\n`sample_files` and `first_pass_ns` are None in a record written before PRISM\nrecorded them.\nEach node measures its own residency. The block comes from the first node, in\nrank order, that measured a file, or from the first node when all measured no\nfile. A node whose `sample_files` is None counts as one that measured a file.\n`residency_min_pct` and `residency_max_pct` are the lowest and highest over the\nnodes that measured a file, or every node when all measured no file,\nso an `as-is` phase whose files are\nwarm on one node and cold on the others shows it. Both are None when any of\nthose nodes has unknown residency, and in a record written before PRISM\nrecorded them. `missing` counts paths that cache preparation found missing,\nonce per path, node, and role. It is 0 when none are missing and None in a\nrecord written before PRISM counted them. When the `cold` sync's `stat` finds a\nnamed file's directory missing, preparation counts the directory once and\nskips its named files. `as-is` and `warm` count each of those files.\n`missing_first` is the first missing-path fault in node rank order, with each\nnode's walk before its shares in rank order. It is None when no missing path\nwas recorded.",
+      "properties": {
+        "cold_after_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cold After Ns"
+        },
+        "drop_method": {
+          "enum": [
+            "fadvise",
+            "hook",
+            "none"
+          ],
+          "title": "Drop Method",
+          "type": "string"
+        },
+        "first_pass_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "First Pass Ns"
+        },
+        "missing": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Missing"
+        },
+        "missing_first": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Missing First"
+        },
+        "policy": {
+          "enum": [
+            "cold",
+            "warm",
+            "as-is"
+          ],
+          "title": "Policy",
+          "type": "string"
+        },
+        "residency_before_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Residency Before Pct"
+        },
+        "residency_max_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Residency Max Pct"
+        },
+        "residency_min_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Residency Min Pct"
+        },
+        "residency_unknown": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Residency Unknown"
+        },
+        "sample_files": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sample Files"
+        }
+      },
+      "required": [
+        "policy",
+        "drop_method",
+        "residency_before_pct"
+      ],
+      "title": "CacheInfo",
+      "type": "object"
+    },
+    "Capabilities": {
+      "additionalProperties": false,
+      "description": "The capability facts of one mount as one node probed them, once per run in a\nprobe directory under the target: one `CapabilityFact` per `Capability`, the\nresolution in ns at which the target stored a modification time, None when it\nmatched no step, the monotonic ns the probes took, and `left`, the probe\ndirectory when its removal failed.",
+      "properties": {
+        "facts": {
+          "additionalProperties": {
+            "$ref": "#/$defs/CapabilityFact"
+          },
+          "propertyNames": {
+            "enum": [
+              "rename_noreplace",
+              "rename_exchange",
+              "tmpfile_link",
+              "copy_file_range",
+              "copy_offload",
+              "reflink",
+              "ofd_lock",
+              "posix_lock",
+              "flock",
+              "user_xattr",
+              "fallocate",
+              "punch_hole",
+              "seek_hole",
+              "statx_btime",
+              "direct_io"
+            ]
+          },
+          "title": "Facts",
+          "type": "object"
+        },
+        "left": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Left"
+        },
+        "mtime_granularity_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mtime Granularity Ns"
+        },
+        "probe_ns": {
+          "title": "Probe Ns",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "facts",
+        "mtime_granularity_ns",
+        "probe_ns"
+      ],
+      "title": "Capabilities",
+      "type": "object"
+    },
+    "CapabilityFact": {
+      "additionalProperties": false,
+      "description": "Whether a target offers one `Capability`: `supported` is None when the probe\ncould not tell, `errno` names the error behind a False or None, and `note` is a\nfixed-form detail, such as `replaced an existing name`.",
+      "properties": {
+        "errno": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Errno"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "supported": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Supported"
+        }
+      },
+      "required": [
+        "supported"
+      ],
+      "title": "CapabilityFact",
+      "type": "object"
+    },
+    "CgroupMemory": {
+      "additionalProperties": false,
+      "description": "The cgroup v2 memory controller of the node reader over one phase:\n`cgroup`, its `0::` line of `/proc/self/cgroup`, `cgroup_ns_root`, whether\nthe cgroup mount shows the top of a cgroup namespace, `memory.max` after the\nphase, None for `max`, `memory.current` before and after, `memory.peak`\nafter, None on a kernel without it, and the rise of each `memory.events`\nkey.",
+      "properties": {
+        "cgroup": {
+          "title": "Cgroup",
+          "type": "string"
+        },
+        "cgroup_ns_root": {
+          "title": "Cgroup Ns Root",
+          "type": "boolean"
+        },
+        "memory_current_after_bytes": {
+          "title": "Memory Current After Bytes",
+          "type": "integer"
+        },
+        "memory_current_before_bytes": {
+          "title": "Memory Current Before Bytes",
+          "type": "integer"
+        },
+        "memory_events": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Memory Events",
+          "type": "object"
+        },
+        "memory_max_bytes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Memory Max Bytes"
+        },
+        "memory_peak_bytes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Memory Peak Bytes"
+        }
+      },
+      "required": [
+        "cgroup",
+        "cgroup_ns_root",
+        "memory_max_bytes",
+        "memory_current_before_bytes",
+        "memory_current_after_bytes",
+        "memory_peak_bytes",
+        "memory_events"
+      ],
+      "title": "CgroupMemory",
+      "type": "object"
+    },
+    "ChildIo": {
+      "additionalProperties": false,
+      "description": "The `/proc/self/io` counters of the child processes of one phase: the rise of\neach counter of a rank's process between its readings around the phase, less\nthe rank's own reads and writes. docs/metrics.md defines each field.",
+      "properties": {
+        "cancelled_write_bytes": {
+          "title": "Cancelled Write Bytes",
+          "type": "integer"
+        },
+        "rchar": {
+          "title": "Rchar",
+          "type": "integer"
+        },
+        "read_bytes": {
+          "title": "Read Bytes",
+          "type": "integer"
+        },
+        "syscr": {
+          "title": "Syscr",
+          "type": "integer"
+        },
+        "syscw": {
+          "title": "Syscw",
+          "type": "integer"
+        },
+        "wchar": {
+          "title": "Wchar",
+          "type": "integer"
+        },
+        "write_bytes": {
+          "title": "Write Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rchar",
+        "wchar",
+        "syscr",
+        "syscw",
+        "read_bytes",
+        "write_bytes",
+        "cancelled_write_bytes"
+      ],
+      "title": "ChildIo",
+      "type": "object"
+    },
+    "ChildRecord": {
+      "additionalProperties": false,
+      "description": "The child processes that the ops of one phase started, on one rank, which the\nscenario keeps with `RunContext.keep_child`, or summed over the ranks that ran\nthe phase. `exit_codes` counts the children by exit code, or by `signal <n>`\nfor one a signal ended. `io` is None when a rank could not tell its children's\nIO, and `io_unknown` then says why. `groups_live` counts the children whose\nprocess group was still live when the wait for the group ended. It is None\nwhen a child had no such wait, and in a record written before PRISM recorded\nit. docs/metrics.md defines each field.",
+      "properties": {
+        "children": {
+          "title": "Children",
+          "type": "integer"
+        },
+        "exit_codes": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Exit Codes",
+          "type": "object"
+        },
+        "groups_live": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Groups Live"
+        },
+        "involuntary_switches": {
+          "title": "Involuntary Switches",
+          "type": "integer"
+        },
+        "io": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChildIo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "io_unknown": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Io Unknown"
+        },
+        "system_us": {
+          "title": "System Us",
+          "type": "integer"
+        },
+        "user_us": {
+          "title": "User Us",
+          "type": "integer"
+        },
+        "voluntary_switches": {
+          "title": "Voluntary Switches",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "children",
+        "exit_codes",
+        "user_us",
+        "system_us",
+        "voluntary_switches",
+        "involuntary_switches",
+        "io",
+        "io_unknown"
+      ],
+      "title": "ChildRecord",
+      "type": "object"
+    },
+    "ClientCounters": {
+      "additionalProperties": false,
+      "description": "One node's client counters for one target, and for NFS one op class, over one\nphase. `target` is the index into the job's targets, None for a one-target job.\n\nOn NFS the counters come from `/proc/self/mountstats`, one entry per op class,\nand `calls` maps each op of the class whose calls rose to its `NfsCalls`, so\ntheir `ops` sum to `rpc_ops`. A target without per-op stats has one entry with\n`op_class` and every counter None, and so has a node and mount whose per-op\ncounters fell between the readings, as after a remount. On Lustre that entry's\n`llite` maps each llite stats counter that rose to its `LliteCount`, and is None\nwhere the stats are unreadable, as for a user without root on Lustre 2.15, and\nthen `llite_unreadable` says why, as `listdir of /sys/kernel/debug/lustre/llite\nraised EACCES (needs root)`. `ldlm` maps each lock namespace of the mount's\nfilesystem to its `LdlmNamespace` after the phase, and `mdc_max_rpcs_in_flight`\neach metadata client of it to its `max_rpcs_in_flight` under\n`/sys/fs/lustre/mdc`, each None where that directory is unreadable. `calls`,\n`llite`, and the Lustre fields are None in a record written before PRISM\nrecorded them. `per_call` maps each `ScanOp` in `calls` to its `NfsPerCall` on a\nphase with `scans`, and is None on every other phase. `interval_ns` is the\nmonotonic time between the two client readings that counted every counter of the\nentry, read before the phase's agreement and after its closing barrier, so it\nholds more than the phase window; None in a record written before PRISM recorded\nit. `rpc_depth_mean` is the summed `execute_sum_ns` of `calls` over\n`interval_ns`, an estimate of the mean count of the class's RPCs in flight\nbetween the readings, None off NFS and in a record written before PRISM recorded\nit.",
+      "properties": {
+        "calls": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/NfsCalls"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Calls"
+        },
+        "exe_mean_ns": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exe Mean Ns"
+        },
+        "interval_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Interval Ns"
+        },
+        "ldlm": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/LdlmNamespace"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ldlm"
+        },
+        "llite": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/LliteCount"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Llite"
+        },
+        "llite_unreadable": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Llite Unreadable"
+        },
+        "mdc_max_rpcs_in_flight": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mdc Max Rpcs In Flight"
+        },
+        "node": {
+          "title": "Node",
+          "type": "integer"
+        },
+        "op_class": {
+          "anyOf": [
+            {
+              "enum": [
+                "data",
+                "metadata"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Op Class"
+        },
+        "per_call": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/NfsPerCall"
+              },
+              "propertyNames": {
+                "enum": [
+                  "READDIRPLUS",
+                  "READDIR"
+                ]
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Per Call"
+        },
+        "queue_mean_ns": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Queue Mean Ns"
+        },
+        "rpc_depth_mean": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rpc Depth Mean"
+        },
+        "rpc_ops": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rpc Ops"
+        },
+        "rpc_retrans": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rpc Retrans"
+        },
+        "rtt_mean_ns": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rtt Mean Ns"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        }
+      },
+      "required": [
+        "node"
+      ],
+      "title": "ClientCounters",
+      "type": "object"
+    },
+    "ClientIdleUse": {
+      "additionalProperties": false,
+      "description": "The NFS ops that made one node's idle window read used, from\n`/proc/self/mountstats`. `node` and `target` name the node and the reading\nrank's target, as in `ClientCounters`, and `op_counts` maps each op outside\n`STATE_OPS` whose count rose during the window to its rise.",
+      "properties": {
+        "node": {
+          "title": "Node",
+          "type": "integer"
+        },
+        "op_counts": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Op Counts",
+          "type": "object"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        }
+      },
+      "required": [
+        "node",
+        "op_counts"
+      ],
+      "title": "ClientIdleUse",
+      "type": "object"
+    },
+    "CopyOffload": {
+      "additionalProperties": false,
+      "description": "Whether the NFS server did the `copy_file_range` copies of one phase itself,\njudged from the `client` counters of the phase's nodes on NFS. `copy_calls`\ncounts the `COPY` calls that ended without an error, `copy_errors` the ones\nthat ended in one, and `write_bytes` the bytes the `WRITE` calls sent, each\nsummed over the nodes whose `data` entry holds `calls`. `client_share` is\n`write_bytes` over the phase's `bytes`, the payload copied, None at 0 bytes\nand when a node that copied bytes has no such entry: near 0 when the server\ncopied, and about 1 when the client copied the bytes itself. `fallback_nodes`\nlists, in order, each node that copied bytes with no `COPY` call that ended\nwithout an error, or whose `WRITE` bytes passed `OFFLOAD_CLIENT_SHARE` of its\nranks' bytes, and `offloaded` is true when it is empty, every node that\ncopied bytes has such an entry, and `copy_calls` is above 0. A node whose\nper-op counters fell between the readings, as after a remount, has none, and\nnothing then shows that the server copied its bytes. `WRITE` alone counts,\nsince a copy from a cached source reads nothing and an op may read the files\nit copied. A phase that was not offloaded gets the caveat\n`copy not offloaded`. The caveat alone does not fail the run.",
+      "properties": {
+        "client_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Client Share"
+        },
+        "copy_calls": {
+          "title": "Copy Calls",
+          "type": "integer"
+        },
+        "copy_errors": {
+          "title": "Copy Errors",
+          "type": "integer"
+        },
+        "fallback_nodes": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Fallback Nodes",
+          "type": "array"
+        },
+        "offloaded": {
+          "title": "Offloaded",
+          "type": "boolean"
+        },
+        "write_bytes": {
+          "title": "Write Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "copy_calls",
+        "copy_errors",
+        "write_bytes",
+        "client_share",
+        "fallback_nodes",
+        "offloaded"
+      ],
+      "title": "CopyOffload",
+      "type": "object"
+    },
+    "DentryState": {
+      "additionalProperties": false,
+      "description": "The node's dentry cache, from `/proc/sys/fs/dentry-state`: the dentries\nthe kernel holds, those that no process uses, and the negative ones, which\ncache a name that does not exist.",
+      "properties": {
+        "dentries": {
+          "title": "Dentries",
+          "type": "integer"
+        },
+        "dentries_negative": {
+          "title": "Dentries Negative",
+          "type": "integer"
+        },
+        "dentries_unused": {
+          "title": "Dentries Unused",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "dentries",
+        "dentries_unused",
+        "dentries_negative"
+      ],
+      "title": "DentryState",
+      "type": "object"
+    },
+    "DirectionRecord": {
+      "additionalProperties": false,
+      "description": "`stats.DirectionResult` as a record field: one IO direction of a fio phase.",
+      "properties": {
+        "bytes": {
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "latency": {
+          "$ref": "#/$defs/LatencyRecord"
+        },
+        "ops": {
+          "title": "Ops",
+          "type": "integer"
+        },
+        "ops_per_s": {
+          "title": "Ops Per S",
+          "type": "number"
+        },
+        "throughput_bps": {
+          "title": "Throughput Bps",
+          "type": "number"
+        }
+      },
+      "required": [
+        "bytes",
+        "ops",
+        "throughput_bps",
+        "ops_per_s",
+        "latency"
+      ],
+      "title": "DirectionRecord",
+      "type": "object"
+    },
+    "ErrorInfo": {
+      "additionalProperties": false,
+      "description": "Why a run failed: the `PrismError` fields, with `rank` None when no single\nrank failed, and `capability` None for a failure that names no filesystem\nfeature and in a record written before PRISM recorded it. It is the error\nthat `verdict.outcome` picks from every rank's failure and findings, by the\nrule of docs/timing-protocol.md (\"Findings\"): the lowest rank's wrong data\nas `verify_mismatch`, or without any the lowest failed rank's failure that\nis not a skip (exit 3), or else the lowest failed rank's skip, and its\nmessage then names the first three other failures that differ from it and\nhow many more failed otherwise.",
+      "properties": {
+        "capability": {
+          "anyOf": [
+            {
+              "enum": [
+                "rename_noreplace",
+                "rename_exchange",
+                "tmpfile_link",
+                "copy_file_range",
+                "copy_offload",
+                "reflink",
+                "ofd_lock",
+                "posix_lock",
+                "flock",
+                "user_xattr",
+                "fallocate",
+                "punch_hole",
+                "seek_hole",
+                "statx_btime",
+                "direct_io"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Capability"
+        },
+        "kind": {
+          "$ref": "#/$defs/ErrorKind"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "rank": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rank"
+        }
+      },
+      "required": [
+        "kind",
+        "message",
+        "rank"
+      ],
+      "title": "ErrorInfo",
+      "type": "object"
+    },
+    "ErrorKind": {
+      "description": "Every failure kind PRISM reports. The value is the `kind` string of a JSON\nerror document and of a record's `error` block.",
+      "enum": [
+        "usage",
+        "validation",
+        "unknown_scenario",
+        "context_conflict",
+        "missing_dependency",
+        "direct_io_unsupported",
+        "cache_not_cold",
+        "cache_not_warm",
+        "io_error",
+        "verify_mismatch",
+        "rank_lost",
+        "scenario_error",
+        "verdict_fail",
+        "verdict_inconclusive",
+        "selfcheck_out_of_band",
+        "selfcheck_inconclusive",
+        "internal"
+      ],
+      "title": "ErrorKind",
+      "type": "string"
+    },
+    "FailedPhase": {
+      "additionalProperties": false,
+      "description": "The readings around the phase that failed, as `RunRecord.failed_phase`\ndescribes: the `client`, `node_counters`, and `mount_state` that a\n`PhaseRecord` of phase `name` would hold.",
+      "properties": {
+        "client": {
+          "items": {
+            "$ref": "#/$defs/ClientCounters"
+          },
+          "title": "Client",
+          "type": "array"
+        },
+        "mount_state": {
+          "items": {
+            "$ref": "#/$defs/MountState"
+          },
+          "title": "Mount State",
+          "type": "array"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "node_counters": {
+          "items": {
+            "$ref": "#/$defs/NodeCounters"
+          },
+          "title": "Node Counters",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "client",
+        "node_counters",
+        "mount_state"
+      ],
+      "title": "FailedPhase",
+      "type": "object"
+    },
+    "HistogramRecord": {
+      "additionalProperties": false,
+      "description": "`stats.LatencyHistogram` as a record field: op latencies counted per bucket of\n`scheme`. `counts` maps each bucket index that holds a latency to its count, in\nbucket order, as a JSON object with the index as its key. Under\n`log2-linear-32`, latency v ns falls in bucket v when v < 64. From 64 up, with\ns = bit_length(v) - 6, it falls in bucket 32 * s + (v >> s), and bucket b holds\nthe integers from m << s to ((m + 1) << s) - 1, where s = b // 32 - 1 and\nm = b - 32 * s. Histograms of one scheme pool by summing counts.",
+      "properties": {
+        "counts": {
+          "additionalProperties": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "title": "Counts",
+          "type": "object"
+        },
+        "scheme": {
+          "const": "log2-linear-32",
+          "title": "Scheme",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scheme",
+        "counts"
+      ],
+      "title": "HistogramRecord",
+      "type": "object"
+    },
+    "IntervalRecord": {
+      "additionalProperties": false,
+      "description": "`stats.IntervalSeries` as a record field: the phase over time, in intervals of\n`width_ns` counted from each rank's `t0`, the last one ending at the phase's\n`wall_ns`. Each list holds one entry per interval, and `errors` holds one such\nlist per errno name that an op raised, or validation fails. docs/metrics.md\ndefines each field.",
+      "properties": {
+        "bytes": {
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": "Bytes",
+          "type": "array"
+        },
+        "errors": {
+          "additionalProperties": {
+            "items": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "title": "Errors",
+          "type": "object"
+        },
+        "latency_p50_ns": {
+          "items": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Latency P50 Ns",
+          "type": "array"
+        },
+        "latency_p99_ns": {
+          "items": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Latency P99 Ns",
+          "type": "array"
+        },
+        "ops": {
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": "Ops",
+          "type": "array"
+        },
+        "width_ns": {
+          "exclusiveMinimum": 0,
+          "title": "Width Ns",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width_ns",
+        "ops",
+        "bytes",
+        "errors",
+        "latency_p50_ns",
+        "latency_p99_ns"
+      ],
+      "title": "IntervalRecord",
+      "type": "object"
+    },
+    "LatencyRecord": {
+      "additionalProperties": false,
+      "description": "`stats.LatencySummary` as a record field. `histogram` is None in a record\nwritten before PRISM recorded it, and its counts sum to `n`, or validation\nfails. `open_from_ns` is fio's open top bin edge when it holds samples.\nPercentiles at or above it are lower bounds.",
+      "properties": {
+        "histogram": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HistogramRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "max_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Max Ns"
+        },
+        "mean_ns": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean Ns"
+        },
+        "method": {
+          "enum": [
+            "exact",
+            "log_histogram",
+            "fio_histogram"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "min_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Min Ns"
+        },
+        "n": {
+          "title": "N",
+          "type": "integer"
+        },
+        "open_from_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Open From Ns"
+        },
+        "p50_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "P50 Ns"
+        },
+        "p90_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "P90 Ns"
+        },
+        "p999_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "P999 Ns"
+        },
+        "p99_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "P99 Ns"
+        },
+        "relative_error": {
+          "title": "Relative Error",
+          "type": "number"
+        }
+      },
+      "required": [
+        "n",
+        "min_ns",
+        "max_ns",
+        "mean_ns",
+        "p50_ns",
+        "p90_ns",
+        "p99_ns",
+        "p999_ns",
+        "method",
+        "relative_error"
+      ],
+      "title": "LatencyRecord",
+      "type": "object"
+    },
+    "LdlmNamespace": {
+      "additionalProperties": false,
+      "description": "One Lustre client lock namespace after a phase, from its directory under\n`/sys/fs/lustre/ldlm/namespaces`: `lock_count`, the locks the client held,\n`lru_size`, the most it keeps unused, 0 when the client sizes its LRU itself,\n`lock_unused_count`, the unused locks in its LRU, and `lru_max_age_ns`, the\nage at which the client cancels an unused lock, each None when its file is\nunreadable and the last two also in a record written before PRISM recorded\nthem (lustre/ldlm/ldlm_resource.c).",
+      "properties": {
+        "lock_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lock Count"
+        },
+        "lock_unused_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lock Unused Count"
+        },
+        "lru_max_age_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lru Max Age Ns"
+        },
+        "lru_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lru Size"
+        }
+      },
+      "required": [
+        "lock_count",
+        "lru_size"
+      ],
+      "title": "LdlmNamespace",
+      "type": "object"
+    },
+    "Leftovers": {
+      "additionalProperties": false,
+      "description": "What the removals of a phase could not remove at once. `witness` names the\nfirst leftover, and is None when every count is 0. docs/metrics.md defines\neach field.",
+      "properties": {
+        "enotempty": {
+          "minimum": 0,
+          "title": "Enotempty",
+          "type": "integer"
+        },
+        "fallbacks": {
+          "minimum": 0,
+          "title": "Fallbacks",
+          "type": "integer"
+        },
+        "retries": {
+          "minimum": 0,
+          "title": "Retries",
+          "type": "integer"
+        },
+        "silly_renamed": {
+          "minimum": 0,
+          "title": "Silly Renamed",
+          "type": "integer"
+        },
+        "witness": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Witness"
+        }
+      },
+      "required": [
+        "fallbacks",
+        "retries",
+        "silly_renamed",
+        "enotempty",
+        "witness"
+      ],
+      "title": "Leftovers",
+      "type": "object"
+    },
+    "LliteCount": {
+      "additionalProperties": false,
+      "description": "One counter of a Lustre client's llite stats over one phase: `samples`, the\nevents it counted, and the sum of their sizes as `bytes` for a counter in bytes,\nor of their times as `time_ns` for a counter in usecs, else None.",
+      "properties": {
+        "bytes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bytes"
+        },
+        "samples": {
+          "title": "Samples",
+          "type": "integer"
+        },
+        "time_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Time Ns"
+        }
+      },
+      "required": [
+        "samples"
+      ],
+      "title": "LliteCount",
+      "type": "object"
+    },
+    "LockWait": {
+      "additionalProperties": false,
+      "description": "The waits for one lock, or one kind of lock, in a phase, pooled over every\ncontender, and the holds that followed them. `witness` describes the longest\nwait, and is None with no acquisition. docs/metrics.md defines each field.",
+      "properties": {
+        "acquisitions": {
+          "minimum": 0,
+          "title": "Acquisitions",
+          "type": "integer"
+        },
+        "contenders": {
+          "minimum": 0,
+          "title": "Contenders",
+          "type": "integer"
+        },
+        "hold_max_ns": {
+          "minimum": 0,
+          "title": "Hold Max Ns",
+          "type": "integer"
+        },
+        "hold_p50_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Hold P50 Ns"
+        },
+        "hold_p99_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Hold P99 Ns"
+        },
+        "jain_fairness": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Jain Fairness"
+        },
+        "lock": {
+          "title": "Lock",
+          "type": "string"
+        },
+        "starved": {
+          "minimum": 0,
+          "title": "Starved",
+          "type": "integer"
+        },
+        "wait_max_ns": {
+          "minimum": 0,
+          "title": "Wait Max Ns",
+          "type": "integer"
+        },
+        "wait_p50_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Wait P50 Ns"
+        },
+        "wait_p999_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Wait P999 Ns"
+        },
+        "wait_p99_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Wait P99 Ns"
+        },
+        "wait_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Wait Share"
+        },
+        "waits_over_10s": {
+          "minimum": 0,
+          "title": "Waits Over 10S",
+          "type": "integer"
+        },
+        "waits_over_1s": {
+          "minimum": 0,
+          "title": "Waits Over 1S",
+          "type": "integer"
+        },
+        "witness": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Witness"
+        }
+      },
+      "required": [
+        "lock",
+        "contenders",
+        "acquisitions",
+        "wait_p50_ns",
+        "wait_p99_ns",
+        "wait_p999_ns",
+        "wait_max_ns",
+        "waits_over_1s",
+        "waits_over_10s",
+        "hold_p50_ns",
+        "hold_p99_ns",
+        "hold_max_ns",
+        "wait_share",
+        "jain_fairness",
+        "starved",
+        "witness"
+      ],
+      "title": "LockWait",
+      "type": "object"
+    },
+    "ModuleIdentity": {
+      "additionalProperties": false,
+      "description": "One kernel module of the filesystem client as `/sys/module/<name>` shows it:\nthe text of its `version` file, which only a module that declares a version\nhas, and of its `srcversion` file, a hash of its source that a built-in module\nlacks, each None when the file is missing.",
+      "properties": {
+        "srcversion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Srcversion"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version"
+        }
+      },
+      "required": [
+        "version",
+        "srcversion"
+      ],
+      "title": "ModuleIdentity",
+      "type": "object"
+    },
+    "MountState": {
+      "additionalProperties": false,
+      "description": "One node's mount of one target over one phase, read with its\n`ClientCounters`. `statfs_before` and `statfs_after` are the `Statfs` of the\nreading rank's target just before the first counter reading and just after\nthe second. On NFS, `state_calls` maps each op of `STATE_OPS` whose calls\nrose to its `NfsCalls`, `events` each counter of the block's `events:` line to\nits rise, and `transports` holds one `TransportDelta` per `xprt:` line, in\nprint order. Off NFS they are None. On Lustre, `osc` maps each object storage\nclient of the mount's filesystem to its `OscState`, and is None off Lustre.\n`unread` maps `statfs`, `state_calls`, `events`, `transports`, or `osc` to why\nit is None on its filesystem, such as `transport count changed from 2 to 1`,\nor `counter fell between readings` for `state_calls` after a remount.",
+      "properties": {
+        "events": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Events"
+        },
+        "node": {
+          "title": "Node",
+          "type": "integer"
+        },
+        "osc": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/OscState"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Osc"
+        },
+        "state_calls": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/NfsCalls"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "State Calls"
+        },
+        "statfs_after": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Statfs"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "statfs_before": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Statfs"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        },
+        "transports": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/TransportDelta"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Transports"
+        },
+        "unread": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Unread",
+          "type": "object"
+        }
+      },
+      "required": [
+        "node"
+      ],
+      "title": "MountState",
+      "type": "object"
+    },
+    "NeighborEffect": {
+      "additionalProperties": false,
+      "description": "What a neighbor did to the victim, on the victim's `contended` phase.\n`covered` says the neighbor ran through the victim's whole window. The ratios\ncompare the victim's `contended` and `quiet_post` phases with `quiet_pre`, and\n`neighbor_bps` is the neighbor phase's throughput. docs/metrics.md defines each\nfield.",
+      "properties": {
+        "baseline_drift": {
+          "title": "Baseline Drift",
+          "type": "number"
+        },
+        "covered": {
+          "title": "Covered",
+          "type": "boolean"
+        },
+        "neighbor_bps": {
+          "title": "Neighbor Bps",
+          "type": "number"
+        },
+        "qos_cap_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Qos Cap Ratio"
+        },
+        "slowdown_p99": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Slowdown P99"
+        },
+        "throughput_retained": {
+          "title": "Throughput Retained",
+          "type": "number"
+        }
+      },
+      "required": [
+        "covered",
+        "slowdown_p99",
+        "throughput_retained",
+        "neighbor_bps",
+        "baseline_drift",
+        "qos_cap_ratio"
+      ],
+      "title": "NeighborEffect",
+      "type": "object"
+    },
+    "NeighborSpec": {
+      "additionalProperties": false,
+      "description": "A second load that runs inside the job, on `ranks` of the job's ranks, while\nthe job's own scenario, the victim, runs on the rest. The neighbor runs\n`scenario` with `params` against `target`, the victim's target when None.\n`separate_nodes` gives the neighbor its own nodes, and `same_nodes` gives it the\nsame share of every node. The victim starts `lead_s` after the neighbor, and the\nneighbor runs `tail_s` past the victim's `duration_s`. `qos_cap_bps` is the\ntarget's QoS cap, which the record compares with the neighbor's throughput.\nEvery number is finite. Unknown fields fail validation.",
+      "properties": {
+        "lead_s": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 1000000,
+          "title": "Lead S",
+          "type": "number"
+        },
+        "params": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Params",
+          "type": "object"
+        },
+        "placement": {
+          "default": "separate_nodes",
+          "enum": [
+            "separate_nodes",
+            "same_nodes"
+          ],
+          "title": "Placement",
+          "type": "string"
+        },
+        "qos_cap_bps": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Qos Cap Bps"
+        },
+        "ranks": {
+          "minimum": 1,
+          "title": "Ranks",
+          "type": "integer"
+        },
+        "scenario": {
+          "title": "Scenario",
+          "type": "string"
+        },
+        "tail_s": {
+          "default": 1.0,
+          "maximum": 1000000,
+          "minimum": 0,
+          "title": "Tail S",
+          "type": "number"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        }
+      },
+      "required": [
+        "ranks",
+        "scenario"
+      ],
+      "title": "NeighborSpec",
+      "type": "object"
+    },
+    "NfsCalls": {
+      "additionalProperties": false,
+      "description": "One NFS op's calls on one node and mount over one phase, from the op's line in\n`/proc/self/mountstats`: the calls that completed, the bytes they sent and\nreceived, their round trip and execute times summed in ns, and the calls that\nended in an error. The kernel counts the times in whole ms (net/sunrpc/stats.c),\nso each sum is a multiple of 10**6.",
+      "properties": {
+        "bytes_recv": {
+          "title": "Bytes Recv",
+          "type": "integer"
+        },
+        "bytes_sent": {
+          "title": "Bytes Sent",
+          "type": "integer"
+        },
+        "errors": {
+          "title": "Errors",
+          "type": "integer"
+        },
+        "execute_sum_ns": {
+          "title": "Execute Sum Ns",
+          "type": "integer"
+        },
+        "ops": {
+          "title": "Ops",
+          "type": "integer"
+        },
+        "rtt_sum_ns": {
+          "title": "Rtt Sum Ns",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ops",
+        "bytes_sent",
+        "bytes_recv",
+        "rtt_sum_ns",
+        "execute_sum_ns",
+        "errors"
+      ],
+      "title": "NfsCalls",
+      "type": "object"
+    },
+    "NfsPerCall": {
+      "additionalProperties": false,
+      "description": "One directory-listing op's `NfsCalls` per call, on one node and mount over one\npaced scan phase of `metadata.list`: its calls per second of the\n`interval_ns` of its `ClientCounters`, the two client readings that counted\nthem, which hold more than the phase window, the entries the node's ranks listed over its calls, and its reply\nbytes, round trip, and execute time over its calls.",
+      "properties": {
+        "bytes_recv_per_call": {
+          "title": "Bytes Recv Per Call",
+          "type": "number"
+        },
+        "calls_per_s": {
+          "title": "Calls Per S",
+          "type": "number"
+        },
+        "entries_per_call": {
+          "title": "Entries Per Call",
+          "type": "number"
+        },
+        "execute_per_call_ns": {
+          "title": "Execute Per Call Ns",
+          "type": "number"
+        },
+        "rtt_per_call_ns": {
+          "title": "Rtt Per Call Ns",
+          "type": "number"
+        }
+      },
+      "required": [
+        "calls_per_s",
+        "entries_per_call",
+        "bytes_recv_per_call",
+        "rtt_per_call_ns",
+        "execute_per_call_ns"
+      ],
+      "title": "NfsPerCall",
+      "type": "object"
+    },
+    "NicBytes": {
+      "additionalProperties": false,
+      "description": "The bytes one network interface received and sent, from `/proc/net/dev`.",
+      "properties": {
+        "rx_bytes": {
+          "title": "Rx Bytes",
+          "type": "integer"
+        },
+        "tx_bytes": {
+          "title": "Tx Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rx_bytes",
+        "tx_bytes"
+      ],
+      "title": "NicBytes",
+      "type": "object"
+    },
+    "NodeCounters": {
+      "additionalProperties": false,
+      "description": "One node's CPU, network, memory, and delegation returns over one phase, read\nby the node's local rank 0. `cpu_busy_pct` is the busy share of all CPUs in\npercent, from the `cpu` line of `/proc/stat`, with iowait counted as idle.\n`net` maps each interface of `/proc/net/dev` whose byte counts rose to its\n`NicBytes`, loopback included. `mem_used_bytes` is `MemTotal` minus\n`MemAvailable` of `/proc/meminfo` after the phase. `cpu_some_us` is the rise of\nthe `total` of the `some` line of `/proc/pressure/cpu`, the microseconds in\nwhich at least one runnable task waited for a CPU, and `interval_ns` the\nmonotonic time between the two readings, the interval that `cpu_busy_pct` and\n`cpu_some_us` cover.\n`delegreturns` is the rise of the `DELEGRETURN` op count, summed over the\ndistinct NFS mounts of the job's targets on the node, and counts the\ndelegations that any process on the node returned. A field is None when its\nfile is unreadable, `cpu_busy_pct` also when no tick passed, `cpu_some_us`\nalso on a kernel without pressure stall information, and `delegreturns` also\nwhen no target is on an NFS mount or no such mount counts `DELEGRETURN`, as\nan NFSv3 mount does not. `netns` is the reading process's network namespace,\nthe target of `/proc/self/ns/net` such as `net:[4026531992]`, whose interfaces\n`net` counts, and `netns_host` says whether it is the namespace of the\nhost's init, None when the rank cannot tell: it cannot read PID 1's link, or\nit runs in a PID namespace of its own, as in a container, where PID 1 is not\nthe host's init. A rank in a container's own network namespace counts only\nthat namespace's interfaces, which may carry none of the storage traffic\n(network_namespaces(7)). `dentries_before` and `dentries_after` are the\nnode's `DentryState` at the two readings, and `memory_cgroup` the node\nreader's `CgroupMemory`. `unread` maps `dentry_state` or `memory_cgroup` to\nwhy it is None, such as `memory controller on a cgroup v1 hierarchy`.\n`interval_ns` is None only in records written before it existed, and\n`netns`, `netns_host`, the dentries, and `memory_cgroup` are None, and\n`unread` empty, in records written before PRISM recorded them.",
+      "properties": {
+        "cpu_busy_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cpu Busy Pct"
+        },
+        "cpu_some_us": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cpu Some Us"
+        },
+        "delegreturns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delegreturns"
+        },
+        "dentries_after": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DentryState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "dentries_before": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DentryState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "interval_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Interval Ns"
+        },
+        "mem_used_bytes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mem Used Bytes"
+        },
+        "memory_cgroup": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CgroupMemory"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "net": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/NicBytes"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Net"
+        },
+        "netns": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Netns"
+        },
+        "netns_host": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Netns Host"
+        },
+        "node": {
+          "title": "Node",
+          "type": "integer"
+        },
+        "unread": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Unread",
+          "type": "object"
+        }
+      },
+      "required": [
+        "node",
+        "cpu_busy_pct",
+        "net",
+        "mem_used_bytes"
+      ],
+      "title": "NodeCounters",
+      "type": "object"
+    },
+    "NodeFacts": {
+      "additionalProperties": false,
+      "description": "One node's client facts, read once per run by its local rank 0. The node's\nhostname is `ranks.node_hosts[node]`. `kernel` is `/proc/sys/kernel/osrelease`,\nelse `platform.release()`. `cpus` is the count of `cpu<N>` lines of\n`/proc/stat`, the online CPUs, else `os.cpu_count()`. `mem_total_bytes` is\n`MemTotal` of `/proc/meminfo`. `cpu_model` is the first `model name` of\n`/proc/cpuinfo`, else on arm64, which prints none, the first CPU's\nimplementer, part, variant, and revision from the same file, such as\n`implementer 0x41 part 0xd0c variant 0x3 revision 1`\n(arch/arm64/kernel/cpuinfo.c), else its first `cpu` (ppc64), `uarch`\n(RISC-V), or `machine` (s390x) line. When `/proc/cpuinfo` gives none, it is\nthe sysctl `machdep.cpu.brand_string` on macOS or `hw.model` on FreeBSD,\nelse `platform.processor()`, else `platform.machine()`. `sources` maps each\nof the three facts that is known to where it came from, and is None in\nrecords written before it existed. `modules` maps each module of\n`evidence.CLIENT_MODULES` that `/sys/module` shows, loaded or built in, to its\n`ModuleIdentity`, and is None in records written before it existed.\n`nic_speeds_mbps` maps each interface of `/sys/class/net` to its speed in\nMbit/s, None when the interface reports none, as a down link or loopback\ndoes. `mounts[i]` is the mount of target `i` of `RunRecord.targets`, or of\n`target` for a one-target job, None when this node could not resolve it. A\nfield is None when none of its sources can be read.\n`tools` identifies each tool the job's params name, in name order, `tool_path`\nis the `PATH` they were found on, `libc` the node's C library, such as\n`glibc 2.34`, and `tools_digest` 16 hex digits that two nodes share when they\nrun the same tool binaries and C library. The digest is None when a found\ntool's sha256 could not be read or its version probe could not be executed,\ndid not exit in time, or died by a signal. The last three fields are None for\na job that names no tool, and records written before PRISM identified tools\nhold none of them.",
+      "properties": {
+        "cpu_model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cpu Model"
+        },
+        "cpus": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cpus"
+        },
+        "kernel": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Kernel"
+        },
+        "libc": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Libc"
+        },
+        "mem_total_bytes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mem Total Bytes"
+        },
+        "modules": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/ModuleIdentity"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modules"
+        },
+        "mounts": {
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/NodeMount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Mounts",
+          "type": "array"
+        },
+        "nic_speeds_mbps": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Nic Speeds Mbps",
+          "type": "object"
+        },
+        "node": {
+          "title": "Node",
+          "type": "integer"
+        },
+        "sources": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "enum": [
+                  "/proc/sys/kernel/osrelease",
+                  "platform.release",
+                  "/proc/stat",
+                  "os.cpu_count",
+                  "/proc/cpuinfo",
+                  "sysctl",
+                  "platform.processor",
+                  "platform.machine"
+                ],
+                "type": "string"
+              },
+              "propertyNames": {
+                "enum": [
+                  "kernel",
+                  "cpus",
+                  "cpu_model"
+                ]
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sources"
+        },
+        "tool_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool Path"
+        },
+        "tools": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ToolIdentity"
+          },
+          "title": "Tools",
+          "type": "array"
+        },
+        "tools_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tools Digest"
+        }
+      },
+      "required": [
+        "node",
+        "kernel",
+        "cpu_model",
+        "cpus",
+        "mem_total_bytes",
+        "nic_speeds_mbps",
+        "mounts"
+      ],
+      "title": "NodeFacts",
+      "type": "object"
+    },
+    "NodeMount": {
+      "additionalProperties": false,
+      "description": "The mountinfo entry of one target as one node sees it, with a valueless option\nmapped to `\"\"`, as in `TargetInfo`. `effective_options` holds the `opts:` line\nof the mount's block in `/proc/self/mountstats`, which also prints the\nattribute cache times at their defaults, with `lookupcache` set to `all` when\nthe line leaves it out. It is None off NFS and when `/proc/self/mountstats` is\nunreadable. `lustre_version` is the node's Lustre client version, such as\n`2.15.5`, for a `lustre` mount, None off Lustre, when the node cannot read it,\nand in a record written before PRISM recorded it. `capabilities` holds what the\nnode's probes of the mount found, after the idle window, and is None when the\nnode could not resolve the mount for them and in a record written before PRISM\nrecorded it.",
+      "properties": {
+        "capabilities": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Capabilities"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "effective_options": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective Options"
+        },
+        "lustre_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lustre Version"
+        },
+        "options": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Options",
+          "type": "object"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "options"
+      ],
+      "title": "NodeMount",
+      "type": "object"
+    },
+    "OscState": {
+      "additionalProperties": false,
+      "description": "One Lustre object storage client of a mount at the readings before and after\na phase: `grant_bytes_*`, its `cur_grant_bytes`, the space its object storage\ntarget granted it for cached writes, and `avail_bytes_*`, the target's\n`kbytesavail` in bytes, its free space as the client last saw it, each None\nwhen its file is unreadable.",
+      "properties": {
+        "avail_bytes_after": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Avail Bytes After"
+        },
+        "avail_bytes_before": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Avail Bytes Before"
+        },
+        "grant_bytes_after": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Grant Bytes After"
+        },
+        "grant_bytes_before": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Grant Bytes Before"
+        }
+      },
+      "required": [
+        "grant_bytes_before",
+        "grant_bytes_after",
+        "avail_bytes_before",
+        "avail_bytes_after"
+      ],
+      "title": "OscState",
+      "type": "object"
+    },
+    "PerRankRecord": {
+      "additionalProperties": false,
+      "description": "One rank's share of a phase: its own duration, bytes, and ops, for a fio\nphase its start and exit lags, its `node_rank` as `node`, and as `target` the\nindex of its target in `RunRecord.targets`, None for a one-target job.",
+      "properties": {
+        "bytes": {
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "duration_ns": {
+          "exclusiveMinimum": 0,
+          "title": "Duration Ns",
+          "type": "integer"
+        },
+        "exit_lag_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exit Lag Ns"
+        },
+        "node": {
+          "title": "Node",
+          "type": "integer"
+        },
+        "ops": {
+          "title": "Ops",
+          "type": "integer"
+        },
+        "rank": {
+          "title": "Rank",
+          "type": "integer"
+        },
+        "start_lag_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Lag Ns"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        }
+      },
+      "required": [
+        "rank",
+        "duration_ns",
+        "bytes",
+        "ops",
+        "node"
+      ],
+      "title": "PerRankRecord",
+      "type": "object"
+    },
+    "PhaseHazards": {
+      "additionalProperties": false,
+      "description": "The outcomes of one measured phase that its mount does not promise to\nprevent. Each block is None in a phase that cannot show it.",
+      "properties": {
+        "append": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AppendOutcome"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "leftovers": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Leftovers"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "lock_wait": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LockWait"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "segments": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SegmentOutcome"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sqlite": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SqliteOutcome"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "stale_read": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StaleRead"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "PhaseHazards",
+      "type": "object"
+    },
+    "PhaseRecord": {
+      "additionalProperties": false,
+      "description": "`stats.PhaseResult` as a record field, plus the per-rank shares it reduced, the\nphase's wall-clock start, its stonewall, its start spread, and the NFS client\ncounters around it. `cache` is the page-cache state the first node, in rank order,\nthat measured a file (or the first node when all measured no file) prepared and\nmeasured before it, None in a record written before PRISM\nrecorded it. `sweep_nodes` lists the nodes that ran a sub-phase of a\n`node_sweep` job, and is None for a phase every node ran. In a neighbor job,\n`role` says which ranks the phase reduced and `pass_`, `pass` in JSON, which\npass it belongs to, and `neighbor_effect` is set on the victim's `contended`\nphase. All three are None outside a neighbor job.\n`server_observed_bytes` is never written by PRISM. An operator fills it from the\nstorage backend's counters, as docs/timing-protocol.md describes.\n`throughput_steady_gap` names why `throughput_steady_bps` is None, and is None\nwhen it is not and in a record written before PRISM recorded it.\n`slow_ops`, `errno_counts`, `intervals`, and `ops_steady_per_s` are None for a\nphase an external tool timed and in a record written before PRISM recorded\nthem. The intervals' `ops`, `bytes`, and `errors` sum to the phase's `ops`,\n`bytes`, and `errno_counts`, or validation fails.\n`node_counters` holds one `NodeCounters` per node whose local rank 0 ran the\nphase, read around it as `client` is, None on a neighbor phase and in a record\nwritten before PRISM recorded it. `mount_state` holds one `MountState` per\nnode and mount, read with `client`, None where `client` is and in a record\nwritten before PRISM recorded it. `wire_per_op` is the `rpc_ops` of the\n`client` entries, summed over nodes, over `ops`. It is None when an entry has\nno `rpc_ops`, as off NFS, at 0 ops, and where `client` is None. It is also\nNone on a lead with co-phases and on a `contended` pass, whose counters hold\nthe RPCs of the co-phases' ops or of the neighbor, and in a record written\nbefore PRISM recorded it.\n`window` names the lead phase whose window a co-phase shares, and is None for\na phase with a window of its own. A co-phase's `cache`, `client`,\n`node_counters`, and `mount_state` are None, since they belong to its lead,\nand its `exhausted_ranks` is its lead's, since the lead's loop runs its ops.\n`scans` holds the paced scans of a `metadata.list` phase with `scan_rate`, and\nis None on every other phase. `revisit` holds the revisit schedule of a phase\nwhose scenario keeps one, and is None on every other phase and in a record\nwritten before PRISM recorded it. `child` holds the child processes of a phase\nwhose ops start them, and is None on every other phase and in a record\nwritten before PRISM recorded it. `hazards` holds the phase's unpromised\noutcomes that its scenario counted (docs/metrics.md, \"Unpromised hazards\"),\nand is None for a phase whose scenario counts none and in a record written\nbefore PRISM counted them. `copy_offload` judges a phase whose copies used\n`copy_file_range` on NFS, and is None on every other phase and in a record\nwritten before PRISM recorded it.\n`per_rank` holds one entry for each of the phase's `world_size` ranks, no\nrank twice, and `world_size` is at least 1, or validation fails.\n`name` has a character other than white space, and every rank's\n`duration_ns` is above 0, as every phase PRISM times has, or validation\nfails.\nWhen PRISM loads a `fio.job` record from before scenario version 9, it sets each\n`fio_histogram` percentile equal to the key of fio's open top bin to the bin's\nlower edge, and from before version 8 it sets each phase's and direction's `ops` to\nits `latency.n`, with `ops_per_s` counted over it and a stored `wire_per_op`\nrescaled to it, so a report shows these numbers in place of the stored ones.\ndocs/metrics.md defines each field.",
+      "properties": {
+        "bytes": {
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "bytes_per_s": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Bytes Per S",
+          "type": "array"
+        },
+        "cache": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CacheInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "child": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChildRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "client": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ClientCounters"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Client"
+        },
+        "concurrency_ratio": {
+          "title": "Concurrency Ratio",
+          "type": "number"
+        },
+        "copy_offload": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CopyOffload"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "directions": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/DirectionRecord"
+              },
+              "propertyNames": {
+                "enum": [
+                  "read",
+                  "write"
+                ]
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Directions"
+        },
+        "errno_counts": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Errno Counts"
+        },
+        "exhausted_ranks": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exhausted Ranks"
+        },
+        "first_op_offset_max_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "First Op Offset Max Ns"
+        },
+        "hazards": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PhaseHazards"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "herd_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Herd Ratio"
+        },
+        "intervals": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntervalRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "kind": {
+          "$ref": "#/$defs/SpanKind"
+        },
+        "latency": {
+          "$ref": "#/$defs/LatencyRecord"
+        },
+        "logical_bytes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Logical Bytes"
+        },
+        "mount_state": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/MountState"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mount State"
+        },
+        "name": {
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "neighbor_effect": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NeighborEffect"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "node_counters": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/NodeCounters"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Node Counters"
+        },
+        "onset_latency": {
+          "$ref": "#/$defs/LatencyRecord"
+        },
+        "ops": {
+          "title": "Ops",
+          "type": "integer"
+        },
+        "ops_per_s": {
+          "title": "Ops Per S",
+          "type": "number"
+        },
+        "ops_steady_per_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ops Steady Per S"
+        },
+        "pass": {
+          "anyOf": [
+            {
+              "enum": [
+                "quiet_pre",
+                "contended",
+                "quiet_post"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pass"
+        },
+        "per_rank": {
+          "items": {
+            "$ref": "#/$defs/PerRankRecord"
+          },
+          "title": "Per Rank",
+          "type": "array"
+        },
+        "revisit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RevisitRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "victim",
+                "neighbor"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        },
+        "scans": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScanRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "server_observed_bytes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Server Observed Bytes"
+        },
+        "skew_bound_ns": {
+          "title": "Skew Bound Ns",
+          "type": "integer"
+        },
+        "slow_ops": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SlowOpRecord"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Slow Ops"
+        },
+        "start_spread_ns": {
+          "title": "Start Spread Ns",
+          "type": "integer"
+        },
+        "started_at": {
+          "title": "Started At",
+          "type": "string"
+        },
+        "stonewall_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stonewall Ns"
+        },
+        "straggler_ratio": {
+          "title": "Straggler Ratio",
+          "type": "number"
+        },
+        "sweep_nodes": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sweep Nodes"
+        },
+        "throughput_bps": {
+          "title": "Throughput Bps",
+          "type": "number"
+        },
+        "throughput_bps_lower": {
+          "title": "Throughput Bps Lower",
+          "type": "number"
+        },
+        "throughput_peak_1s_bps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Throughput Peak 1S Bps"
+        },
+        "throughput_steady_bps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Throughput Steady Bps"
+        },
+        "throughput_steady_gap": {
+          "anyOf": [
+            {
+              "enum": [
+                "the skew bound is over 10 ms",
+                "a fio job clone has no placed start",
+                "a rank's start is known only to over 10 ms",
+                "the section's runtime is under 2 s",
+                "the phase is under 2 s",
+                "fio logged too few seconds"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Throughput Steady Gap"
+        },
+        "timing_quality": {
+          "enum": [
+            "good",
+            "degraded"
+          ],
+          "title": "Timing Quality",
+          "type": "string"
+        },
+        "wall_ns": {
+          "title": "Wall Ns",
+          "type": "integer"
+        },
+        "window": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Window"
+        },
+        "wire_per_op": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wire Per Op"
+        },
+        "world_size": {
+          "minimum": 1,
+          "title": "World Size",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "started_at",
+        "world_size",
+        "wall_ns",
+        "skew_bound_ns",
+        "bytes",
+        "logical_bytes",
+        "ops",
+        "throughput_bps",
+        "throughput_bps_lower",
+        "ops_per_s",
+        "straggler_ratio",
+        "timing_quality",
+        "start_spread_ns",
+        "latency",
+        "concurrency_ratio",
+        "onset_latency",
+        "herd_ratio",
+        "first_op_offset_max_ns",
+        "bytes_per_s",
+        "throughput_peak_1s_bps",
+        "throughput_steady_bps",
+        "per_rank"
+      ],
+      "title": "PhaseRecord",
+      "type": "object"
+    },
+    "RanksInfo": {
+      "additionalProperties": false,
+      "description": "How many ranks ran, on how many nodes, and which launcher started them.\n`nodes` holds the sorted distinct hostnames of the ranks, and `node_hosts[k]`\nthe hostname of node `k`, so nodes that share a host repeat it. `node_hosts` is\nempty in a record written before PRISM recorded it. `node_names[k]` is the\nname the scheduler gives node `k`, `SLURMD_NODENAME` under Slurm, which can\ndiffer from its hostname, and `node_names` is empty when a node's\nenvironment names none, as under the `local` scheduler, or in a record\nwritten before PRISM recorded it.",
+      "properties": {
+        "launcher": {
+          "enum": [
+            "local",
+            "env",
+            "torchrun",
+            "slurm",
+            "openmpi",
+            "mpich",
+            "pmix"
+          ],
+          "title": "Launcher",
+          "type": "string"
+        },
+        "node_hosts": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Node Hosts",
+          "type": "array"
+        },
+        "node_names": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Node Names",
+          "type": "array"
+        },
+        "nodes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Nodes",
+          "type": "array"
+        },
+        "num_nodes": {
+          "title": "Num Nodes",
+          "type": "integer"
+        },
+        "ranks_per_node": {
+          "title": "Ranks Per Node",
+          "type": "integer"
+        },
+        "world_size": {
+          "title": "World Size",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "world_size",
+        "num_nodes",
+        "ranks_per_node",
+        "launcher",
+        "nodes"
+      ],
+      "title": "RanksInfo",
+      "type": "object"
+    },
+    "RevisitRecord": {
+      "additionalProperties": false,
+      "description": "The revisit schedule of one phase, reduced over the ranks that ran it.\n`response` covers the `done` stats only. docs/metrics.md defines each\nfield.",
+      "properties": {
+        "bridge_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Bridge Ns"
+        },
+        "done": {
+          "title": "Done",
+          "type": "integer"
+        },
+        "due": {
+          "title": "Due",
+          "type": "integer"
+        },
+        "interval_s": {
+          "title": "Interval S",
+          "type": "number"
+        },
+        "late": {
+          "title": "Late",
+          "type": "integer"
+        },
+        "response": {
+          "$ref": "#/$defs/ScanLatency"
+        },
+        "rounds": {
+          "title": "Rounds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "interval_s",
+        "rounds",
+        "due",
+        "done",
+        "late",
+        "response",
+        "bridge_ns"
+      ],
+      "title": "RevisitRecord",
+      "type": "object"
+    },
+    "ScanLatency": {
+      "additionalProperties": false,
+      "description": "The nearest-rank p50, p90, and p99 of one time of each paced scan or stat\nthat the ranks of a phase started, in ns, each None under the sample floor of\n`stats.nearest_rank`. A due scan or stat that no rank started has no time and\nis left out.",
+      "properties": {
+        "p50_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "P50 Ns"
+        },
+        "p90_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "P90 Ns"
+        },
+        "p99_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "P99 Ns"
+        }
+      },
+      "required": [
+        "p50_ns",
+        "p90_ns",
+        "p99_ns"
+      ],
+      "title": "ScanLatency",
+      "type": "object"
+    },
+    "ScanRecord": {
+      "additionalProperties": false,
+      "description": "The paced directory scans of one `metadata.list` phase, reduced over the\nranks that ran it. `response` and `per_entry` cover the `done` scans only, so\nwhen `done` is below `due`, `response` can be lower or higher than it would be\nover every due scan. docs/metrics.md defines each field.",
+      "properties": {
+        "done": {
+          "title": "Done",
+          "type": "integer"
+        },
+        "due": {
+          "title": "Due",
+          "type": "integer"
+        },
+        "entries": {
+          "title": "Entries",
+          "type": "integer"
+        },
+        "md_ops_per_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Md Ops Per S"
+        },
+        "per_entry": {
+          "$ref": "#/$defs/ScanLatency"
+        },
+        "response": {
+          "$ref": "#/$defs/ScanLatency"
+        },
+        "scan_rate": {
+          "title": "Scan Rate",
+          "type": "number"
+        },
+        "scans_per_s": {
+          "title": "Scans Per S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "scan_rate",
+        "due",
+        "done",
+        "entries",
+        "scans_per_s",
+        "response",
+        "per_entry",
+        "md_ops_per_s"
+      ],
+      "title": "ScanRecord",
+      "type": "object"
+    },
+    "SegmentOutcome": {
+      "additionalProperties": false,
+      "description": "What the writers and consumers of one `swarm.eventlog` window met: the\nseals, when consumers first read each seal's manifest line, an upper bound on\neach seal's delay to that read, and the counts of manifest lines, segment\nreads, and tail reads that went wrong. `delay_censored` names the delay\nquantiles whose rank fell among seals first read after the window or never.\n`unbounded` is None in records of builds that did not count it.\ndocs/metrics.md defines each field.",
+      "properties": {
+        "bad_lines": {
+          "minimum": 0,
+          "title": "Bad Lines",
+          "type": "integer"
+        },
+        "censored": {
+          "minimum": 0,
+          "title": "Censored",
+          "type": "integer"
+        },
+        "clock_err_max_ns": {
+          "minimum": 0,
+          "title": "Clock Err Max Ns",
+          "type": "integer"
+        },
+        "dangling_lines": {
+          "minimum": 0,
+          "title": "Dangling Lines",
+          "type": "integer"
+        },
+        "dangling_unresolved": {
+          "minimum": 0,
+          "title": "Dangling Unresolved",
+          "type": "integer"
+        },
+        "delay_censored": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Delay Censored",
+          "type": "array"
+        },
+        "delay_max_ns": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Delay Max Ns"
+        },
+        "delay_p50_ns": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Delay P50 Ns"
+        },
+        "delay_p99_ns": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Delay P99 Ns"
+        },
+        "duplicated_lines": {
+          "minimum": 0,
+          "title": "Duplicated Lines",
+          "type": "integer"
+        },
+        "estale": {
+          "minimum": 0,
+          "title": "Estale",
+          "type": "integer"
+        },
+        "mismatched_reads": {
+          "minimum": 0,
+          "title": "Mismatched Reads",
+          "type": "integer"
+        },
+        "rename_replays": {
+          "minimum": 0,
+          "title": "Rename Replays",
+          "type": "integer"
+        },
+        "seals": {
+          "minimum": 0,
+          "title": "Seals",
+          "type": "integer"
+        },
+        "seen_in_window": {
+          "minimum": 0,
+          "title": "Seen In Window",
+          "type": "integer"
+        },
+        "short_reads": {
+          "minimum": 0,
+          "title": "Short Reads",
+          "type": "integer"
+        },
+        "tail_mismatched_reads": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tail Mismatched Reads"
+        },
+        "tail_zero_filled_reads": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tail Zero Filled Reads"
+        },
+        "torn_tails": {
+          "minimum": 0,
+          "title": "Torn Tails",
+          "type": "integer"
+        },
+        "unbounded": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unbounded"
+        },
+        "unseen": {
+          "minimum": 0,
+          "title": "Unseen",
+          "type": "integer"
+        },
+        "writer_defects": {
+          "minimum": 0,
+          "title": "Writer Defects",
+          "type": "integer"
+        },
+        "zero_filled_reads": {
+          "minimum": 0,
+          "title": "Zero Filled Reads",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seals",
+        "rename_replays",
+        "writer_defects",
+        "seen_in_window",
+        "censored",
+        "unseen",
+        "delay_p50_ns",
+        "delay_p99_ns",
+        "delay_max_ns",
+        "delay_censored",
+        "clock_err_max_ns",
+        "torn_tails",
+        "bad_lines",
+        "duplicated_lines",
+        "dangling_lines",
+        "dangling_unresolved",
+        "short_reads",
+        "zero_filled_reads",
+        "mismatched_reads",
+        "estale",
+        "tail_zero_filled_reads",
+        "tail_mismatched_reads"
+      ],
+      "title": "SegmentOutcome",
+      "type": "object"
+    },
+    "SemanticsCheck": {
+      "additionalProperties": false,
+      "description": "One POSIX property judged over a run. `checked` counts the events the check\njudged, `violations` the ones that broke the property, `timed_out` the ones\nwhose wait passed the scenario's timeout with nothing that broke the property,\n`faults` the storage errors, by syscall and errno as `stat ESTALE`, that the\ncheck's readers met and that it judged as no event, so `checked` leaves them\nout, and `example` describes the first violation, else the first timeout, or\nis None. `calls` counts the calls of the check's reads by syscall, and\n`misses` the calls among them that found no file, by `<syscall> ENOENT`, so\n`misses[\"stat ENOENT\"]` over `calls[\"stat\"]` is the miss rate of stat. Both are\nempty for a check that does not count its calls. Each count is at least 0,\nso counts summed over checks never cancel and a record with a negative count\nfails to load. When nothing counted the events that a check judged, as for\nviolations that a phase recorded without counting its reads, `checked` holds\nonly its violations and timeouts, so `violations` over `checked` is then no\nrate. The property held when\n`violations` and `timed_out` are 0 and `checked` is above 0. A check with all\nthree at 0 judged no event, so it reads not checked. `promised` says whether\nthe run promised the property, by the rule of docs/timing-protocol.md\n(\"Findings\"), and only a promised check with violations or timeouts fails the\nrun.",
+      "properties": {
+        "calls": {
+          "additionalProperties": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": "Calls",
+          "type": "object"
+        },
+        "checked": {
+          "minimum": 0,
+          "title": "Checked",
+          "type": "integer"
+        },
+        "example": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Example"
+        },
+        "faults": {
+          "additionalProperties": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": "Faults",
+          "type": "object"
+        },
+        "misses": {
+          "additionalProperties": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": "Misses",
+          "type": "object"
+        },
+        "promised": {
+          "title": "Promised",
+          "type": "boolean"
+        },
+        "property": {
+          "enum": [
+            "close_to_open",
+            "rename_exclusive",
+            "fcntl_exclusion",
+            "flock_exclusion",
+            "excl_create",
+            "atomic_replace",
+            "no_estale",
+            "append_atomic",
+            "visible_within_timeout",
+            "inplace_atomic",
+            "link_exclusive",
+            "write_visible"
+          ],
+          "title": "Property",
+          "type": "string"
+        },
+        "timed_out": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Timed Out",
+          "type": "integer"
+        },
+        "violations": {
+          "minimum": 0,
+          "title": "Violations",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "property",
+        "promised",
+        "checked",
+        "violations",
+        "example"
+      ],
+      "title": "SemanticsCheck",
+      "type": "object"
+    },
+    "SideFile": {
+      "additionalProperties": false,
+      "description": "One file that rank 0 wrote beside the record, as `RunRecord.side_files`\ndescribes.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "ranks",
+            "raw"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]{0,119}(/[A-Za-z0-9_][A-Za-z0-9._-]{0,119})?$",
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "kind",
+        "sha256"
+      ],
+      "title": "SideFile",
+      "type": "object"
+    },
+    "SlowOpRecord": {
+      "additionalProperties": false,
+      "description": "One of a phase's slowest ops, from `measure.SlowOp`. `started_at` is the\nearliest wall time the op can have started, on the clock `started_at` of the\nphase uses, and `path` is relative to the rank's target when it lies below it.\ndocs/metrics.md defines each field.",
+      "properties": {
+        "errno": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Errno"
+        },
+        "latency_ns": {
+          "title": "Latency Ns",
+          "type": "integer"
+        },
+        "op_index": {
+          "title": "Op Index",
+          "type": "integer"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Path"
+        },
+        "rank": {
+          "title": "Rank",
+          "type": "integer"
+        },
+        "started_at": {
+          "title": "Started At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rank",
+        "op_index",
+        "latency_ns",
+        "started_at",
+        "path",
+        "errno"
+      ],
+      "title": "SlowOpRecord",
+      "type": "object"
+    },
+    "SpanKind": {
+      "description": "Whether a phase warms the target up or is measured.",
+      "enum": [
+        "warmup",
+        "measured"
+      ],
+      "title": "SpanKind",
+      "type": "string"
+    },
+    "SqliteOutcome": {
+      "additionalProperties": false,
+      "description": "What the sessions and readers of one `swarm.sqlite` phase met on their\ndatabases: the transactions that started over after `database is locked`,\nthe readers' read transactions, and the size of the write-ahead log.\ndocs/metrics.md defines each field.",
+      "properties": {
+        "busy_retries": {
+          "minimum": 0,
+          "title": "Busy Retries",
+          "type": "integer"
+        },
+        "read_max_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Read Max Ns"
+        },
+        "read_p50_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Read P50 Ns"
+        },
+        "read_p99_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Read P99 Ns"
+        },
+        "reader_busy_retries": {
+          "minimum": 0,
+          "title": "Reader Busy Retries",
+          "type": "integer"
+        },
+        "readers": {
+          "minimum": 0,
+          "title": "Readers",
+          "type": "integer"
+        },
+        "reads": {
+          "minimum": 0,
+          "title": "Reads",
+          "type": "integer"
+        },
+        "wal_bytes_max": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Wal Bytes Max"
+        },
+        "writers": {
+          "minimum": 0,
+          "title": "Writers",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "writers",
+        "busy_retries",
+        "readers",
+        "reads",
+        "reader_busy_retries",
+        "read_p50_ns",
+        "read_p99_ns",
+        "read_max_ns",
+        "wal_bytes_max"
+      ],
+      "title": "SqliteOutcome",
+      "type": "object"
+    },
+    "StaleRead": {
+      "additionalProperties": false,
+      "description": "The polls of one phase whose readers wait to see what another rank\npublished, pooled over the readers. `method` names how a reader looks, such as\n`stat`, `delay_censored` names the delay quantiles that fell among timed-out\npolls, and `witness` describes the first poll whose first try was stale.\ndocs/metrics.md defines each field.",
+      "properties": {
+        "delay_censored": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Delay Censored",
+          "type": "array"
+        },
+        "delay_max_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Delay Max Ns"
+        },
+        "delay_p50_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Delay P50 Ns"
+        },
+        "delay_p99_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Delay P99 Ns"
+        },
+        "first_try_stale": {
+          "minimum": 0,
+          "title": "First Try Stale",
+          "type": "integer"
+        },
+        "first_try_stale_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "First Try Stale Share"
+        },
+        "lost_wakeups": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lost Wakeups"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "missed_by_p99_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Missed By P99 Ns"
+        },
+        "poller_spread": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Poller Spread"
+        },
+        "pollers": {
+          "minimum": 0,
+          "title": "Pollers",
+          "type": "integer"
+        },
+        "polls": {
+          "minimum": 0,
+          "title": "Polls",
+          "type": "integer"
+        },
+        "timeouts": {
+          "minimum": 0,
+          "title": "Timeouts",
+          "type": "integer"
+        },
+        "witness": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Witness"
+        }
+      },
+      "required": [
+        "method",
+        "polls",
+        "first_try_stale",
+        "first_try_stale_share",
+        "timeouts",
+        "delay_p50_ns",
+        "delay_p99_ns",
+        "delay_max_ns",
+        "delay_censored",
+        "pollers",
+        "poller_spread",
+        "witness"
+      ],
+      "title": "StaleRead",
+      "type": "object"
+    },
+    "Statfs": {
+      "additionalProperties": false,
+      "description": "The statvfs(3) of a target: its inodes, `f_files`, its free inodes,\n`f_ffree`, the bytes an unprivileged process may still write, `f_bavail`\ntimes `f_frsize`, and its size, `f_blocks` times `f_frsize`.",
+      "properties": {
+        "avail_bytes": {
+          "title": "Avail Bytes",
+          "type": "integer"
+        },
+        "inodes_free": {
+          "title": "Inodes Free",
+          "type": "integer"
+        },
+        "inodes_total": {
+          "title": "Inodes Total",
+          "type": "integer"
+        },
+        "total_bytes": {
+          "title": "Total Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "inodes_total",
+        "inodes_free",
+        "avail_bytes",
+        "total_bytes"
+      ],
+      "title": "Statfs",
+      "type": "object"
+    },
+    "TargetInfo": {
+      "additionalProperties": false,
+      "description": "The filesystem under test. `path_template` is the `--target` text before\n`${VAR}` expansion and `path` the resolved path. `mount_source` and\n`mount_options` come from the target's mountinfo entry, with a valueless option\nmapped to `\"\"`. On FUSE, `direct_io_supported` means the daemon accepted\n`O_DIRECT`, which bypasses only the client page cache. It is None, unknown, when\nthe probe failed or did not run, as on a target that denies create.",
+      "properties": {
+        "block_size": {
+          "title": "Block Size",
+          "type": "integer"
+        },
+        "direct_io_supported": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Direct Io Supported"
+        },
+        "fs_type": {
+          "title": "Fs Type",
+          "type": "string"
+        },
+        "mount_options": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Mount Options",
+          "type": "object"
+        },
+        "mount_source": {
+          "title": "Mount Source",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "path_template": {
+          "title": "Path Template",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path_template",
+        "path",
+        "fs_type",
+        "block_size",
+        "direct_io_supported",
+        "mount_source",
+        "mount_options"
+      ],
+      "title": "TargetInfo",
+      "type": "object"
+    },
+    "TimingInfo": {
+      "additionalProperties": false,
+      "description": "The clock calibration of docs/timing-protocol.md, in ns. `drift_err_ns` is the\nlargest change of a rank's clock offset between a run's start and end\ncalibrations, None without an end calibration, as for `prism env`.\n`node_clock_ns[k]` is the least and the greatest that node k's wall clock\nminus the record's clock, the one that gives `started_at` and each phase's\n`started_at`, can have been at either calibration, None without an end\ncalibration and in a record written before PRISM recorded it.",
+      "properties": {
+        "barrier_spread_ns": {
+          "title": "Barrier Spread Ns",
+          "type": "integer"
+        },
+        "clock": {
+          "const": "perf_counter_ns",
+          "title": "Clock",
+          "type": "string"
+        },
+        "drift_err_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Drift Err Ns"
+        },
+        "node_clock_ns": {
+          "anyOf": [
+            {
+              "items": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Node Clock Ns"
+        },
+        "rtt_p99_ns": {
+          "title": "Rtt P99 Ns",
+          "type": "integer"
+        },
+        "skew_bound_ns": {
+          "title": "Skew Bound Ns",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "clock",
+        "barrier_spread_ns",
+        "rtt_p99_ns",
+        "skew_bound_ns"
+      ],
+      "title": "TimingInfo",
+      "type": "object"
+    },
+    "ToolIdentity": {
+      "additionalProperties": false,
+      "description": "One tool a job names, as one node resolved it. `name` is the tool's key in\nthe params' `tools()`, such as `git`. `path` is where the node's `PATH`, or the\nabsolute command, led, and `real` that path with every symlink resolved.\n`version` is the first line that `--version`, or `-VV` for python, printed in a\nclean environment, `sha256` is the hash of the file at `real`, and `fs_type` is\nthe type of the mount holding it. A fact the node could not read is None, and\n`error` says why, such as `not found on PATH`.",
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "fs_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fs Type"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Path"
+        },
+        "real": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Real"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ToolIdentity",
+      "type": "object"
+    },
+    "ToolInfo": {
+      "additionalProperties": false,
+      "description": "The PRISM build that ran. `python` is `sys.executable`, so a record names the\ninterpreter that ran, and `platform` is `<sysname>-<release>-<machine>`.\n`source_digest` is the first 12 hex digits of the sha256 of the installed\n`prism_bench` tree, as `prism remote deploy` hashes it, so two builds that share\n`version` but not their source differ in it. `bundle_digest` is the digest of\nthe deployed bundle that ran, null outside one. Both are null in a record\nwritten before PRISM recorded them.",
+      "properties": {
+        "bundle_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bundle Digest"
+        },
+        "platform": {
+          "title": "Platform",
+          "type": "string"
+        },
+        "python": {
+          "title": "Python",
+          "type": "string"
+        },
+        "source_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Digest"
+        },
+        "torch_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Torch Version"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "python",
+        "platform",
+        "torch_version"
+      ],
+      "title": "ToolInfo",
+      "type": "object"
+    },
+    "TransportDelta": {
+      "additionalProperties": false,
+      "description": "One NFS transport of a mount over one phase, from its `xprt:` line in\n`/proc/self/mountstats`: the rises of its connects, sends, receives, and\nreplies that matched no request, the requests outstanding, the backlog queue\nlength, and the sending and pending queue lengths, each averaged over the\nsends, and `max_slots`, the most slots it ever had in use, read after the\nphase. A count is None when the line's protocol does not print it, as `udp`\nprints no connects, and a mean also at 0 sends.",
+      "properties": {
+        "backlog_mean": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Backlog Mean"
+        },
+        "bad_xids": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Bad Xids"
+        },
+        "connects": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Connects"
+        },
+        "max_slots": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Max Slots"
+        },
+        "pending_mean": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pending Mean"
+        },
+        "proto": {
+          "title": "Proto",
+          "type": "string"
+        },
+        "recvs": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recvs"
+        },
+        "sending_mean": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sending Mean"
+        },
+        "sends": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sends"
+        },
+        "slots_mean": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Slots Mean"
+        }
+      },
+      "required": [
+        "proto",
+        "connects",
+        "sends",
+        "recvs",
+        "bad_xids",
+        "slots_mean",
+        "backlog_mean",
+        "sending_mean",
+        "pending_mean",
+        "max_slots"
+      ],
+      "title": "TransportDelta",
+      "type": "object"
+    },
+    "WorkloadInfo": {
+      "additionalProperties": false,
+      "description": "What a scenario's ops mean, as the scenario declares it for the run's params.\n`op_unit` names one op, the unit of `ops`, `ops_per_s`, and op latency, in each\nphase that `phase_op_unit` does not name. `phase_op_unit` maps each phase of the\nrun, or in a scenario's declared `workload` each phase it can run, to the op of\nthat phase, empty in a record written before PRISM recorded it.\n`synchronized` is true when every rank's op ends at a collective with every\nother rank's, so op latency is a per-rank completion time of one job-wide op and\nnot a sample of a tail. `param_scale` maps each work param, one that sets a\ncount of ops or entries or an amount of bytes that a rank works through, to its\n`ParamScale`, or to null, no claim, when the scenario claims neither for the\nrun's params, as when a rank's share of a phase grows with the number of other\nranks. Params that set rank roles or the size of a shared store, such as\n`writers`, `boards`, or `keys`, are not work params.",
+      "properties": {
+        "op_unit": {
+          "title": "Op Unit",
+          "type": "string"
+        },
+        "param_scale": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "enum": [
+                  "total",
+                  "per_rank"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Param Scale",
+          "type": "object"
+        },
+        "phase_op_unit": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Phase Op Unit",
+          "type": "object"
+        },
+        "synchronized": {
+          "title": "Synchronized",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "op_unit",
+        "synchronized",
+        "param_scale"
+      ],
+      "title": "WorkloadInfo",
+      "type": "object"
+    },
+    "WritebackError": {
+      "additionalProperties": false,
+      "description": "One `syncfs` that failed with errno `errno` on the filesystem of the\ndirectory `path`, run by job rank `rank` on node `node` in `stage`.",
+      "properties": {
+        "errno": {
+          "title": "Errno",
+          "type": "string"
+        },
+        "node": {
+          "title": "Node",
+          "type": "integer"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "rank": {
+          "title": "Rank",
+          "type": "integer"
+        },
+        "stage": {
+          "enum": [
+            "start",
+            "setup",
+            "prepare"
+          ],
+          "title": "Stage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rank",
+        "node",
+        "stage",
+        "errno",
+        "path"
+      ],
+      "title": "WritebackError",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One run of one scenario, written by rank 0 to `<out>/<run_id>.json`.\n\n`started_at` and `finished_at` accept only UTC times and serialize as\n`YYYY-MM-DDTHH:MM:SS.ffffffZ`. A naive or non-UTC time fails validation.\n`durability`, `io_mode`, and `data_pattern` are None for scenarios that move no\nfile data, `fio.job` sets only `io_mode`, as `FioJob` describes, and\n`coord.pingpong`, `coord.lock`, and `coord.append` set `durability` and `io_mode`\nand no `data_pattern`, since no seed param sets their bytes. `data.write`,\n`data.read`, the checkpoint scenarios, `workflow.tar`, `workflow.untar`,\n`workflow.copy_tree`, `workflow.git_clone` without `repo_url`, and\n`swarm.publish` end `data_pattern` with the bound on the distinct bytes that\nits field description gives. `cache` is\nset only in a record written before PRISM recorded `phases[].cache`, as the\nstate before the first measured phase, and is None in every newer record.\n`semantics` holds one check per property and pass that the findings and\nchecks of a scenario name, as `verdict.fold` folds them, and is empty for a\nscenario that names none. `client_idle` is the verdict of the idle window\nof docs/timing-protocol.md: False when another process used an NFS target\nduring it, True when every node saw no use, and None when no node could tell.\n`client_idle_use` holds one entry per node and mount that saw use, in the order\nof the reading ranks, and is empty unless `client_idle` is False. It is None in\na record written before PRISM recorded it.\n`node_facts` holds one `NodeFacts` per node that reported them, in node order,\nand is None in a record written before PRISM recorded it.\n`targets` lists each distinct path of a target list once, in first-seen order,\nthe victim's paths before the neighbor's, and `target` is `targets[0]`. It is\nNone for a one-target job. `target_list` is the victim's target templates as\ngiven, in order and with repeats, None in a record written before PRISM\nrecorded it. Each entry is the `path_template` of an entry of `targets`, or of\n`target` for a one-target job, or validation fails. `neighbor` is the job's\nneighbor, with its own target list as given, and `params` stay the victim's.\n`scenario_version` is the scenario's `version` and `neighbor_version` the\nneighbor scenario's, null without a neighbor. Both are null in a record written\nbefore PRISM recorded them. `workload` is the scenario's `WorkloadInfo` for\nthe run's params, the victim's in a neighbor job, and null in a record written\nbefore PRISM recorded it.\n`teardown` is `pending` in the copy rank 0 writes after the last pass verified\nand before teardown, which stays the record when the job ends before teardown\nand the workdir removal finish. Once they finished it is `failed` when a rank\nwas lost, a rank's teardown raised, or a passing run's workdir removal failed,\nand `done` otherwise. A failed run's workdir is removed best effort, unchecked.\n`teardown` is null in a record written before PRISM recorded it. `error` holds\nthe failure that `verdict.outcome` picks by the rule of\ndocs/timing-protocol.md#findings, and is null when the run passed. `setup_ns`,\n`prepare_ns`, `deferred_ns`, `verify_ns`, and `teardown_ns` are the untimed\nstages of the run, and `cpu_policy_lead_ns` the wait before it, as their field\ndescriptions define them.\n`side_files` lists the files rank 0 wrote beside the record, as its field\ndescription says.\n`schema_version` is `prism.record/v2` in every record PRISM writes, and\n`prism.record/v1` in a record an earlier PRISM wrote, whose\n`phases[].cache.residency_before_pct` came from a sample drawn without regard\nto file size, as CHANGELOG.md says.",
+  "properties": {
+    "cache": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CacheInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The page-cache state before the first measured phase, set only\nin a record written before PRISM recorded `phases[].cache`, and null in every newer\nrecord. `phases[].cache` describes its fields."
+    },
+    "client_idle": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Client Idle"
+    },
+    "client_idle_use": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/ClientIdleUse"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Client Idle Use"
+    },
+    "cpu_policy_lead_ns": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The time in ns that the job's `launch.sh` waited before it\nstarted PRISM, so that the site's `cpu_policy` collector could read the node before\nthe first measured phase, as docs/metrics.md defines it. 0 when the job waited no\nlead, as on a site without `cpu_policy`, and null when the variable that gives it\nholds no whole number, and in a record written before PRISM recorded it.",
+      "title": "Cpu Policy Lead Ns"
+    },
+    "data_pattern": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How the run's file bytes were made: `seeded:<seed>` when a seed\nparam sets them, then `; distinct<=<n>` when the scenario recorded a bound on how\nmuch of that data repeats, and null when no seed param sets them. `n` bounds the\ndistinct bytes among the bytes that the phases count, up to per-file headers that\nname a device, as the benchmark page says, so storage that deduplicates or\ncompresses data can store and move that few, as docs/metrics.md says under `bytes`. `seeded:<seed>` alone makes no claim either way: a scenario that records\nno bound, a run that failed before its scenario learned the bound or could not stat the files that give it, and a record\nwritten before PRISM recorded it hold that form. Each benchmark page says whether\nits files repeat data.",
+      "title": "Data Pattern"
+    },
+    "deferred_ns": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The most time any rank spent in the deferred stage, in ns, as\ndocs/metrics.md defines it, over the ranks whose stage times rank 0 had collected\nwhen it wrote the record. Null when none of them started the stage, and in a record\nwritten before PRISM recorded it.",
+      "title": "Deferred Ns"
+    },
+    "durability": {
+      "anyOf": [
+        {
+          "enum": [
+            "fsync",
+            "close",
+            "none",
+            "fdatasync"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Durability"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorInfo"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "failed_phase": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FailedPhase"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The client counters, node counters, and mount state that the\nranks read before and after the phase that failed, which has no `phases` entry,\nwith the phase's name, or the name of its window's lead when it shares a window.\nWhen a rank was lost after the phase started and before rank 0 had gathered it,\n`failed_phase` holds only rank 0's own readings, none when rank 0 sat the phase\nout or met the loss before its closing counter readings. Null when no phase\nfailed, when the failure came before the phase started, as in cache\npreparation, and in a record written before PRISM recorded it."
+    },
+    "findings_complete": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Whether every rank's findings had reached rank 0 when it wrote\nthe record. False in the copy written with `teardown` `pending`, and in the record\nwritten after teardown when rank 0 met a lost rank, when a rank's doc of the end of\nthe run did not reach rank 0 within its wait, or when a forked worker of a rank died\nbefore it sent its findings. True otherwise, and null in a record written before\nPRISM recorded it.",
+      "title": "Findings Complete"
+    },
+    "finished_at": {
+      "title": "Finished At",
+      "type": "string"
+    },
+    "io_mode": {
+      "anyOf": [
+        {
+          "enum": [
+            "buffered",
+            "direct"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Io Mode"
+    },
+    "job_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Job Id"
+    },
+    "neighbor": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NeighborSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "neighbor_version": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Neighbor Version"
+    },
+    "node_facts": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/NodeFacts"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Node Facts"
+    },
+    "params": {
+      "additionalProperties": true,
+      "title": "Params",
+      "type": "object"
+    },
+    "phases": {
+      "items": {
+        "$ref": "#/$defs/PhaseRecord"
+      },
+      "title": "Phases",
+      "type": "array"
+    },
+    "prepare_ns": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The most time any rank spent in the prepare stage, in ns, as\ndocs/metrics.md defines it, over the ranks whose stage times rank 0 had collected\nwhen it wrote the record. Null when none of them started the stage, and in a record\nwritten before PRISM recorded it.",
+      "title": "Prepare Ns"
+    },
+    "ranks": {
+      "$ref": "#/$defs/RanksInfo"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "scenario": {
+      "title": "Scenario",
+      "type": "string"
+    },
+    "scenario_version": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Scenario Version"
+    },
+    "schema_version": {
+      "enum": [
+        "prism.record/v1",
+        "prism.record/v2"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "semantics": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SemanticsCheck"
+      },
+      "title": "Semantics",
+      "type": "array"
+    },
+    "setup_ns": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The most time any rank spent in the setup stage, in ns, as\ndocs/metrics.md defines it, over the ranks whose stage times rank 0 had collected\nwhen it wrote the record. Null when none of them started the stage, and in a record\nwritten before PRISM recorded it.",
+      "title": "Setup Ns"
+    },
+    "side_files": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/SideFile"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Every file rank 0 wrote beside the record, which `prism remote\nfetch` copies with it, empty when it wrote none, and null in a record written before\nPRISM recorded it. `path` is relative to the record's directory, and `sha256` is the\nhex sha256 of the file's bytes. A `path` other than one or two names joined by `/`,\neach 1 to 120 ASCII letters, digits, `.`, `_`, and `-` starting with a letter, digit, or\n`_`, fails validation. Kind `ranks` is `<run_id>.ranks.json.gz`, the gzip of\nthe JSON document that \"Ranks file\" below describes. Kind `raw` is one rank's raw\noutput of one phase, `<run_id>-<family>/r<rank>-<phase>.json`, where `<family>` is\nthe scenario name before its first dot, such as fio's json+ document, or of the\nverify stage, `r<rank>-verify.json` in the same directory, which only a record whose\nverify passed holds. A failed record also holds the raw docs that the ranks kept in\nthe phase that failed. If two raw outputs share a path, the record lists no raw\nside files.",
+      "title": "Side Files"
+    },
+    "started_at": {
+      "title": "Started At",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "failed",
+        "skipped"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "target": {
+      "$ref": "#/$defs/TargetInfo"
+    },
+    "target_list": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Target List"
+    },
+    "targets": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/TargetInfo"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Targets"
+    },
+    "teardown": {
+      "anyOf": [
+        {
+          "enum": [
+            "pending",
+            "done",
+            "failed"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Teardown"
+    },
+    "teardown_ns": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The most time any rank spent in the teardown stage, in ns, as\ndocs/metrics.md defines it, over the ranks whose stage times rank 0 had collected\nwhen it wrote the record. Null when none of them started the stage, and in a record\nwritten before PRISM recorded it.",
+      "title": "Teardown Ns"
+    },
+    "timing": {
+      "$ref": "#/$defs/TimingInfo"
+    },
+    "tool": {
+      "$ref": "#/$defs/ToolInfo"
+    },
+    "verify_ns": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The most time any rank spent in the verify stage, in ns, as\ndocs/metrics.md defines it, over the ranks whose stage times rank 0 had collected\nwhen it wrote the record. Null when none of them started the stage, and in a record\nwritten before PRISM recorded it.",
+      "title": "Verify Ns"
+    },
+    "workload": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WorkloadInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "writeback_errors": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/WritebackError"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Each `syncfs` error that a rank met, by rank, then in the\norder the rank met them. Stage `start` is the `syncfs` that each rank runs on its\ntarget before the job writes anything, so its error is one that the mount held\nfrom before the job, and it reaches rank 0 with the first gather of the job. The\n`setup` and `prepare` errors are those of each rank whose errors rank 0 had\ncollected when it wrote the record, rank 0 always among them. A `syncfs` reports\nthe writeback errors of every file of its filesystem, whichever process wrote the\nfile (syncfs(2), fs/sync.c), so an entry tells what the node's mount reported,\nnot that the run lost data. After such an error the rank fsyncs each file it\npassed to that sync, and the run fails with kind `io_error` naming the first\nthat fails (`storage.cache.sync_filesystems`). Empty when no rank met one, and\nnull in a record written before PRISM recorded it.",
+      "title": "Writeback Errors"
+    }
+  },
+  "required": [
+    "schema_version",
+    "run_id",
+    "job_id",
+    "scenario",
+    "params",
+    "status",
+    "error",
+    "started_at",
+    "finished_at",
+    "tool",
+    "ranks",
+    "target",
+    "timing",
+    "durability",
+    "io_mode",
+    "data_pattern",
+    "phases"
+  ],
+  "title": "RunRecord",
+  "type": "object"
+}

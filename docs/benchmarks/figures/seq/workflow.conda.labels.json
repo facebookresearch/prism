@@ -1,0 +1,1418 @@
+{
+ "name": "workflow.conda",
+ "style": "seq",
+ "inputs_sha256": "5207a953a9ddc09be3b71198c4f113e6aa52c3fa9fe1576b98c4450297a1959b",
+ "loop_s": 67.4,
+ "checkpoints": [
+  11.1,
+  15.7,
+  28.8,
+  40.3,
+  53.4,
+  59.7,
+  62.6,
+  65.3
+ ],
+ "timeline": [
+  {
+   "t0": 0.6,
+   "t1": 1.8,
+   "phase": "setup",
+   "step": "intro"
+  },
+  {
+   "t0": 1.8,
+   "t1": 3.5,
+   "phase": "setup",
+   "step": "1/6"
+  },
+  {
+   "t0": 3.5,
+   "t1": 5.2,
+   "phase": "setup",
+   "step": "2/6"
+  },
+  {
+   "t0": 5.2,
+   "t1": 6.9,
+   "phase": "setup",
+   "step": "3/6"
+  },
+  {
+   "t0": 6.9,
+   "t1": 8.6,
+   "phase": "setup",
+   "step": "4/6"
+  },
+  {
+   "t0": 8.6,
+   "t1": 10.3,
+   "phase": "setup",
+   "step": "5/6"
+  },
+  {
+   "t0": 10.3,
+   "t1": 12,
+   "phase": "setup",
+   "step": "6/6"
+  },
+  {
+   "t0": 12,
+   "t1": 13.2,
+   "phase": "prepare",
+   "step": "intro"
+  },
+  {
+   "t0": 13.2,
+   "t1": 14.9,
+   "phase": "prepare",
+   "step": "1/2"
+  },
+  {
+   "t0": 14.9,
+   "t1": 16.6,
+   "phase": "prepare",
+   "step": "2/2"
+  },
+  {
+   "t0": 16.6,
+   "t1": 17.8,
+   "phase": "install",
+   "step": "intro"
+  },
+  {
+   "t0": 17.8,
+   "t1": 19.5,
+   "phase": "install",
+   "step": "1/7"
+  },
+  {
+   "t0": 19.5,
+   "t1": 21.2,
+   "phase": "install",
+   "step": "2/7"
+  },
+  {
+   "t0": 21.2,
+   "t1": 22.9,
+   "phase": "install",
+   "step": "3/7"
+  },
+  {
+   "t0": 22.9,
+   "t1": 24.6,
+   "phase": "install",
+   "step": "4/7"
+  },
+  {
+   "t0": 24.6,
+   "t1": 26.3,
+   "phase": "install",
+   "step": "5/7"
+  },
+  {
+   "t0": 26.3,
+   "t1": 28,
+   "phase": "install",
+   "step": "6/7"
+  },
+  {
+   "t0": 28,
+   "t1": 29.7,
+   "phase": "install",
+   "step": "7/7"
+  },
+  {
+   "t0": 29.7,
+   "t1": 30.9,
+   "phase": "clone",
+   "step": "intro"
+  },
+  {
+   "t0": 30.9,
+   "t1": 32.6,
+   "phase": "clone",
+   "step": "1/6"
+  },
+  {
+   "t0": 32.6,
+   "t1": 34.3,
+   "phase": "clone",
+   "step": "2/6"
+  },
+  {
+   "t0": 34.3,
+   "t1": 36,
+   "phase": "clone",
+   "step": "3/6"
+  },
+  {
+   "t0": 36,
+   "t1": 37.7,
+   "phase": "clone",
+   "step": "4/6"
+  },
+  {
+   "t0": 37.7,
+   "t1": 39.4,
+   "phase": "clone",
+   "step": "5/6"
+  },
+  {
+   "t0": 39.4,
+   "t1": 41.1,
+   "phase": "clone",
+   "step": "6/6"
+  },
+  {
+   "t0": 41.1,
+   "t1": 42.3,
+   "phase": "import",
+   "step": "intro"
+  },
+  {
+   "t0": 42.3,
+   "t1": 44,
+   "phase": "import",
+   "step": "1/7"
+  },
+  {
+   "t0": 44,
+   "t1": 45.7,
+   "phase": "import",
+   "step": "2/7"
+  },
+  {
+   "t0": 45.7,
+   "t1": 47.4,
+   "phase": "import",
+   "step": "3/7"
+  },
+  {
+   "t0": 47.4,
+   "t1": 49.1,
+   "phase": "import",
+   "step": "4/7"
+  },
+  {
+   "t0": 49.1,
+   "t1": 50.8,
+   "phase": "import",
+   "step": "5/7"
+  },
+  {
+   "t0": 50.8,
+   "t1": 52.5,
+   "phase": "import",
+   "step": "6/7"
+  },
+  {
+   "t0": 52.5,
+   "t1": 54.2,
+   "phase": "import",
+   "step": "7/7"
+  },
+  {
+   "t0": 54.2,
+   "t1": 55.4,
+   "phase": "verify",
+   "step": "intro"
+  },
+  {
+   "t0": 55.4,
+   "t1": 57.1,
+   "phase": "verify",
+   "step": "1/3"
+  },
+  {
+   "t0": 57.1,
+   "t1": 58.8,
+   "phase": "verify",
+   "step": "2/3"
+  },
+  {
+   "t0": 58.8,
+   "t1": 60.5,
+   "phase": "verify",
+   "step": "3/3"
+  },
+  {
+   "t0": 60.5,
+   "t1": 61.7,
+   "phase": "teardown",
+   "step": "intro"
+  },
+  {
+   "t0": 61.7,
+   "t1": 63.4,
+   "phase": "teardown",
+   "step": "1/1"
+  }
+ ],
+ "labels": [
+  {
+   "text": "workflow.conda: conda and python children create, clone, and import envs",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    },
+    {
+     "src": "explain.json:one_liner"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figures follow rank 0 on node 0 and rank 4 on node 1, each with the one child process it starts per op: conda in install, clone and verify, the python of rank 0's env0 in import. The map draws rank 4's child only. The storyboard and the call sequence also draw rank 4. Every other rank runs the same children at the same time, with its envs and clones in its own rank<r>/. Only rank 0 seeds pkgs/, makes conda-home/, names the files that install and import read, and removes pkgs/ and conda-home/.",
+   "where": "who strip"
+  },
+  {
+   "text": "Each op, the rank starts one child process and waits until it exits and its output closes: conda create in install and clone, the python of rank 0's env0 in import. Verify runs one conda list child per env and clone, untimed. So each figure draws one child per rank, labeled conda or python, and the step says which. Two threads of the rank read the child's output pipes and touch no file on the mount.",
+   "where": "who strip"
+  },
+  {
+   "text": "No GPU: workflow.conda requires only conda and has no device code, so every rank and every child is a CPU process.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "pkgs_dir=target (default): rank 0 alone fills the run's package cache on the mount, in setup.",
+   "where": "who strip"
+  },
+  {
+   "text": "With source_pkgs null (the default), rank 0 first runs one conda info --json child in setup, with the caller's own HOME and conda settings, to find the cache it copies from.",
+   "where": "who strip"
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "child process that a rank starts and waits for",
+   "where": "who strip legend"
+  },
+  {
+   "text": "Defaults: events=5 children per rank per phase, pkgs_dir=target, modules=json,sqlite3,ssl,decimal, keep=false. spec, the explicit package list, has no default. Paths are under <target>/prism-workflow/<run_id>/. <dist> is <name>-<version>-<build>.",
+   "where": "subtitle"
+  },
+  {
+   "text": "rank 0 makes conda-home/ and an empty condarc, the home and config of every conda and python child.",
+   "where": "caption setup step 1"
+  },
+  {
+   "text": "rank 0 runs one conda info --json child, in the caller's environment, to find a cache that holds every package.",
+   "where": "caption setup step 2"
+  },
+  {
+   "text": "rank 0 copies each package of the spec into pkgs/, unpacked and as its archive (pkgs_dir=target, default).",
+   "where": "caption setup step 3"
+  },
+  {
+   "text": "rank 0 writes urls.txt, the spec's package URLs.",
+   "where": "caption setup step 4"
+  },
+  {
+   "text": "each makes its own directory. Rank 0 names the unpacked packages and urls.txt as the files install reads.",
+   "where": "caption setup step 5"
+  },
+  {
+   "text": "each rank writes the spec into its directory as explicit.txt, the name conda 26.3.0 to 26.10.0 read as an explicit spec.",
+   "where": "caption setup step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "node 0 stats the files rank 0 named for install. Node 1 named none, so it warms no names of files it has not read.",
+   "where": "caption prepare step 1"
+  },
+  {
+   "text": "nothing is dropped or warmed. Then a barrier, and each rank reads its clock (t0).",
+   "where": "caption prepare step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "op 1: the stopwatch starts, rank 0 opens 2 output pipes and their reader threads, then starts conda in a new session.",
+   "where": "caption install step 1"
+  },
+  {
+   "text": "conda reads the rank's explicit.txt, which the rank wrote in setup, and the package cache: node 0 may serve the cache from its page cache, node 1's first conda child reads it from the server.",
+   "where": "caption install step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "conda makes env0/ by hard-linking most files from pkgs/: the link step, not download, solve, or unpack.",
+   "where": "caption install step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "conda writes rewritten copies of files that embed the prefix, and one conda-meta record per package.",
+   "where": "caption install step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "conda adds env0 to environments.txt in conda-home/, one file shared by every rank.",
+   "where": "caption install step 5"
+  },
+  {
+   "text": "conda exits and its output closes, and the stopwatch for this op stops here.",
+   "where": "caption install step 6"
+  },
+  {
+   "text": "between spans the child's group is killed and reaped, inside the window but in no latency. Ops 2 to 5 make env1 to env4.",
+   "where": "caption install step 7"
+  },
+  {
+   "text": "op 1: the stopwatch starts and rank 0 starts conda create --clone of its own env0.",
+   "where": "caption clone step 1"
+  },
+  {
+   "text": "conda reads env0's package records. Rank 0 wrote them in install, so they may come from node 0's page cache.",
+   "where": "caption clone step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "conda builds clone0/ from the packages in pkgs/, hard-linking most files, as install does.",
+   "where": "caption clone step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "conda writes rewritten copies of the files that embed the prefix, and the clone's records.",
+   "where": "caption clone step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "conda adds clone0 to environments.txt in conda-home/, the file every rank shares.",
+   "where": "caption clone step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "ops 2 to 5 clone the same env0 again. After t1 rank 0 names env0 as the files import reads.",
+   "where": "caption clone step 6"
+  },
+  {
+   "text": "op 1: the stopwatch starts and rank 0 starts python from rank 0's env0, in its own rank0/.",
+   "where": "caption import step 1"
+  },
+  {
+   "text": "the child changes to rank0/ before it runs python.",
+   "where": "caption import step 2"
+  },
+  {
+   "text": "the child execs rank0/env0/bin/python. Rank 4's python on node 1 execs the same file.",
+   "where": "caption import step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "python imports json, sqlite3, ssl, decimal from env0: node 0 likely from its page cache, node 1 from the server in op 1.",
+   "where": "caption import step 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "python exits and its output closes, and the stopwatch for this op stops here.",
+   "where": "caption import step 5"
+  },
+  {
+   "text": "in ops 2 to 5 rank 4's python reads the same env0 files, which may now come from node 1's page cache.",
+   "where": "caption import step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "ops 2 to 5 repeat it on every rank. After its fifth child each rank reads its clock (t1).",
+   "where": "caption import step 7"
+  },
+  {
+   "text": "rank 0 reads env0's records, which name what conda before 25.7.0 leaves out of a clone, then each other env's and clone's records just before its conda list.",
+   "where": "caption verify step 1"
+  },
+  {
+   "text": "rank 0 runs one conda list child for each of its 5 envs and 5 clones.",
+   "where": "caption verify step 2"
+  },
+  {
+   "text": "each env must equal the spec. A clone may lack the packages old conda leaves out. A mismatch fails the run.",
+   "where": "caption verify step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "unless keep=true, each rank removes its directory, rank 0 also pkgs/ and conda-home/.",
+   "where": "caption teardown step 1"
+  },
+  {
+   "text": "All stages shown. One timed op = one conda or python child, from the rank's first pipe until the child exits and its output closes. Setup, prepare, the kill and reap, verify, and teardown are untimed.",
+   "where": "caption final",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "now",
+   "where": "legend"
+  },
+  {
+   "text": "metadata, start, exit",
+   "where": "legend"
+  },
+  {
+   "text": "write",
+   "where": "legend"
+  },
+  {
+   "text": "read from server",
+   "where": "legend"
+  },
+  {
+   "text": "read, may be node's page cache",
+   "where": "legend"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "lane r0 caller",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "conda or python (child of rank 0) · child process · node 0",
+   "where": "lane ch0 caller"
+  },
+  {
+   "text": "ranks 1-3 do the same",
+   "where": "node 0 note"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "lane r4 caller",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "conda or python (child of rank 4) · child process · node 1",
+   "where": "lane ch4 caller"
+  },
+  {
+   "text": "ranks 4-7 alike",
+   "where": "node 1 note"
+  },
+  {
+   "text": "node 0",
+   "where": "node box"
+  },
+  {
+   "text": "node 1",
+   "where": "node box"
+  },
+  {
+   "text": "shared filesystem server",
+   "where": "server box"
+  },
+  {
+   "text": "NFS or Lustre, seen by every node",
+   "where": "server box"
+  },
+  {
+   "text": "SETUP · untimed · rank 0 fills the run's package cache",
+   "where": "phase band setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "before any clock runs, rank 0 makes the conda home and copies every spec package into pkgs/.",
+   "where": "caption setup intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "empty, every child's HOME and CONDARC",
+   "where": "row note setup 1"
+  },
+  {
+   "text": "mkdir conda-home/; create condarc",
+   "where": "row setup 1"
+  },
+  {
+   "text": "source_pkgs=null (default): one child with the caller's own HOME and conda settings, not the run's conda-home/. It lists the caches to copy from",
+   "where": "row note setup 2"
+  },
+  {
+   "text": "Popen conda info --json",
+   "where": "row setup 2"
+  },
+  {
+   "text": "each spec package, from source_pkgs or the first full cache that one conda info --json child lists",
+   "where": "row note setup 3"
+  },
+  {
+   "text": "copytree <dist>/; copy2 <archive>",
+   "where": "row setup 3"
+  },
+  {
+   "text": "one line per package URL of the spec",
+   "where": "row note setup 4"
+  },
+  {
+   "text": "write pkgs/urls.txt",
+   "where": "row setup 4"
+  },
+  {
+   "text": "every rank makes its own rank<r>/",
+   "where": "row note setup 5"
+  },
+  {
+   "text": "mkdir rank0/",
+   "where": "row setup 5"
+  },
+  {
+   "text": "mkdir rank4/",
+   "where": "row setup 5 (concurrent)"
+  },
+  {
+   "text": "every rank writes the spec into its own rank<r>/",
+   "where": "row note setup 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "write rank0/explicit.txt",
+   "where": "row setup 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "write rank4/explicit.txt",
+   "where": "row setup 6 (concurrent)",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "PREPARE · untimed · cache=as-is: nothing dropped",
+   "where": "phase band prepare",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "before each timed phase the runner keeps the page cache as it is.",
+   "where": "caption prepare intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "before install, node 0 only: node 1 named none, stats none, and records 0.0 over 0 files",
+   "where": "row note prepare 1"
+  },
+  {
+   "text": "stat each file rank 0 named",
+   "where": "row prepare 1"
+  },
+  {
+   "text": "No drop, no warm. Node 0 measures residency (mincore) for the record. Barrier, agreement, then each rank reads its clock: t0. Before clone each node stats and measures its own ranks' env0, and before import node 0 those of rank 0's env0.",
+   "where": "row prepare 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "INSTALL · timed · 1 op = one conda create child, first pipe to exit and output close",
+   "where": "phase band install",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "each rank runs 5 conda children in turn, one per env.",
+   "where": "caption install intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "conda create --offline --quiet --yes -p rank0/env0 --file rank0/explicit.txt. The span opens before the pipes",
+   "where": "row note install 1"
+  },
+  {
+   "text": "pipe x2, 2 threads, Popen",
+   "where": "row install 1"
+  },
+  {
+   "text": "the same",
+   "where": "row install 1 (concurrent)"
+  },
+  {
+   "text": "rank 0 wrote pkgs/ in setup: may come from node 0's page cache. On node 1 the first conda child of ranks 4 to 7 reads it from the server",
+   "where": "row note install 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "read explicit.txt, pkgs/",
+   "where": "row install 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "if 1st: server",
+   "where": "row install 2 (concurrent)"
+  },
+  {
+   "text": "a hard link for most files: pkgs/ is on the same filesystem (pkgs_dir=target)",
+   "where": "row note install 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "link pkgs/<dist>/f -> env0/f",
+   "where": "row install 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "files that embed the install prefix become rewritten copies (inferred), and one conda-meta/<dist>.json per package",
+   "where": "row note install 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "write prefix files, conda-meta/",
+   "where": "row install 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "in conda-home/: one file that all 8 ranks append to (conda behavior, inferred)",
+   "where": "row note install 5"
+  },
+  {
+   "text": "append environments.txt",
+   "where": "row install 5"
+  },
+  {
+   "text": "waitid, then up to 1 s for the output to close: the span ends",
+   "where": "row note install 6"
+  },
+  {
+   "text": "exit; pipes close",
+   "where": "row install 6"
+  },
+  {
+   "text": "Untimed, after each span: killpg(SIGKILL), reap, wait until the group is empty (up to 2 s). Ops 2 to 5 make env1 to env4. Rank 4's conda child does the same into rank4/. Once node 1 has read pkgs/, its reads may come from node 1's page cache.",
+   "where": "row install 7"
+  },
+  {
+   "text": "CLONE · timed · 1 op = one conda create --clone child",
+   "where": "phase band clone",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "each rank clones its own env0 5 times.",
+   "where": "caption clone intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "conda create --offline --quiet --yes --clone rank0/env0 -p rank0/clone0",
+   "where": "row note clone 1"
+  },
+  {
+   "text": "pipe x2, 2 threads, Popen",
+   "where": "row clone 1"
+  },
+  {
+   "text": "env0's package records (inferred from conda's clone path). Each rank wrote its env0 on its own node, so either may be page cache",
+   "where": "row note clone 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "read env0/conda-meta/",
+   "where": "row clone 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "rank4/env0",
+   "where": "row clone 2 (concurrent)"
+  },
+  {
+   "text": "a hard link for most files, from the packages in pkgs/ (inferred)",
+   "where": "row note clone 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "link pkgs/<dist>/f -> clone0/f",
+   "where": "row clone 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "files that embed the clone's prefix become rewritten copies (inferred), and the clone's records",
+   "where": "row note clone 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "write prefix files, conda-meta/",
+   "where": "row clone 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "the clone joins the one list in conda-home/ (conda behavior, inferred)",
+   "where": "row note clone 5"
+  },
+  {
+   "text": "append environments.txt",
+   "where": "row clone 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Exit and output closed: the span ends. Then come the untimed kill and reap. Ops 2 to 5 make clone1 to clone4, each from the same env0. Rank 4's conda child clones its own rank4/env0 into rank4/clone<i>. After t1, rank 0 names its env0 for import, untimed.",
+   "where": "row clone 6"
+  },
+  {
+   "text": "IMPORT · timed · 1 op = one python start with 4 imports",
+   "where": "phase band import",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "every rank starts the python of rank 0's env0 5 times.",
+   "where": "caption import intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "cwd rank0/, none of the caller's CONDA or PYTHON variables, no user site",
+   "where": "row note import 1"
+  },
+  {
+   "text": "pipe x2, 2 threads, Popen",
+   "where": "row import 1"
+  },
+  {
+   "text": "Popen cwd, before exec",
+   "where": "row note import 2"
+  },
+  {
+   "text": "chdir(rank0/)",
+   "where": "row import 2"
+  },
+  {
+   "text": "the interpreter and its libraries load from rank 0's env0. Rank 4's python on node 1 starts the same file",
+   "where": "row note import 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "execve env0/bin/python",
+   "where": "row import 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "the same",
+   "where": "row import 3 (concurrent)",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "import json, sqlite3, ssl, decimal. Node 0 wrote env0: likely in its page cache. Node 1 has not read it before op 1: from the server",
+   "where": "row note import 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "stat, open, read .pyc .so",
+   "where": "row import 4",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "op 1: server",
+   "where": "row import 4 (concurrent)",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "the span ends",
+   "where": "row note import 5"
+  },
+  {
+   "text": "exit; pipes close",
+   "where": "row import 5"
+  },
+  {
+   "text": "rank 4's python in ops 2 to 5: ranks 4 to 7 read env0 in op 1 and nothing drops it, so it may come from node 1's page cache",
+   "where": "row note import 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "read env0",
+   "where": "row import 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed kill and reap after each span. Ops 2 to 5 the same on every rank. All 8 ranks start the one env0 at the same moment, as a job start does. After its fifth child each rank reads its clock: t1.",
+   "where": "row import 7"
+  },
+  {
+   "text": "VERIFY · untimed · every env and clone against the spec",
+   "where": "phase band verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "after the clocks stop, each rank lists the packages of its envs and clones.",
+   "where": "caption verify intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 itself: env0's first, each other prefix's just before its list",
+   "where": "row note verify 1"
+  },
+  {
+   "text": "read each conda-meta/*.json",
+   "where": "row verify 1"
+  },
+  {
+   "text": "one conda child per env and clone, 5 + 5, untimed",
+   "where": "row note verify 2"
+  },
+  {
+   "text": "conda list --json -p, x10",
+   "where": "row verify 2"
+  },
+  {
+   "text": "(name, version, build) must equal the spec, and a mismatch exits 4 (verify_mismatch)",
+   "where": "row note verify 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "read each conda-meta/",
+   "where": "row verify 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "TEARDOWN · untimed · remove the run's files",
+   "where": "phase band teardown",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "each rank removes what it made.",
+   "where": "caption teardown intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "keep=false (default). Every rank removes its rank<r>/, the last one the run directory. Then none of this tree remains",
+   "where": "row note teardown 1"
+  },
+  {
+   "text": "rmtree rank0/, pkgs/, conda-home/",
+   "where": "row teardown 1"
+  },
+  {
+   "text": "<target>/prism-workflow/<run_id>/",
+   "where": "server tree"
+  },
+  {
+   "text": "├ conda-home/",
+   "where": "server tree"
+  },
+  {
+   "text": "every child's HOME",
+   "where": "server tree"
+  },
+  {
+   "text": "│ ├ condarc",
+   "where": "server tree"
+  },
+  {
+   "text": "empty",
+   "where": "server tree"
+  },
+  {
+   "text": "│ └ .conda/environments.txt",
+   "where": "server tree"
+  },
+  {
+   "text": "├ pkgs/",
+   "where": "server tree"
+  },
+  {
+   "text": "package cache",
+   "where": "server tree"
+  },
+  {
+   "text": "│ ├ <dist>/",
+   "where": "server tree"
+  },
+  {
+   "text": "unpacked, linked",
+   "where": "server tree"
+  },
+  {
+   "text": "│ ├ <archive>",
+   "where": "server tree"
+  },
+  {
+   "text": "copied, unread",
+   "where": "server tree"
+  },
+  {
+   "text": "│ └ urls.txt",
+   "where": "server tree"
+  },
+  {
+   "text": "spec URLs",
+   "where": "server tree"
+  },
+  {
+   "text": "├ rank0/",
+   "where": "server tree"
+  },
+  {
+   "text": "rank 0's",
+   "where": "server tree"
+  },
+  {
+   "text": "│ ├ explicit.txt",
+   "where": "server tree"
+  },
+  {
+   "text": "copy of the spec",
+   "where": "server tree"
+  },
+  {
+   "text": "│ ├ env0/",
+   "where": "server tree"
+  },
+  {
+   "text": "install, all import it",
+   "where": "server tree"
+  },
+  {
+   "text": "│ ├ env1/ … env4/",
+   "where": "server tree"
+  },
+  {
+   "text": "made in install",
+   "where": "server tree"
+  },
+  {
+   "text": "│ └ clone0/ … clone4/",
+   "where": "server tree"
+  },
+  {
+   "text": "made in clone",
+   "where": "server tree"
+  },
+  {
+   "text": "└ rank1/ … rank7/",
+   "where": "server tree"
+  },
+  {
+   "text": "the same",
+   "where": "server tree"
+  },
+  {
+   "text": "untimed",
+   "where": "bracket setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket prepare",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED",
+   "where": "stopwatch install",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "1 op = 1 conda child",
+   "where": "stopwatch install",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "TIMED",
+   "where": "stopwatch clone",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "1 op = 1 conda child",
+   "where": "stopwatch clone",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED",
+   "where": "stopwatch import",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "1 op = 1 python child",
+   "where": "stopwatch import",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket teardown",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "latency p50/p90/p99_ns",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "computed:8 ranks x events=5 = 40 ops per phase; 40 >= 10 and 40 < 100"
+    }
+   ]
+  },
+  {
+   "text": "nearest-rank percentiles of every child span of every rank in the phase, conda's or python's own start included. p50 needs 2 spans, p90 10, p99 100: this example's 40 per phase give no p99. Dashboard headline: install max_ns at pkgs_dir=target.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "computed:8 ranks x events=5 = 40 ops per phase; 40 >= 10 and 40 < 100"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2]"
+    }
+   ]
+  },
+  {
+   "text": "children of all ranks / the longest rank window (t0 to t1). The kill and reap between children are in the window, so they lower ops_per_s but no latency.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2]"
+    }
+   ]
+  },
+  {
+   "text": "bytes, throughput_bps",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "always 0: every op records 0 bytes.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "cache.residency_before_pct",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[6]"
+    }
+   ]
+  },
+  {
+   "text": "node 0's, where rank 0 wrote what install and import read. In those phases, node 1 measures no file, so min and max are both node 0's. In clone each node measures its own ranks' env0.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[6]"
+    }
+   ]
+  },
+  {
+   "text": "Not drawn: pkgs_dir=local, where each node's first rank fills a cache in its temp directory and conda copies each file instead of linking it, so install times different work.",
+   "where": "footer"
+  }
+ ]
+}

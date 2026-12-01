@@ -1,0 +1,1030 @@
+{
+ "name": "metadata.delete",
+ "period": 29,
+ "title": {
+  "t": "metadata.delete: what one run does, panel by panel",
+  "c": [
+   "facts:title"
+  ]
+ },
+ "subtitle": {
+  "t": "Each rank deletes its own empty files, one unlink(2) per timed op, in its own directory. Panels play in order; the blue bar says what is happening now. All values are defaults.",
+  "c": [
+   "facts:one_liner"
+  ]
+ },
+ "mount": {
+  "t": "here all nodes see it, such as NFS or Lustre",
+  "c": [
+   "facts:runs_on.requirements[2]"
+  ]
+ },
+ "staticCaption": "All five panels at once (motion reduced). Read them in order: 1 setup, 2 prepare, 3 timed deletes, 4 verify, 5 teardown.",
+ "md": {
+  "t": "The figure is a storyboard of one metadata.delete run at its defaults, drawn for 8 ranks on 2 nodes, 4 ranks per node. Each numbered panel is one phase. On the left are the callers it follows, rank 0 on node 0 (blue) and rank 4 on node 1 (purple), each one PRISM process that makes system calls on the CPU. On the right is the mount under test, which in this example every node sees: <target>/prism-<run_id>/rank-00000/ to rank-00007/, one directory per rank (layout=per_rank), each with the rank's 1000 files f0000000 to f0000999 of 0 bytes. Every arrow is a metadata call that points at the mount; no bytes come back. Panel 1 is setup (untimed): each rank creates its directory and its 1000 empty files. Panel 2 is prepare (untimed): nothing is evicted (cache=as-is), and the lowest rank of each node lists its node's 4 rank directories and stats their 4,000 files for size; the client may answer some of these stats from its attribute cache. Panel 3 is the timed phase delete: each rank unlinks its files in index order, one unlink(2) per op, and each green box on the timeline is one op span. Panel 4 is verify (untimed): scan the directory and expect it empty. Panel 5 is teardown (untimed): each rank removes its directory with rmdir, then all ranks meet and rank 0, which created prism-<run_id>/, removes it. The last panel says what each number means.",
+  "c": [
+   "computed:2 nodes * 4 ranks per node = 8 ranks; 8 ranks * files_per_rank 1000 = 8,000 files and 8,000 timed unlinks",
+   "facts:phases[0].span",
+   "facts:phases[1].span",
+   "facts:phases[2].span",
+   "facts:phases[3].span",
+   "facts:phases[4].span"
+  ]
+ },
+ "footer": {
+  "t": "Drawn at defaults: files_per_rank=1000, file_size=0, layout=per_rank, duration_s=null, fsync_dir=false, api=posix. Not drawn: layout=shared (every rank in one directory shared/, the dashboard headline), api=fsspec (one more stat per op).",
+  "c": [
+   "facts:measures.details[2]"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls on their own directories at the same time.",
+  "notes": [
+   {
+    "text": "Each rank calls os.unlink itself from Python, one file per op, so each caller is a CPU process. metadata.delete requires nothing and has no GPU, torch, thread, or child-process code.",
+    "src": [
+     "facts:measures.details[3]"
+    ]
+   },
+   {
+    "text": "Before the phase, the lowest rank of each node (rank 0 and rank 4 here) also lists the directories of its node's ranks and stats their files."
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "beats": [
+  {
+   "id": "s1",
+   "t0": 0,
+   "t1": 3,
+   "caption": {
+    "t": "1 Setup, untimed. Each rank creates rank-<r>/ and its 1000 files with open(O_WRONLY|O_CREAT|O_EXCL), then close. 0 bytes: no write.",
+    "c": [
+     "facts:phases[0].span"
+    ]
+   }
+  },
+  {
+   "id": "p1",
+   "t0": 3,
+   "t1": 6,
+   "caption": {
+    "t": "2 Prepare, untimed. cache=as-is: nothing evicted. Each node's lowest rank lists 4 rank directories and stats their 4,000 files for size.",
+    "c": [
+     "facts:phases[1].span",
+     "computed:4 ranks per node = 4 rank directories listed per node",
+     "computed:4 ranks per node x 1,000 files per rank = 4,000 size stats per node"
+    ]
+   }
+  },
+  {
+   "id": "p2",
+   "t0": 6,
+   "t1": 8,
+   "caption": "2 Prepare, untimed. A barrier and an agreement across all 8 ranks, then each rank reads its own clock: t0."
+  },
+  {
+   "id": "d1",
+   "t0": 8,
+   "t1": 11,
+   "caption": {
+    "t": "3 delete, op 1 of 1000, timed: rank 0 unlinks rank-00000/f0000000. At the same time rank 4 unlinks its own f0000000.",
+    "c": [
+     "facts:measures.details[0]",
+     "facts:phases[2].span"
+    ]
+   }
+  },
+  {
+   "id": "d2",
+   "t0": 11,
+   "t1": 14,
+   "caption": {
+    "t": "3 delete, op 2, timed: f0000001. The loop step between spans is in the window but in no latency.",
+    "c": [
+     "facts:phases[2].outside"
+    ]
+   }
+  },
+  {
+   "id": "d3",
+   "t0": 14,
+   "t1": 17,
+   "caption": {
+    "t": "3 delete, ops 3 to 1000, timed: one unlink(2) each, up to f0000999. The ranks do not wait for each other between ops.",
+    "c": [
+     "facts:measures.details[3]"
+    ]
+   }
+  },
+  {
+   "id": "d4",
+   "t0": 17,
+   "t1": 19,
+   "caption": "3 delete: after op 1000, t1. No stonewall and no directory fsync at the defaults."
+  },
+  {
+   "id": "v1",
+   "t0": 19,
+   "t1": 22.5,
+   "caption": {
+    "t": "4 Verify, untimed. Scan rank-<r>/ once: it must be empty, since every file was deleted. Nothing left to stat.",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   }
+  },
+  {
+   "id": "t1",
+   "t0": 22.5,
+   "t1": 25.5,
+   "caption": {
+    "t": "5 Teardown, untimed. Each rank removes its empty rank-<r>/ with rmdir. Then all ranks meet and rank 0 removes prism-<run_id>/.",
+    "c": [
+     "facts:phases[4].span"
+    ]
+   }
+  },
+  {
+   "id": "m",
+   "t0": 25.5,
+   "t1": 29,
+   "caption": {
+    "t": "What the numbers mean: ops_per_s = all deletes / the longest rank window; latency = one unlink(2) span.",
+    "c": [
+     "facts:metrics[0].formula",
+     "facts:metrics[1].formula"
+    ]
+   }
+  }
+ ],
+ "panels": [
+  {
+   "num": 1,
+   "phase": 0,
+   "timed": false,
+   "beats": [
+    "s1"
+   ],
+   "title": {
+    "t": "Setup",
+    "c": [
+     "facts:phases[0].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "mkdir rank-00000/",
+       "sub": "its own directory (layout=per_rank)",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "rows": [
+          "d0"
+         ],
+         "from": 0,
+         "to": 0.2
+        }
+       ]
+      },
+      {
+       "op": "open(O_WRONLY|O_CREAT|O_EXCL)",
+       "sub": "+ close, ×1000: f0000000 … f0000999",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "rows": [
+          "a0",
+          "a1",
+          "a2",
+          "a9"
+         ],
+         "from": 0.2,
+         "to": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "the same in rank-00004/",
+       "sub": "each rank makes only its own files",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "rows": [
+          "d4",
+          "b0",
+          "b1",
+          "b2",
+          "b9"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "No byte is written: the files are empty (file_size=0). Ranks 1 to 3 and 5 to 7 do the same in their own directories."
+  },
+  {
+   "num": 2,
+   "phase": 1,
+   "timed": false,
+   "beats": [
+    "p1",
+    "p2"
+   ],
+   "title": {
+    "t": "Prepare: walk each node's rank directories",
+    "c": [
+     "facts:phases[1].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[1].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[1].timed"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "scandir 4 rank directories",
+       "sub": {
+        "t": "node 0's ranks",
+        "c": [
+         "computed:4 ranks per node = 4 rank directories listed per node"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "rows": [
+          "d0",
+          "d1",
+          "d2",
+          "d3"
+         ],
+         "from": 0,
+         "to": 0.4
+        }
+       ]
+      },
+      {
+       "op": "stat 4,000 sizes",
+       "sub": {
+        "t": "one per file on node 0",
+        "c": [
+         "computed:4 ranks per node x 1,000 files per rank = 4,000 size stats per node"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "rows": [
+          "a0",
+          "a1",
+          "a2",
+          "a9"
+         ],
+         "from": 0.4,
+         "to": 1
+        }
+       ]
+      }
+     ],
+     "lines": [
+      "node 0's lowest rank"
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "walk node 1's directories",
+       "sub": "node 1's lowest rank",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "rows": [
+          "d4",
+          "d5",
+          "d6",
+          "d7"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "cache=as-is: no eviction, since fadvise drops file pages only, not names or inodes. The client may answer some stats from its attribute cache. The files hold 0 bytes, so residency is 0.0. A barrier and an agreement come right before t0.",
+    "c": [
+     "computed:4 x 1,000 = 4,000 <= SAMPLE_FILES 4,096, so the sample covers all 4,000 empty files and residency is 0.0"
+    ]
+   }
+  },
+  {
+   "num": 3,
+   "phase": 2,
+   "timed": true,
+   "beats": [
+    "d1",
+    "d2",
+    "d3",
+    "d4"
+   ],
+   "title": {
+    "t": "Timed deletes: phase delete",
+    "c": [
+     "facts:phases[2].name"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: one span per unlink",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "inside one op's span",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": {
+        "t": "unlink(rank-00000/f<i>)",
+        "c": [
+         "facts:measures.details[0]"
+        ]
+       },
+       "sub": {
+        "t": "i = 0, 1, … 999 in order",
+        "c": [
+         "facts:measures.details[1]"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "d1",
+         "rows": [
+          "a0"
+         ],
+         "from": 0.1,
+         "to": 0.9
+        },
+        {
+         "beat": "d2",
+         "rows": [
+          "a1"
+         ],
+         "from": 0.1,
+         "to": 0.9
+        },
+        {
+         "beat": "d3",
+         "rows": [
+          "a2",
+          "a9"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": {
+        "t": "the same calls, on its own clock",
+        "c": [
+         "facts:measures.details[3]"
+        ]
+       },
+       "sub": "its own rank-00004/f0000000 … f0000999",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "d1",
+         "rows": [
+          "b0"
+         ]
+        },
+        {
+         "beat": "d2",
+         "rows": [
+          "b1"
+         ]
+        },
+        {
+         "beat": "d3",
+         "rows": [
+          "b2",
+          "b9"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "strip": {
+    "leadW": 70,
+    "rows": [
+     {
+      "color": 0,
+      "lead": {
+       "t": "rank 0:",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0"
+       },
+       {
+        "kind": "span",
+        "t": "f0000000",
+        "mono": true,
+        "w": 92,
+        "c": [
+         "facts:measures.details[0]"
+        ],
+        "beats": [
+         "d1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "f0000001",
+        "mono": true,
+        "w": 104,
+        "beats": [
+         "d2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "f0000002",
+        "mono": true,
+        "w": 80,
+        "beats": [
+         "d3"
+        ]
+       },
+       {
+        "kind": "gap",
+        "t": "… 996 more"
+       },
+       {
+        "kind": "span",
+        "t": "f0000999",
+        "mono": true,
+        "w": 98,
+        "beats": [
+         "d3"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t1"
+       }
+      ]
+     },
+     {
+      "color": 1,
+      "lead": {
+       "t": "rank 4:",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0"
+       },
+       {
+        "kind": "span",
+        "t": "f0000000",
+        "mono": true,
+        "w": 112,
+        "c": [
+         "facts:measures.details[0]"
+        ],
+        "beats": [
+         "d1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "f0000001",
+        "mono": true,
+        "w": 86,
+        "beats": [
+         "d2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "f0000002",
+        "mono": true,
+        "w": 100,
+        "beats": [
+         "d3"
+        ]
+       },
+       {
+        "kind": "gap",
+        "t": "… 996 more"
+       },
+       {
+        "kind": "span",
+        "t": "f0000999",
+        "mono": true,
+        "w": 122,
+        "beats": [
+         "d3"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t1: rank 4's own"
+       }
+      ]
+     }
+    ]
+   },
+   "note": {
+    "t": "Each green box is one timed span: a clock read, one unlink(2), a clock read. Box widths only show that spans differ; each rank ends at its own t1. The gaps between boxes are loop work: in the window t0 to t1, so in ops_per_s, but in no latency.",
+    "c": [
+     "facts:phases[2].span",
+     "facts:phases[2].outside"
+    ]
+   }
+  },
+  {
+   "num": 4,
+   "phase": 3,
+   "timed": false,
+   "beats": [
+    "v1"
+   ],
+   "title": {
+    "t": "Verify",
+    "c": [
+     "facts:phases[3].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: checks, not in rate",
+    "c": [
+     "facts:phases[3].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[3].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "d0",
+      "text": "rank-00000/ empty"
+     },
+     {
+      "id": "d1",
+      "text": "rank-00001/ empty",
+      "dim": true
+     },
+     {
+      "id": "d2",
+      "text": "rank-00002/ empty",
+      "dim": true
+     },
+     {
+      "id": "d3",
+      "text": "rank-00003/ empty",
+      "dim": true
+     },
+     {
+      "id": "d4",
+      "text": "rank-00004/ empty",
+      "col": 1
+     },
+     {
+      "id": "d5",
+      "text": "rank-00005/ empty",
+      "col": 1,
+      "dim": true
+     },
+     {
+      "id": "d6",
+      "text": "rank-00006/ empty",
+      "col": 1,
+      "dim": true
+     },
+     {
+      "id": "d7",
+      "text": "rank-00007/ empty",
+      "col": 1,
+      "dim": true
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "scandir rank-00000/ once",
+       "sub": "expects 0 entries: all 1000 are gone",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "v1",
+         "rows": [
+          "d0"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "the same in rank-00004/",
+       "sub": "checks only its own directory",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "v1",
+         "rows": [
+          "d4"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "Any file left, or of another type, fails the run with verify_mismatch (exit 4). A storage error of the listing fails it with scenario_error (exit 4). With no survivor there is nothing to stat or read.",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   }
+  },
+  {
+   "num": 5,
+   "phase": 4,
+   "timed": false,
+   "beats": [
+    "t1"
+   ],
+   "title": {
+    "t": "Teardown",
+    "c": [
+     "facts:phases[4].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[4].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[4].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "d0",
+      "text": "rank-00000/ removed"
+     },
+     {
+      "id": "d1",
+      "text": "rank-00001/ removed",
+      "dim": true
+     },
+     {
+      "id": "d2",
+      "text": "rank-00002/ removed",
+      "dim": true
+     },
+     {
+      "id": "d3",
+      "text": "rank-00003/ removed",
+      "dim": true
+     },
+     {
+      "id": "d4",
+      "text": "rank-00004/ removed",
+      "col": 1
+     },
+     {
+      "id": "d5",
+      "text": "rank-00005/ removed",
+      "col": 1,
+      "dim": true
+     },
+     {
+      "id": "d6",
+      "text": "rank-00006/ removed",
+      "col": 1,
+      "dim": true
+     },
+     {
+      "id": "d7",
+      "text": "rank-00007/ removed",
+      "col": 1,
+      "dim": true
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "rmdir rank-00000/",
+       "sub": "no file left to unlink, no listing",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t1",
+         "from": 0,
+         "to": 0.5,
+         "rows": [
+          "d0"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "scandir + rmdir prism-<run_id>/",
+       "sub": "after all ranks meet; rank 0 made it",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t1",
+         "from": 0.55,
+         "to": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "the same in rank-00004/",
+       "sub": "each rank removes only its own",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t1",
+         "from": 0.05,
+         "to": 0.5,
+         "rows": [
+          "d4"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "After its own rmdir, every rank waits until all 8 ranks meet. Then rank 0, which created prism-<run_id>/, removes it. The wait and the removal are still teardown, in no op span."
+  },
+  {
+   "num": 6,
+   "kind": "meaning",
+   "beats": [
+    "m"
+   ],
+   "title": "What the reported numbers mean",
+   "rows": [
+    {
+     "lead": {
+      "t": "ops_per_s",
+      "c": [
+       "facts:metrics[0].name"
+      ]
+     },
+     "text": {
+      "t": "all deletes by all ranks / the longest rank window (t1 − t0), as deletes/s. In this example 8 ranks × 1000 = 8,000 deletes. Higher is better. The loop work between spans counts in it.",
+      "c": [
+       "facts:metrics[0].formula",
+       "facts:metrics[0].read",
+       "computed:2 nodes * 4 ranks per node = 8 ranks; 8 ranks * files_per_rank 1000 = 8,000 files and 8,000 timed unlinks"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "latency p50 / p99",
+      "c": [
+       "facts:metrics[1].name"
+      ]
+     },
+     "text": {
+      "t": "nearest-rank percentiles of the spans (green boxes) of all ranks: one unlink(2) each. Lower is better.",
+      "c": [
+       "facts:metrics[1].formula",
+       "facts:metrics[1].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "bytes, throughput",
+      "c": [
+       "facts:measures.details[0]"
+      ]
+     },
+     "text": {
+      "t": "always 0: each op records 0 bytes. cache.residency_before_pct is 0.0 too: the files hold no bytes.",
+      "c": [
+       "facts:measures.details[0]",
+       "facts:metrics[7].read"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "root": "<target>/prism-<run_id>/",
+  "rows": [
+   {
+    "id": "d0",
+    "text": "rank-00000/ rank 0"
+   },
+   {
+    "id": "a0",
+    "text": "f0000000",
+    "indent": 1
+   },
+   {
+    "id": "a1",
+    "text": "f0000001",
+    "indent": 1
+   },
+   {
+    "id": "a2",
+    "text": "f0000002",
+    "indent": 1
+   },
+   {
+    "id": "a9",
+    "text": "… f0000999",
+    "indent": 1
+   },
+   {
+    "id": "d1",
+    "text": "rank-00001/ rank 1",
+    "dim": true
+   },
+   {
+    "id": "d2",
+    "text": "rank-00002/ rank 2",
+    "dim": true
+   },
+   {
+    "id": "d3",
+    "text": "rank-00003/ rank 3",
+    "dim": true
+   },
+   {
+    "id": "d4",
+    "text": "rank-00004/ rank 4",
+    "col": 1
+   },
+   {
+    "id": "b0",
+    "text": "f0000000",
+    "indent": 1,
+    "col": 1
+   },
+   {
+    "id": "b1",
+    "text": "f0000001",
+    "indent": 1,
+    "col": 1
+   },
+   {
+    "id": "b2",
+    "text": "f0000002",
+    "indent": 1,
+    "col": 1
+   },
+   {
+    "id": "b9",
+    "text": "… f0000999",
+    "indent": 1,
+    "col": 1
+   },
+   {
+    "id": "d5",
+    "text": "rank-00005/ rank 5",
+    "col": 1,
+    "dim": true
+   },
+   {
+    "id": "d6",
+    "text": "rank-00006/ rank 6",
+    "col": 1,
+    "dim": true
+   },
+   {
+    "id": "d7",
+    "text": "rank-00007/ rank 7",
+    "col": 1,
+    "dim": true
+   }
+  ]
+ }
+}

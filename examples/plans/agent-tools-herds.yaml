@@ -1,0 +1,52 @@
+# site: launch.ranks_per_node=1, every CPU to the rank
+# scenarios: agent.tools
+# node-hours per system: at most 26.22 at limits.max_job_minutes=60, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: agent-tools-herds
+intent: tool call latency per class when every agent on a node calls the same tool at once, with the cost of a bare child process as a control, shared storage and node-local control
+# Each op-<class> phase starts call i of every agent 2 s after call i-1, so each
+# call index is one herd of agents_per_rank copies of one call, and the phase's
+# latency is the time of one call of that class while every agent makes it. 10
+# calls give a p99 from 16 agents per node up. A herd that takes longer than 2 s
+# runs into the next one, which burst_ns in the phase's raw files shows. One
+# untimed round of each class's calls warms the workspaces before its phase. The
+# spawn phase times a child that runs true. iterations 0 runs no steady phase,
+# the only phase with think gaps and a stonewall, so think_scale is 0 and
+# duration_s null.
+# Three untimed costs grow with agents per node: the cache preparation before
+# each of the 10 phases lists and stats every file of every workspace, the warmup
+# runs each herd call once in every workspace, one call at a time, and teardown
+# removes every workspace one unlink at a time. Each job gets 60 minutes. Size
+# limits.max_job_minutes from a calibration run of the largest job on your own
+# system, whose record holds these costs in prepare_ns, deferred_ns, and
+# teardown_ns.
+targets:
+  fs: /mnt/shared/prism
+  local: /tmp/prism-local
+defaults:
+  repeat: 3
+jobs:
+  - name: herds
+    scenario: agent.tools
+    target: fs
+    params: &held
+      mix: bash-only@1
+      think_profile: public-openhands@1
+      think_scale: 0.0
+      tree_profile: repo-medium@1
+      edit_mode: inplace
+      iterations: 0
+      duration_s: null
+      herd_classes: [view, search, find, list, run, test, git, edit]
+      herd_ops: 10
+      herd_gap_ms: 2000
+      herd_warmup: 1
+      spawn_control: true
+    matrix: &levels
+      ranks: [1]
+      agents_per_rank: [1, 16, 64, 128]
+  - name: herds-local
+    scenario: agent.tools
+    target: local
+    params: *held
+    matrix: *levels

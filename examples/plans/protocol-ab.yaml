@@ -1,0 +1,104 @@
+schema: prism.plan/v1
+name: protocol-ab
+intent: >-
+  Compare NFS v4.2 against v3 on the same filer for metadata, data, and
+  checkpoint IO.
+# Mount one export of the filer twice, with vers=4.2 at v42 and vers=3 at v3, and
+# run each job and its baseline on the same nodes. A v3 mount also lists mountvers
+# and mountproto, so those keys change with vers. The data jobs stop each rank at
+# duration_s, so a phase lasts long enough for percentiles of its per-interval
+# rates, and files_per_rank caps a rank's work on a slow mount. The create job
+# keeps the metadata.create default: each rank creates 100,000 files with no
+# stonewall.
+targets:
+  v42: /mnt/filer-v42/prism
+  v3: /mnt/filer-v3/prism
+defaults:
+  repeat: 3
+jobs:
+  - name: create
+    scenario: metadata.create
+    target: v42
+    params:
+      file_size: 0
+    matrix:
+      ranks: [1, 8]
+  - name: stat
+    scenario: metadata.stat
+    target: v42
+    params:
+      files_per_rank: 10000
+    matrix:
+      ranks: [1, 8]
+  - name: write
+    scenario: data.write
+    target: v42
+    params:
+      files_per_rank: 16
+      file_size: 1GiB
+      duration_s: 10
+    matrix:
+      ranks: [1, 8]
+  - name: read
+    scenario: data.read
+    target: v42
+    params:
+      files_per_rank: 8
+      file_size: 1GiB
+      cache: cold
+      duration_s: 10
+    matrix:
+      ranks: [1, 8]
+  - name: save
+    scenario: checkpoint.torch_save
+    target: v42
+    params:
+      device: cpu
+    matrix:
+      ranks: [1, 8]
+criteria:
+  - job: create
+    phase: create
+    metric: ops_per_s
+    op: ">="
+    value: 1.0
+    unit: ratio
+    aggregate: median
+    baseline_target: v3
+    vary: [fs_type, vers, mountvers, mountproto]
+  - job: stat
+    phase: stat
+    metric: ops_per_s
+    op: ">="
+    value: 1.0
+    unit: ratio
+    aggregate: median
+    baseline_target: v3
+    vary: [fs_type, vers, mountvers, mountproto]
+  - job: write
+    phase: write-1073741824
+    metric: throughput_bps
+    op: ">="
+    value: 1.0
+    unit: ratio
+    aggregate: median
+    baseline_target: v3
+    vary: [fs_type, vers, mountvers, mountproto]
+  - job: read
+    phase: read-1073741824
+    metric: throughput_bps
+    op: ">="
+    value: 1.0
+    unit: ratio
+    aggregate: median
+    baseline_target: v3
+    vary: [fs_type, vers, mountvers, mountproto]
+  - job: save
+    phase: save
+    metric: throughput_bps
+    op: ">="
+    value: 1.0
+    unit: ratio
+    aggregate: median
+    baseline_target: v3
+    vary: [fs_type, vers, mountvers, mountproto]

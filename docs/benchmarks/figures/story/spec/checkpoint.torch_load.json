@@ -1,0 +1,1021 @@
+{
+ "name": "checkpoint.torch_load",
+ "period": 30,
+ "title": {
+  "t": "checkpoint.torch_load: what one run does, panel by panel",
+  "c": [
+   "facts:title"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1, the local rank 0 of each node. Ranks 1 to 3 and 5 to 7 load the same files in the same order, without waiting for each other, and count 0 bytes.",
+  "notes": [
+   {
+    "text": "device=cuda (default): a rank loads onto cuda:<local rank % GPUs torch sees>, so ranks 0 and 4 use cuda:0. With no GPU the run fails (exit 3).",
+    "src": [
+     "computed:device_for(0, n) = cuda:0 for any n >= 1, and ranks 0 and 4 are local rank 0 at 4 ranks per node"
+    ]
+   },
+   {
+    "text": "No torch.distributed group, no forked or child process. Under writer=rank0 (default) all 8 ranks load the files that rank 0 wrote."
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "gpu",
+    "rank": 0,
+    "device": "cuda:0",
+    "follow": true,
+    "src": [
+     "computed:device_for(0, n) = cuda:0 for any n >= 1, and ranks 0 and 4 are local rank 0 at 4 ranks per node"
+    ]
+   },
+   {
+    "id": "r4",
+    "kind": "gpu",
+    "rank": 4,
+    "device": "cuda:0",
+    "follow": true,
+    "src": [
+     "computed:device_for(0, n) = cuda:0 for any n >= 1, and ranks 0 and 4 are local rank 0 at 4 ranks per node"
+    ]
+   }
+  ]
+ },
+ "subtitle": {
+  "t": "Every rank loads, onto its GPU, the same torch.save files of about 1 GiB that rank 0 saved, one file per event, as a data-parallel restart does. Panels play in order; the blue bar says what is happening now. All values are defaults.",
+  "c": [
+   "facts:one_liner"
+  ]
+ },
+ "mount": {
+  "t": "one mount, shared by all nodes: NFS, Lustre",
+  "c": [
+   "facts:measures.summary"
+  ]
+ },
+ "staticCaption": "All five panels at once (motion reduced). Read them in order: 1 setup, 2 cache prepare, 3 timed loads, 4 verify and teardown, 5 what the numbers mean.",
+ "md": {
+  "t": "The figure is a storyboard of one checkpoint.torch_load run at its defaults, drawn for 8 ranks on 2 nodes, 4 ranks per node. Each rank is one PRISM process that loads onto a GPU, cuda:<local rank % GPUs torch sees>. On the left are the callers it follows, rank 0 on node 0 (blue) and rank 4 on node 1 (purple), both on cuda:0. On the right is the shared mount under test with <target>/prism-checkpoint/<run_id>/ckpt-0/ to ckpt-4/, each holding rank0.pt of about 1 GiB. Panel 1 is setup (untimed): every rank builds and hashes the seeded state dict, and rank 0 alone saves it once per event with torch.save, then fsync and close. Panel 2 is cache preparation (untimed): with cache=cold, the 4 ranks of each node split the 5 files and drop them from the node's client page cache, and the node checks that at most 1 percent stays cached. Panel 3 is the timed phase load: each rank opens event i's file, runs torch.load onto its GPU, waits for the GPU, reads the size and closes, one timed span per load. The 4 ranks of a node read the same file, so pages may come from that node's page cache, and only local rank 0 counts the bytes. Each rank checks the tensors after every span but the last and frees them before the next span. In panel 4, rank 0 rereads its saved files. Each rank checks tensors from the last load. Teardown follows. The last panel says what each number means.",
+  "c": [
+   "facts:phases[0].span",
+   "facts:phases[1].span",
+   "facts:phases[2].span",
+   "facts:phases[3].span",
+   "computed:each rank of a node names the same 5 files, sorted: ckpt-0 to ckpt-4; local rank i takes files[ceil(i*5/4):ceil((i+1)*5/4)], so local ranks 0 to 3 take [ckpt-0, ckpt-1], [ckpt-2], [ckpt-3], [ckpt-4]"
+  ]
+ },
+ "footer": {
+  "t": "Drawn at defaults: target_bytes=1 GiB, dtype=bfloat16, events=5, writer=rank0, device=cuda, cache=cold, keep=false. Not drawn: writer=all_ranks, where each rank saves and loads its own rank<r>.pt, and checkpoint_dir. The graphs page headline reads latency_max_ns at writer=rank0 and device=cpu.",
+  "c": [
+   "facts:metrics[0].read"
+  ]
+ },
+ "beats": [
+  {
+   "id": "s1",
+   "t0": 0,
+   "t1": 3,
+   "caption": {
+    "t": "1 Setup, untimed. Every rank sets its torch thread counts, builds about 1 GiB of seeded bfloat16 tensors in host memory and hashes each one.",
+    "c": [
+     "facts:phases[0].span"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "t0": 3,
+   "t1": 6,
+   "caption": "1 Setup, untimed. Rank 0 alone (writer=rank0) saves it 5 times: torch.save into ckpt-<i>/rank0.pt, fsync, close. Then every rank agrees setup is done."
+  },
+  {
+   "id": "p1",
+   "t0": 6,
+   "t1": 8.5,
+   "caption": {
+    "t": "2 Prepare, untimed. cache=cold: each node's 4 ranks split its 5 files, run syncfs, then posix_fadvise(DONTNEED), client page cache only.",
+    "c": [
+     "facts:phases[1].span",
+     "computed:each rank of a node names the same 5 files, sorted: ckpt-0 to ckpt-4; local rank i takes files[ceil(i*5/4):ceil((i+1)*5/4)], so local ranks 0 to 3 take [ckpt-0, ckpt-1], [ckpt-2], [ckpt-3], [ckpt-4]"
+    ]
+   }
+  },
+  {
+   "id": "p2",
+   "t0": 8.5,
+   "t1": 10.5,
+   "caption": "2 Prepare, untimed. Each node's lowest rank runs mincore: above 1 percent cached fails with cache_not_cold. Barrier, agreement, t0."
+  },
+  {
+   "id": "l1",
+   "t0": 10.5,
+   "t1": 14,
+   "caption": {
+    "t": "3 load, timed: load 1 of 5. All 8 ranks open ckpt-0/rank0.pt together; the 4 ranks of a node share its page cache.",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   }
+  },
+  {
+   "id": "l2",
+   "t0": 14,
+   "t1": 17,
+   "caption": "3 load, timed: load 2 reads ckpt-1. Ranks do not wait for each other, so they drift apart."
+  },
+  {
+   "id": "l3",
+   "t0": 17,
+   "t1": 20.5,
+   "caption": {
+    "t": "3 load. The rank checks each nonfinal load after its span and frees it before the next span.",
+    "c": [
+     "facts:phases[2].outside"
+    ]
+   }
+  },
+  {
+   "id": "l4",
+   "t0": 20.5,
+   "t1": 22,
+   "caption": "3 load: 5 loads done (events=5), then each rank's own t1."
+  },
+  {
+   "id": "v1",
+   "t0": 22,
+   "t1": 24,
+   "caption": {
+    "t": "4 Verify, untimed. Rank 0 rereads its 5 files. Each rank checks tensors from the last load.",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   }
+  },
+  {
+   "id": "v2",
+   "t0": 24,
+   "t1": 26,
+   "caption": {
+    "t": "4 Teardown, untimed. Rank 0 unlinks its 5 files; empty directories go too (keep=false).",
+    "c": [
+     "facts:phases[4].span"
+    ]
+   }
+  },
+  {
+   "id": "m",
+   "t0": 26,
+   "t1": 30,
+   "caption": {
+    "t": "What the numbers mean: latency = one load span; throughput = bytes counted once per node / the longest rank window.",
+    "c": [
+     "facts:metrics[0].formula",
+     "facts:metrics[2].formula",
+     "facts:metrics[1].formula"
+    ]
+   }
+  }
+ ],
+ "panels": [
+  {
+   "num": 1,
+   "phase": 0,
+   "timed": false,
+   "beats": [
+    "s1",
+    "s2"
+   ],
+   "title": {
+    "t": "Setup",
+    "c": [
+     "facts:phases[0].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: outside every span and the phase window",
+    "c": [
+     "facts:phases[0].timed",
+     "facts:phases[0].outside"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "mkdir, open, torch.save",
+       "sub": "ckpt-0/ to ckpt-4/ rank0.pt, about 1 GiB each",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s2",
+         "from": 0,
+         "to": 0.75,
+         "rows": [
+          "f0",
+          "f1",
+          "f2",
+          "f3",
+          "f4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "os.fsync(fd), close",
+       "sub": "each file reaches storage before close",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s2",
+         "from": 0.6,
+         "to": 1,
+         "rows": [
+          "f0",
+          "f1",
+          "f2",
+          "f3",
+          "f4"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "Every rank first sets its torch thread counts, then builds and hashes the state dict on the CPU; rank 4 and the others write nothing. Each rank names the 5 files it will load, so the runner can prepare their cache. Setup ends where every rank agrees, so no load starts before the files exist.",
+    "c": [
+     "facts:phases[0].outside"
+    ]
+   }
+  },
+  {
+   "num": 2,
+   "phase": 1,
+   "timed": false,
+   "beats": [
+    "p1",
+    "p2"
+   ],
+   "title": {
+    "t": "Prepare the client page cache",
+    "c": [
+     "facts:phases[1].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: outside every span and the phase window",
+    "c": [
+     "facts:phases[1].timed",
+     "facts:phases[1].outside"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[1].timed"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": {
+        "t": "syncfs, posix_fadvise(DONTNEED)",
+        "c": [
+         "facts:phases[1].span"
+        ]
+       },
+       "sub": {
+        "t": "ckpt-0, ckpt-1; ranks 1 to 3 one file each",
+        "c": [
+         "computed:each rank of a node names the same 5 files, sorted: ckpt-0 to ckpt-4; local rank i takes files[ceil(i*5/4):ceil((i+1)*5/4)], so local ranks 0 to 3 take [ckpt-0, ckpt-1], [ckpt-2], [ckpt-3], [ckpt-4]"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "rows": [
+          "f0",
+          "f1"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "mincore over all 5 files",
+       "sub": "lowest rank of node 0: at most 1 percent",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p2",
+         "rows": [
+          "f0",
+          "f1",
+          "f2",
+          "f3",
+          "f4"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "syncfs, posix_fadvise(DONTNEED)",
+       "sub": {
+        "t": "ckpt-0, ckpt-1 in node 1's page cache",
+        "c": [
+         "computed:each rank of a node names the same 5 files, sorted: ckpt-0 to ckpt-4; local rank i takes files[ceil(i*5/4):ceil((i+1)*5/4)], so local ranks 0 to 3 take [ckpt-0, ckpt-1], [ckpt-2], [ckpt-3], [ckpt-4]"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "rows": [
+          "f0",
+          "f1"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "mincore over all 5 files",
+       "sub": "lowest rank of node 1: at most 1 percent",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p2",
+         "rows": [
+          "f0",
+          "f1",
+          "f2",
+          "f3",
+          "f4"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "fadvise is retried with backoff while more than 1 percent stays cached, but no retry starts 30 s or more after the first fadvise pass ended. If the site sets a cache_drop hook, the node's lowest rank runs it first. A server cache may still hold what setup wrote. A barrier and an agreement come right before t0.",
+    "c": [
+     "facts:phases[1].span"
+    ]
+   }
+  },
+  {
+   "num": 3,
+   "phase": 2,
+   "timed": true,
+   "beats": [
+    "l1",
+    "l2",
+    "l3",
+    "l4"
+   ],
+   "title": {
+    "t": "Timed loads: phase load",
+    "c": [
+     "facts:phases[2].name"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: one span per load",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "inside one op's span",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "badge": "a",
+       "op": "open(ckpt-<i>/rank0.pt, O_RDONLY)",
+       "sub": "load i+1 reads event i's file",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "l1",
+         "from": 0,
+         "to": 0.2,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "l2",
+         "from": 0,
+         "to": 0.2,
+         "rows": [
+          "f1"
+         ]
+        },
+        {
+         "beat": "l3",
+         "from": 0,
+         "to": 0.2,
+         "rows": [
+          "f2",
+          "f3",
+          "f4"
+         ]
+        }
+       ]
+      },
+      {
+       "badge": "b",
+       "op": {
+        "t": "torch.load(f) onto cuda:0",
+        "c": [
+         "computed:device_for(0, n) = cuda:0 for any n >= 1, and ranks 0 and 4 are local rank 0 at 4 ranks per node"
+        ]
+       },
+       "sub": "from server or node 0's page cache",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "l1",
+         "from": 0.2,
+         "to": 0.8,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "l2",
+         "from": 0.2,
+         "to": 0.8,
+         "rows": [
+          "f1"
+         ]
+        },
+        {
+         "beat": "l3",
+         "from": 0.2,
+         "to": 0.8,
+         "rows": [
+          "f2",
+          "f3",
+          "f4"
+         ]
+        }
+       ]
+      },
+      {
+       "badge": "c",
+       "op": "fstat(fd), close(fd)",
+       "sub": "counts st_size; ranks 1 to 3 count 0",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "l1",
+         "from": 0.8,
+         "to": 1,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "l2",
+         "from": 0.8,
+         "to": 1,
+         "rows": [
+          "f1"
+         ]
+        },
+        {
+         "beat": "l3",
+         "from": 0.8,
+         "to": 1,
+         "rows": [
+          "f2",
+          "f3",
+          "f4"
+         ]
+        }
+       ]
+      }
+     ],
+     "lines": [
+      "after b: GPU sync,",
+      "no file I/O"
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": {
+        "t": "open, torch.load(f) onto cuda:0",
+        "c": [
+         "computed:device_for(0, n) = cuda:0 for any n >= 1, and ranks 0 and 4 are local rank 0 at 4 ranks per node"
+        ]
+       },
+       "sub": "same files, server or node 1's page cache",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "l1",
+         "from": 0.1,
+         "to": 0.85,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "l2",
+         "from": 0.1,
+         "to": 0.85,
+         "rows": [
+          "f1"
+         ]
+        },
+        {
+         "beat": "l3",
+         "from": 0.1,
+         "to": 0.85,
+         "rows": [
+          "f2",
+          "f3",
+          "f4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "fstat(fd), close(fd)",
+       "sub": "after GPU sync; counts st_size for node 1",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "l1",
+         "from": 0.85,
+         "to": 1,
+         "rows": [
+          "f0"
+         ]
+        },
+        {
+         "beat": "l2",
+         "from": 0.85,
+         "to": 1,
+         "rows": [
+          "f1"
+         ]
+        },
+        {
+         "beat": "l3",
+         "from": 0.85,
+         "to": 1,
+         "rows": [
+          "f2",
+          "f3",
+          "f4"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "strip": {
+    "leadW": 70,
+    "rows": [
+     {
+      "color": 0,
+      "lead": {
+       "t": "rank 0:",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0"
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-0",
+        "mono": true,
+        "w": 118,
+        "beats": [
+         "l1"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "check + free"
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-1",
+        "mono": true,
+        "w": 92,
+        "beats": [
+         "l2"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": ""
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-2",
+        "mono": true,
+        "w": 100,
+        "beats": [
+         "l3"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": ""
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-3",
+        "mono": true,
+        "w": 86,
+        "beats": [
+         "l3"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": ""
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-4",
+        "mono": true,
+        "w": 96,
+        "beats": [
+         "l3"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t1"
+       }
+      ]
+     },
+     {
+      "color": 1,
+      "lead": {
+       "t": "rank 4:",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0"
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-0",
+        "mono": true,
+        "w": 104,
+        "beats": [
+         "l1"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "check + free"
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-1",
+        "mono": true,
+        "w": 110,
+        "beats": [
+         "l2"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": ""
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-2",
+        "mono": true,
+        "w": 84,
+        "beats": [
+         "l3"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": ""
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-3",
+        "mono": true,
+        "w": 98,
+        "beats": [
+         "l3"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": ""
+       },
+       {
+        "kind": "span",
+        "t": "ckpt-4",
+        "mono": true,
+        "w": 90,
+        "beats": [
+         "l3"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "its own t1"
+       }
+      ]
+     }
+    ]
+   },
+   "note": {
+    "t": "Each green box is one timed span: a open, b torch.load, then the GPU sync (no file I/O), c fstat and close. Box widths only show that spans differ; each rank ends at its own t1. The judgments and frees between boxes count in the window from t0 to t1. They count in throughput and stay outside latency.",
+    "c": [
+     "facts:phases[2].outside",
+     "facts:phases[2].span"
+    ]
+   }
+  },
+  {
+   "num": 4,
+   "phase": 3,
+   "timed": false,
+   "beats": [
+    "v1",
+    "v2"
+   ],
+   "title": {
+    "t": "Verify, then teardown",
+    "c": [
+     "facts:phases[3].name",
+     "facts:phases[4].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: outside every span and the phase window",
+    "c": [
+     "facts:phases[3].timed",
+     "facts:phases[4].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[3].timed"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": {
+        "t": "reread rank0.pt ×5",
+        "c": [
+         "facts:phases[3].span"
+        ]
+       },
+       "sub": {
+        "t": "compare with setup's digests",
+        "c": [
+         "facts:phases[3].span"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "rows": [
+          "f0",
+          "f1",
+          "f2",
+          "f3",
+          "f4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "unlink rank0.pt x5",
+       "sub": "teardown: only rank 0 wrote files",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "v2",
+         "rows": [
+          "f0",
+          "f1",
+          "f2",
+          "f3",
+          "f4"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "rmdir ckpt-<i>/, then the run dir",
+       "sub": "each rank tries the run dir; keep=false",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "v2",
+         "rows": [
+          "c0",
+          "c1",
+          "c2",
+          "c3",
+          "c4"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "Rank 0 alone rereads its 5 files in this example and compares their blake2b digests with setup's. Every rank copies the final load to the CPU to check its tensor digests. A mismatch fails the run with verify_mismatch (exit 4).",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   }
+  },
+  {
+   "num": 5,
+   "kind": "meaning",
+   "beats": [
+    "m"
+   ],
+   "title": "What the reported numbers mean",
+   "rows": [
+    {
+     "lead": {
+      "t": "latency p50 / max",
+      "c": [
+       "facts:metrics[0].name"
+      ]
+     },
+     "text": {
+      "t": "nearest-rank percentiles of every rank's load spans: read, decode and GPU copy together. A restart waits for max_ns. 40 loads in this example, too few for p99 (needs 100).",
+      "c": [
+       "facts:metrics[0].formula",
+       "facts:metrics[0].read",
+       "computed:8 ranks x events=5 = 40 loads"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "throughput_bps",
+      "c": [
+       "facts:metrics[2].name"
+      ]
+     },
+     "text": {
+      "t": "file bytes / the longest rank window (t1 minus t0). writer=rank0 counts each file once per node, on local rank 0. Counted bytes: about 10 GiB in this example.",
+      "c": [
+       "facts:metrics[2].formula",
+       "facts:metrics[1].formula",
+       "computed:writer=rank0 counts bytes on local rank 0 of each node only, ranks 0 and 4: 2 nodes x 5 files of about 1 GiB = about 10 GiB"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "logical_bytes",
+      "c": [
+       "facts:metrics[5].name"
+      ]
+     },
+     "text": {
+      "t": "tensor bytes all ranks loaded: 8 ranks x 5 loads x 1 GiB = 40 GiB in this example, about 4 times the counted file bytes under writer=rank0.",
+      "c": [
+       "facts:metrics[5].read",
+       "computed:8 ranks x 5 loads x target_bytes=1 GiB = 40 GiB of tensors",
+       "computed:writer=rank0 counts bytes on local rank 0 of each node only, ranks 0 and 4: 2 nodes x 5 files of about 1 GiB = about 10 GiB"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "ops_per_s",
+      "c": [
+       "facts:metrics[4].name"
+      ]
+     },
+     "text": {
+      "t": "whole-file loads per second over all ranks, including judgments and frees.",
+      "c": [
+       "facts:metrics[4].read"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "root": "<target>/prism-checkpoint/<run_id>/",
+  "rows": [
+   {
+    "id": "c0",
+    "text": "ckpt-0/  event 0"
+   },
+   {
+    "id": "f0",
+    "indent": 1,
+    "text": "rank0.pt"
+   },
+   {
+    "id": "c1",
+    "text": "ckpt-1/  event 1"
+   },
+   {
+    "id": "f1",
+    "indent": 1,
+    "text": "rank0.pt"
+   },
+   {
+    "id": "c2",
+    "text": "ckpt-2/  event 2"
+   },
+   {
+    "id": "f2",
+    "indent": 1,
+    "text": "rank0.pt"
+   },
+   {
+    "id": "c3",
+    "text": "ckpt-3/  event 3",
+    "col": 1
+   },
+   {
+    "id": "f3",
+    "indent": 1,
+    "text": "rank0.pt",
+    "col": 1
+   },
+   {
+    "id": "c4",
+    "text": "ckpt-4/  event 4",
+    "col": 1
+   },
+   {
+    "id": "f4",
+    "indent": 1,
+    "text": "rank0.pt",
+    "col": 1
+   }
+  ]
+ }
+}

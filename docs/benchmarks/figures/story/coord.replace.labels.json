@@ -1,0 +1,884 @@
+{
+ "name": "coord.replace",
+ "style": "story",
+ "inputs_sha256": "f5f47e84728452a9e99e86144ca3c3bd0ef831992a55d0050769906db5cc9e35",
+ "loop_s": 32,
+ "checkpoints": [
+  1.8,
+  5.3,
+  8.5,
+  11.3,
+  14,
+  16.8,
+  19.3,
+  22,
+  25,
+  27.5,
+  30.3
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 3.5,
+   "beat": "s1"
+  },
+  {
+   "t0": 3.5,
+   "t1": 7,
+   "beat": "r1"
+  },
+  {
+   "t0": 7,
+   "t1": 10,
+   "beat": "w1"
+  },
+  {
+   "t0": 10,
+   "t1": 12.5,
+   "beat": "r2"
+  },
+  {
+   "t0": 12.5,
+   "t1": 15.5,
+   "beat": "r3"
+  },
+  {
+   "t0": 15.5,
+   "t1": 18,
+   "beat": "w2"
+  },
+  {
+   "t0": 18,
+   "t1": 20.5,
+   "beat": "r4"
+  },
+  {
+   "t0": 20.5,
+   "t1": 23.5,
+   "beat": "v1"
+  },
+  {
+   "t0": 23.5,
+   "t1": 26.5,
+   "beat": "v2"
+  },
+  {
+   "t0": 26.5,
+   "t1": 28.5,
+   "beat": "td"
+  },
+  {
+   "t0": 28.5,
+   "t1": 32,
+   "beat": "m"
+  }
+ ],
+ "labels": [
+  {
+   "text": "coord.replace: what one run does, panel by panel",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "One writer renames new versions of f0 over the name while readers read f0 whole, over and over. Panels 2 and 3 play at the same time, as the writer and the readers do. Purple marks the writer, blue the readers. The blue bar says what is happening now. All values are defaults.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows the writer, rank 0 on node 0, and two readers: rank 1 on node 0 and rank 4 on node 1. Readers 2 and 3 on node 0 and 5 to 7 on node 1 read f0 the same way at the same time.",
+   "where": "who strip"
+  },
+  {
+   "text": "Every caller is a CPU process that makes its own system calls: rank 0 writes and renames, each reader opens, reads, and closes f0. coord.replace requires nothing, has no GPU code, and starts no threads or child processes.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "writers=1 (default): rank 0 is the only writer and records no ops. Ranks 1 to 7 read, and with placement=same_node (default) each one judges the one file f0 (files=1).",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:8 ranks - writers=1 gives 7 readers, ranks 1 to 7; each judges files=1 file under placement=same_node, so close_to_open has 7 x 1 = 7 checks"
+    }
+   ]
+  },
+  {
+   "text": "Ranks 1 to 3 share node 0 with the writer, so their reads may come from node 0's page cache. Readers on node 1 share node 1's page cache. Nothing evicts a cache (cache policy as-is).",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "caller box",
+   "where": "legend"
+  },
+  {
+   "text": "storage under test (--target)",
+   "where": "legend"
+  },
+  {
+   "text": "call or write",
+   "where": "legend"
+  },
+  {
+   "text": "read: data back",
+   "where": "legend"
+  },
+  {
+   "text": "timed span",
+   "where": "legend"
+  },
+  {
+   "text": "untimed",
+   "where": "legend"
+  },
+  {
+   "text": "1 Setup, untimed. Rank 0 writes version 0: open f0.tmp with O_CREAT|O_TRUNC, write 65,536 B, close, rename f0.tmp to f0.",
+   "where": "caption s1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "2 and 3 replace, timed: rank 1 opens f0 (O_RDONLY), reads it with readv into a 65,537 B buffer until a readv returns 0, and closes it. One span.",
+   "where": "caption r1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "2 replace, at the same time: rank 0 writes version k (k = 1 to 200) to f0.tmp and renames it over f0, in no op span. Rank 1 reads again.",
+   "where": "caption w1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "3 replace: between spans rank 1 checks the bytes against the last whole version it kept, blake2b only on new bytes. Not in latency.",
+   "where": "caption r2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "3 replace, timed: rank 4 on node 1 reads f0 the same way on its own clock, and rank 1 starts its next op. Rank 0 keeps renaming.",
+   "where": "caption r3"
+  },
+  {
+   "text": "2 replace: no pause between rounds (replace_interval_ms=0). Rank 0 stops after round 200 and reads its own t1. Readers still read.",
+   "where": "caption w2"
+  },
+  {
+   "text": "3 replace: a reader stops once it has seen version 200, or after timeout_s=30 s with no newer version. Each rank has its own t1.",
+   "where": "caption r4"
+  },
+  {
+   "text": "4 Verify, untimed. All ranks learn the last version, 200. Each reader rereads f0 once.",
+   "where": "caption v1"
+  },
+  {
+   "text": "A promised violation fails the run (exit 4).",
+   "where": "caption v2"
+  },
+  {
+   "text": "5 Teardown, untimed. Rank 0 lists the run directory with scandir and unlinks f0, and f0.tmp if one is left. Readers remove nothing.",
+   "where": "caption td",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "6 What the numbers mean: latency = one reader span, open to close; the checks count torn, missing, older, and stale reads.",
+   "where": "caption m",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].read"
+    },
+    {
+     "src": "explain.json:metrics[3].formula"
+    }
+   ]
+  },
+  {
+   "text": "All panels at once (motion reduced). 1 setup; 2 and 3 run at the same time in phase replace (writer and timed readers); 4 verify; 5 teardown.",
+   "where": "caption (reduced motion)"
+  },
+  {
+   "text": "shared by all nodes, such as NFS, Lustre",
+   "where": "panel 1 mount"
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 1 root"
+  },
+  {
+   "text": "f0.tmp   the next version",
+   "where": "panel 1 row tmp"
+  },
+  {
+   "text": "f0       one version, 65,536 B",
+   "where": "panel 1 row f0"
+  },
+  {
+   "text": "bytes 0-31: stamp",
+   "where": "panel 1 row stamp"
+  },
+  {
+   "text": "bytes 32-65535: seeded body",
+   "where": "panel 1 row body"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 1 caller 0"
+  },
+  {
+   "text": "the writer",
+   "where": "panel 1 caller 0 line 0"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 1 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "open(O_CREAT|O_TRUNC), write, close",
+   "where": "panel 1 lane 0 syscalls"
+  },
+  {
+   "text": "f0.tmp: version 0, 65,536 B, no fsync",
+   "where": "panel 1 lane 0 target"
+  },
+  {
+   "text": "rename(f0.tmp, f0)",
+   "where": "panel 1 lane 1 syscalls"
+  },
+  {
+   "text": "f0 now holds version 0",
+   "where": "panel 1 lane 1 target"
+  },
+  {
+   "text": "Also untimed: every rank checks there are more ranks than writers. Readers note the files they judge: f0.",
+   "where": "panel 1 note"
+  },
+  {
+   "text": "Setup",
+   "where": "panel 1 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 1 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "shared by all nodes, such as NFS, Lustre",
+   "where": "panel 2 mount"
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 2 root"
+  },
+  {
+   "text": "f0.tmp   the next version",
+   "where": "panel 2 row tmp"
+  },
+  {
+   "text": "f0       one version, 65,536 B",
+   "where": "panel 2 row f0"
+  },
+  {
+   "text": "bytes 0-31: stamp",
+   "where": "panel 2 row stamp"
+  },
+  {
+   "text": "bytes 32-65535: seeded body",
+   "where": "panel 2 row body"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 2 caller 0"
+  },
+  {
+   "text": "records no ops",
+   "where": "panel 2 caller 0 line 0"
+  },
+  {
+   "text": "no op span",
+   "where": "panel 2 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "open(O_CREAT|O_TRUNC), write, close",
+   "where": "panel 2 lane 0 syscalls"
+  },
+  {
+   "text": "f0.tmp: version k, k = 1 to 200",
+   "where": "panel 2 lane 0 target"
+  },
+  {
+   "text": "rename(f0.tmp, f0)",
+   "where": "panel 2 lane 1 syscalls"
+  },
+  {
+   "text": "a new file takes the name f0",
+   "where": "panel 2 lane 1 target"
+  },
+  {
+   "text": "Panels 2 and 3 run at the same time, in one phase window: each rank's window opens at its own t0. Rank 0 runs 200 rounds (replaces=200) back to back (replace_interval_ms=0), with no op span: the writer adds no latency sample. 200 x 65,536 B = 13,107,200 B written in the phase.",
+   "where": "panel 2 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    },
+    {
+     "src": "computed:replaces=200 rounds x 65,536 B = 13,107,200 B written in the phase, plus 65,536 B of version 0 in setup"
+    }
+   ]
+  },
+  {
+   "text": "Phase replace: the writer's rounds",
+   "where": "panel 2 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].name"
+    }
+   ]
+  },
+  {
+   "text": "IN THE WINDOW, NO OP SPAN",
+   "where": "panel 2 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "shared by all nodes, such as NFS, Lustre",
+   "where": "panel 3 mount"
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 3 root"
+  },
+  {
+   "text": "f0.tmp   the next version",
+   "where": "panel 3 row tmp"
+  },
+  {
+   "text": "f0       one version, 65,536 B",
+   "where": "panel 3 row f0"
+  },
+  {
+   "text": "bytes 0-31: stamp",
+   "where": "panel 3 row stamp"
+  },
+  {
+   "text": "bytes 32-65535: seeded body",
+   "where": "panel 3 row body"
+  },
+  {
+   "text": "rank 1 · CPU process · node 0",
+   "where": "panel 3 caller 0"
+  },
+  {
+   "text": "a reader on the writer's node",
+   "where": "panel 3 caller 0 line 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 3 caller 1"
+  },
+  {
+   "text": "a reader on another node",
+   "where": "panel 3 caller 1 line 0"
+  },
+  {
+   "text": "inside one op's span",
+   "where": "panel 3 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "open(f0, O_RDONLY)",
+   "where": "panel 3 lane 0 syscalls"
+  },
+  {
+   "text": "the stopwatch starts just before",
+   "where": "panel 3 lane 0 target"
+  },
+  {
+   "text": "readv into 65,537 B, until 0",
+   "where": "panel 3 lane 1 syscalls"
+  },
+  {
+   "text": "65,536 B; may be node 0's page cache",
+   "where": "panel 3 lane 1 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "close",
+   "where": "panel 3 lane 2 syscalls"
+  },
+  {
+   "text": "the span ends: one latency sample",
+   "where": "panel 3 lane 2 target"
+  },
+  {
+   "text": "open(f0, O_RDONLY) ... close",
+   "where": "panel 3 lane 3 syscalls"
+  },
+  {
+   "text": "its own spans, on its own clock",
+   "where": "panel 3 lane 3 target"
+  },
+  {
+   "text": "readv: server or node 1's cache",
+   "where": "panel 3 lane 4 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "cache only if node 1 read this version",
+   "where": "panel 3 lane 4 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "rank 1:",
+   "where": "panel 3 strip 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 0 seg 0"
+  },
+  {
+   "text": "op 1",
+   "where": "panel 3 strip 0 seg 1"
+  },
+  {
+   "text": "check",
+   "where": "panel 3 strip 0 seg 2"
+  },
+  {
+   "text": "op 2",
+   "where": "panel 3 strip 0 seg 3"
+  },
+  {
+   "text": "check",
+   "where": "panel 3 strip 0 seg 4"
+  },
+  {
+   "text": "op 3",
+   "where": "panel 3 strip 0 seg 5"
+  },
+  {
+   "text": "... until v200",
+   "where": "panel 3 strip 0 seg 6"
+  },
+  {
+   "text": "t1",
+   "where": "panel 3 strip 0 seg 7"
+  },
+  {
+   "text": "rank 4:",
+   "where": "panel 3 strip 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 1 seg 0"
+  },
+  {
+   "text": "op 1",
+   "where": "panel 3 strip 1 seg 1"
+  },
+  {
+   "text": "check",
+   "where": "panel 3 strip 1 seg 2"
+  },
+  {
+   "text": "op 2",
+   "where": "panel 3 strip 1 seg 3"
+  },
+  {
+   "text": "check",
+   "where": "panel 3 strip 1 seg 4"
+  },
+  {
+   "text": "op 3",
+   "where": "panel 3 strip 1 seg 5"
+  },
+  {
+   "text": "...",
+   "where": "panel 3 strip 1 seg 6"
+  },
+  {
+   "text": "its own t1",
+   "where": "panel 3 strip 1 seg 7"
+  },
+  {
+   "text": "Each green box is one timed span: open, readv, close of f0. Widths only show that spans differ; each reader ends at its own t1. \"check\" is the byte compare between spans: in the window, in no latency. A failed open, read, or close counts in errno_counts, not as a span. Readers 2, 3, and 5 to 7 do the same.",
+   "where": "panel 3 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "Phase replace: the readers' timed reads",
+   "where": "panel 3 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: one span per read",
+   "where": "panel 3 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "shared by all nodes, such as NFS, Lustre",
+   "where": "panel 4 mount"
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 4 root"
+  },
+  {
+   "text": "f0.tmp   the next version",
+   "where": "panel 4 row tmp"
+  },
+  {
+   "text": "f0       one version, 65,536 B",
+   "where": "panel 4 row f0"
+  },
+  {
+   "text": "bytes 0-31: stamp",
+   "where": "panel 4 row stamp"
+  },
+  {
+   "text": "bytes 32-65535: seeded body",
+   "where": "panel 4 row body"
+  },
+  {
+   "text": "rank 1 · CPU process · node 0",
+   "where": "panel 4 caller 0"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 4 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].timed"
+    }
+   ]
+  },
+  {
+   "text": "open, readv, close f0 again",
+   "where": "panel 4 lane 0 syscalls"
+  },
+  {
+   "text": "untimed: every reader, once",
+   "where": "panel 4 lane 0 target"
+  },
+  {
+   "text": "A reread counts as one more read in the checks. A promised violation fails the run (verify_mismatch, exit 4).",
+   "where": "panel 4 note"
+  },
+  {
+   "text": "Verify",
+   "where": "panel 4 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: checks, not in rate",
+   "where": "panel 4 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].timed"
+    }
+   ]
+  },
+  {
+   "text": "shared by all nodes, such as NFS, Lustre",
+   "where": "panel 5 mount"
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 5 root"
+  },
+  {
+   "text": "f0.tmp   the next version",
+   "where": "panel 5 row tmp"
+  },
+  {
+   "text": "f0       one version, 65,536 B",
+   "where": "panel 5 row f0"
+  },
+  {
+   "text": "bytes 0-31: stamp",
+   "where": "panel 5 row stamp"
+  },
+  {
+   "text": "bytes 32-65535: seeded body",
+   "where": "panel 5 row body"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 5 caller 0"
+  },
+  {
+   "text": "removes its own entries",
+   "where": "panel 5 caller 0 line 0"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 5 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].timed"
+    }
+   ]
+  },
+  {
+   "text": "scandir(run directory)",
+   "where": "panel 5 lane 0 syscalls"
+  },
+  {
+   "text": "keeps names that start f0: f0, f0.tmp",
+   "where": "panel 5 lane 0 target"
+  },
+  {
+   "text": "unlink(f0), unlink(f0.tmp)",
+   "where": "panel 5 lane 1 syscalls"
+  },
+  {
+   "text": "f0.tmp only if one is left",
+   "where": "panel 5 lane 1 target"
+  },
+  {
+   "text": "Readers remove nothing. After teardown f0 and f0.tmp no longer exist, and the runner removes the run directory of a passing run.",
+   "where": "panel 5 note"
+  },
+  {
+   "text": "Teardown",
+   "where": "panel 5 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 5 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].timed"
+    }
+   ]
+  },
+  {
+   "text": "latency p50 / p99",
+   "where": "meaning 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].name"
+    }
+   ]
+  },
+  {
+   "text": "nearest-rank percentiles of the reader spans (green boxes) of readers 1 to 7: open, readv, close of f0. The writer adds none. Lower is better; the run page leads with p50.",
+   "where": "meaning 0 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[0].read"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s (reads/s)",
+   "where": "meaning 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].name"
+    }
+   ]
+  },
+  {
+   "text": "reader ops / the longest rank window, the writer's included. It holds the checks between spans, so it is below readers / mean reader span. It is not a replace rate.",
+   "where": "meaning 1 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].read"
+    }
+   ]
+  },
+  {
+   "text": "atomic_replace",
+   "where": "meaning 2 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].name"
+    }
+   ]
+  },
+  {
+   "text": "torn reads, missing f0 (ENOENT), and versions older than one seen before. Promised on Lustre in this example; on NFS readers 1 to 3 on the writer's node drop the promise, so it is reported only. On NFS a torn read is wrong data instead, which fails the run.",
+   "where": "meaning 2 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].formula"
+    }
+   ]
+  },
+  {
+   "text": "no_estale",
+   "where": "meaning 3 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4].name"
+    }
+   ]
+  },
+  {
+   "text": "reads that failed with ESTALE. Promised only on local mounts, which cannot run on 2 nodes, so here it is reported, not failed.",
+   "where": "meaning 3 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4].read"
+    }
+   ]
+  },
+  {
+   "text": "close_to_open",
+   "where": "meaning 4 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5].name"
+    }
+   ]
+  },
+  {
+   "text": "readers whose reads and reread never showed version 200: 7 checks in this example. Promised on Lustre and on NFS without nocto.",
+   "where": "meaning 4 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5].formula"
+    },
+    {
+     "src": "computed:8 ranks - writers=1 gives 7 readers, ranks 1 to 7; each judges files=1 file under placement=same_node, so close_to_open has 7 x 1 = 7 checks"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "panel 6 title"
+  },
+  {
+   "text": "Drawn at defaults: writers=1, files=1, file_size=64 KiB, replaces=200, timeout_s=30, read_interval_ms=0, replace_interval_ms=0, placement=same_node, unit=file, duration_s null. Not drawn: unit=tree, more writers or files, placement=cross_node, writers_at=last, lookup=stat or open, holder=writer_node or reader_node.",
+   "where": "footer",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  }
+ ]
+}

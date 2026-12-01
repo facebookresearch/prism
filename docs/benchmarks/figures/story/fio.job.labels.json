@@ -1,0 +1,1059 @@
+{
+ "name": "fio.job",
+ "style": "story",
+ "inputs_sha256": "97654dd766fedb66460b408fbd96a7d09a1f7b899e47a0a7559f8c765965998a",
+ "loop_s": 31,
+ "checkpoints": [
+  1.8,
+  4.5,
+  6.8,
+  9.3,
+  13,
+  16.5,
+  20.8,
+  25.5,
+  29
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 3.5,
+   "beat": "s1"
+  },
+  {
+   "t0": 3.5,
+   "t1": 5.5,
+   "beat": "s2"
+  },
+  {
+   "t0": 5.5,
+   "t1": 8,
+   "beat": "p1"
+  },
+  {
+   "t0": 8,
+   "t1": 10.5,
+   "beat": "r1"
+  },
+  {
+   "t0": 10.5,
+   "t1": 15.5,
+   "beat": "r2"
+  },
+  {
+   "t0": 15.5,
+   "t1": 17.5,
+   "beat": "r3"
+  },
+  {
+   "t0": 17.5,
+   "t1": 24,
+   "beat": "w1"
+  },
+  {
+   "t0": 24,
+   "t1": 27,
+   "beat": "e1"
+  },
+  {
+   "t0": 27,
+   "t1": 31,
+   "beat": "m"
+  }
+ ],
+ "labels": [
+  {
+   "text": "fio.job: what one run does, panel by panel",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Each rank starts fio, and fio's 32 job processes read, then write, their own 8 GiB files with O_DIRECT. Panels play in order, and the blue bar says what is happening now. All values are defaults (job=fast).",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    },
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0, the fio process it starts, and job 0 of that fio's 32 jobs. Ranks 1 to 7 do the same at the same time, each with its own fio, 32 jobs, and files. Ranks 4 to 7 run on node 1.",
+   "where": "who strip"
+  },
+  {
+   "text": "Each rank is a CPU process that makes no read or write of the fio files itself. fio's job processes do the data IO. For fio --version, for each section's layout, and for each phase the rank starts a new fio child process and waits for it to exit. fio.job has no GPU or torch code.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "fio forks one process per job, 32 per rank (numjobs=32, the job file sets no thread option). The rank starts only fio, and fio forks the jobs: in a label such as \"job 0, forked by fio (child of rank 0)\", the rank's child is fio, and on a job the CHILD badge means forked by fio. Job j opens only testfile.j.0 and makes the timed reads and writes.",
+   "where": "who strip"
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "child process that a rank starts and waits for",
+   "where": "who strip legend"
+  },
+  {
+   "text": "caller box",
+   "where": "legend"
+  },
+  {
+   "text": "storage under test (--target)",
+   "where": "legend"
+  },
+  {
+   "text": "call or write",
+   "where": "legend"
+  },
+  {
+   "text": "read: data back",
+   "where": "legend"
+  },
+  {
+   "text": "timed span",
+   "where": "legend"
+  },
+  {
+   "text": "untimed",
+   "where": "legend"
+  },
+  {
+   "text": "1 Setup, untimed. Rank 0 makes r0/, checks O_DIRECT with a 4 KiB probe, then fio --create_only=1 writes 32 files of 8 GiB: 256 GiB per rank.",
+   "where": "caption s1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "1 Setup, untimed. Rank 0 starts a second fio for the write-throughput layout. It names the same 32 files, already there: filename_format has no $jobname.",
+   "where": "caption s2",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].outside"
+    }
+   ]
+  },
+  {
+   "text": "2 Prepare, untimed. Cache as-is: nothing is evicted. Rank 0 measures node 0's residency with mincore. Barrier, agreement, t0.",
+   "where": "caption p1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "3 read-throughput: after t0 rank 0 starts fio, fio forks 32 jobs, and job 0 reads through the 30 s ramp, which fio does not count.",
+   "where": "caption r1",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "3 read-throughput, timed: 300 s of 512 KiB O_DIRECT reads, 64 in flight per job. Rank 4's jobs read their own files, from their own start.",
+   "where": "caption r2",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "3 read-throughput: fio exits, and rank 0 reads its json+ output and 32 bandwidth logs from a temp directory ($TMPDIR, by default /tmp).",
+   "where": "caption r3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "4 write-throughput, timed: after the same untimed prepare and its own 30 s ramp, 300 s of 512 KiB O_DIRECT writes over the same files.",
+   "where": "caption w1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "5 Verify does nothing for fio.job. Teardown: rank 0 removes r0/ (keep=false, default).",
+   "where": "caption e1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "6 What the numbers mean: bytes and ops from fio's output, divided by the longest rank's IO window.",
+   "where": "caption m",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "All five panels at once (motion reduced). Read them in order: 1 setup, 2 prepare, 3 timed reads, 4 timed writes, 5 verify and teardown.",
+   "where": "caption (reduced motion)"
+  },
+  {
+   "text": "mount under test, one dir per rank",
+   "where": "panel 1 mount"
+  },
+  {
+   "text": "<target>/prism-fio-<run_id>/",
+   "where": "panel 1 root"
+  },
+  {
+   "text": "r0/  rank 0",
+   "where": "panel 1 row r0"
+  },
+  {
+   "text": "testfile.0.0",
+   "where": "panel 1 row t00"
+  },
+  {
+   "text": "testfile.1.0",
+   "where": "panel 1 row t10"
+  },
+  {
+   "text": "testfile.2.0 …",
+   "where": "panel 1 row tdots"
+  },
+  {
+   "text": "testfile.31.0",
+   "where": "panel 1 row t310"
+  },
+  {
+   "text": "r1/ r2/ r3/",
+   "where": "panel 1 row r1"
+  },
+  {
+   "text": "r4/  rank 4",
+   "where": "panel 1 row r4"
+  },
+  {
+   "text": "testfile.0.0 …",
+   "where": "panel 1 row r4t"
+  },
+  {
+   "text": "r5/ r6/ r7/",
+   "where": "panel 1 row r5"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 1 caller 0"
+  },
+  {
+   "text": "starts a new fio for each layout",
+   "where": "panel 1 caller 0 line 0"
+  },
+  {
+   "text": "fio (child of rank 0) · child process · node 0",
+   "where": "panel 1 caller 1"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 1 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "mkdir r0/",
+   "where": "panel 1 lane 0 syscalls"
+  },
+  {
+   "text": "under <target>/prism-fio-<run_id>/",
+   "where": "panel 1 lane 0 target"
+  },
+  {
+   "text": "open(O_DIRECT), write, read, unlink",
+   "where": "panel 1 lane 1 syscalls"
+  },
+  {
+   "text": "a 4 KiB probe file: O_DIRECT works",
+   "where": "panel 1 lane 1 target"
+  },
+  {
+   "text": "write testfile.0.0 … testfile.31.0",
+   "where": "panel 1 lane 2 syscalls"
+  },
+  {
+   "text": "--section=read-throughput: 32 files of 8 GiB",
+   "where": "panel 1 lane 2 target"
+  },
+  {
+   "text": "the same 32 files, already there",
+   "where": "panel 1 lane 3 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].outside"
+    }
+   ]
+  },
+  {
+   "text": "2nd fio, a new process: write-throughput",
+   "where": "panel 1 lane 3 target"
+  },
+  {
+   "text": "Rank 0 starts each fio as a child process and waits for it, fio --version first. Ranks 1 to 7 lay out their own 32 files at the same time: 256 GiB per rank, 2 TiB in this example. The ranks that finish first wait for the slowest.",
+   "where": "panel 1 note",
+   "sources": [
+    {
+     "src": "computed:8 ranks x 32 files x 8 GiB = 2048 GiB = 2 TiB in this example"
+    }
+   ]
+  },
+  {
+   "text": "Setup",
+   "where": "panel 1 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 1 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "mount under test, one dir per rank",
+   "where": "panel 2 mount"
+  },
+  {
+   "text": "<target>/prism-fio-<run_id>/",
+   "where": "panel 2 root"
+  },
+  {
+   "text": "r0/  rank 0",
+   "where": "panel 2 row r0"
+  },
+  {
+   "text": "testfile.0.0",
+   "where": "panel 2 row t00"
+  },
+  {
+   "text": "testfile.1.0",
+   "where": "panel 2 row t10"
+  },
+  {
+   "text": "testfile.2.0 …",
+   "where": "panel 2 row tdots"
+  },
+  {
+   "text": "testfile.31.0",
+   "where": "panel 2 row t310"
+  },
+  {
+   "text": "r1/ r2/ r3/",
+   "where": "panel 2 row r1"
+  },
+  {
+   "text": "r4/  rank 4",
+   "where": "panel 2 row r4"
+  },
+  {
+   "text": "testfile.0.0 …",
+   "where": "panel 2 row r4t"
+  },
+  {
+   "text": "r5/ r6/ r7/",
+   "where": "panel 2 row r5"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 2 caller 0"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 2 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    }
+   ]
+  },
+  {
+   "text": "stat each file of its share",
+   "where": "panel 2 lane 0 syscalls"
+  },
+  {
+   "text": "as-is: nothing is evicted",
+   "where": "panel 2 lane 0 target"
+  },
+  {
+   "text": "stat + open node 0's 128 files",
+   "where": "panel 2 lane 1 syscalls",
+   "sources": [
+    {
+     "src": "computed:4 ranks per node x numjobs=32 files per rank = 128 files on node 0, under SAMPLE_FILES=4096, so every file is measured"
+    }
+   ]
+  },
+  {
+   "text": "mincore asks node 0's page cache",
+   "where": "panel 2 lane 1 target"
+  },
+  {
+   "text": "Then a barrier, an agreement between all ranks, and each rank reads its own clock: t0. The residency is recorded, not held to a limit. The jobs use O_DIRECT, so a cached page does not serve their reads.",
+   "where": "panel 2 note",
+   "sources": [
+    {
+     "src": "explain.json:metrics[8].read"
+    }
+   ]
+  },
+  {
+   "text": "Prepare, before each section: cache as-is",
+   "where": "panel 2 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 2 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    }
+   ]
+  },
+  {
+   "text": "mount under test, one dir per rank",
+   "where": "panel 3 mount"
+  },
+  {
+   "text": "<target>/prism-fio-<run_id>/",
+   "where": "panel 3 root"
+  },
+  {
+   "text": "r0/  rank 0",
+   "where": "panel 3 row r0"
+  },
+  {
+   "text": "testfile.0.0",
+   "where": "panel 3 row t00"
+  },
+  {
+   "text": "testfile.1.0",
+   "where": "panel 3 row t10"
+  },
+  {
+   "text": "testfile.2.0 …",
+   "where": "panel 3 row tdots"
+  },
+  {
+   "text": "testfile.31.0",
+   "where": "panel 3 row t310"
+  },
+  {
+   "text": "r1/ r2/ r3/",
+   "where": "panel 3 row r1"
+  },
+  {
+   "text": "r4/  rank 4",
+   "where": "panel 3 row r4"
+  },
+  {
+   "text": "testfile.0.0 …",
+   "where": "panel 3 row r4t"
+  },
+  {
+   "text": "r5/ r6/ r7/",
+   "where": "panel 3 row r5"
+  },
+  {
+   "text": "job 0, forked by fio (child of rank 0) · child process · node 0",
+   "where": "panel 3 caller 0"
+  },
+  {
+   "text": "1 of the 32 jobs of rank 0's fio",
+   "where": "panel 3 caller 0 line 0"
+  },
+  {
+   "text": "job 0, forked by fio (child of rank 4) · child process · node 1",
+   "where": "panel 3 caller 1"
+  },
+  {
+   "text": "timed: the 300 s after the ramp and the drain",
+   "where": "panel 3 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "open(testfile.0.0, O_DIRECT)",
+   "where": "panel 3 lane 0 syscalls"
+  },
+  {
+   "text": "before the window, job j: testfile.j.0",
+   "where": "panel 3 lane 0 target",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "io_uring read 512 KiB, 64 in flight",
+   "where": "panel 3 lane 1 syscalls"
+  },
+  {
+   "text": "30 s ramp, before the window: not counted",
+   "where": "panel 3 lane 1 target"
+  },
+  {
+   "text": "io_uring read 512 KiB, 64 in flight",
+   "where": "panel 3 lane 2 syscalls"
+  },
+  {
+   "text": "300 s counted, wraps at end of file",
+   "where": "panel 3 lane 2 target"
+  },
+  {
+   "text": "open(r4/testfile.0.0, O_DIRECT)",
+   "where": "panel 3 lane 3 syscalls"
+  },
+  {
+   "text": "before the window, at its own start",
+   "where": "panel 3 lane 3 target",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    },
+    {
+     "src": "explain.json:metrics[5].read"
+    }
+   ]
+  },
+  {
+   "text": "io_uring read 512 KiB, 64 in flight",
+   "where": "panel 3 lane 4 syscalls"
+  },
+  {
+   "text": "30 s ramp, then 300 s counted",
+   "where": "panel 3 lane 4 target",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "rank 0:",
+   "where": "panel 3 strip 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 0 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "fio start-up + 30 s ramp",
+   "where": "panel 3 strip 0 seg 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "IO window, about 300 s",
+   "where": "panel 3 strip 0 seg 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "fio exits",
+   "where": "panel 3 strip 0 seg 3"
+  },
+  {
+   "text": "rank 4:",
+   "where": "panel 3 strip 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 1 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "its own start-up + 30 s ramp",
+   "where": "panel 3 strip 1 seg 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    },
+    {
+     "src": "explain.json:metrics[5].read"
+    }
+   ]
+  },
+  {
+   "text": "IO window, about 300 s",
+   "where": "panel 3 strip 1 seg 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "fio exits",
+   "where": "panel 3 strip 1 seg 3"
+  },
+  {
+   "text": "After t0 each rank starts its own fio, which forks 32 jobs. In each rank, jobs 1 to 31 do what job 0 does, each on its own testfile.j.0. Each green box is the window PRISM records for a rank, from its first job's counted start to its last job's end. Start-up and ramp go into start_lag_ns, and each rank starts on its own. fio exits, and rank 0 reads out.json and bw_bw.1.log to bw_bw.32.log from a temp directory ($TMPDIR, by default /tmp), not the target.",
+   "where": "panel 3 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    },
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "Timed: phase read-throughput",
+   "where": "panel 3 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: fio's IO window",
+   "where": "panel 3 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "mount under test, one dir per rank",
+   "where": "panel 4 mount"
+  },
+  {
+   "text": "<target>/prism-fio-<run_id>/",
+   "where": "panel 4 root"
+  },
+  {
+   "text": "r0/  rank 0",
+   "where": "panel 4 row r0"
+  },
+  {
+   "text": "testfile.0.0",
+   "where": "panel 4 row t00"
+  },
+  {
+   "text": "testfile.1.0",
+   "where": "panel 4 row t10"
+  },
+  {
+   "text": "testfile.2.0 …",
+   "where": "panel 4 row tdots"
+  },
+  {
+   "text": "testfile.31.0",
+   "where": "panel 4 row t310"
+  },
+  {
+   "text": "r1/ r2/ r3/",
+   "where": "panel 4 row r1"
+  },
+  {
+   "text": "r4/  rank 4",
+   "where": "panel 4 row r4"
+  },
+  {
+   "text": "testfile.0.0 …",
+   "where": "panel 4 row r4t"
+  },
+  {
+   "text": "r5/ r6/ r7/",
+   "where": "panel 4 row r5"
+  },
+  {
+   "text": "job 0, forked by fio (child of rank 0) · child process · node 0",
+   "where": "panel 4 caller 0"
+  },
+  {
+   "text": "timed: the 300 s after the ramp and the drain",
+   "where": "panel 4 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "open(testfile.0.0, O_DIRECT)",
+   "where": "panel 4 lane 0 syscalls"
+  },
+  {
+   "text": "before the window, the file just read",
+   "where": "panel 4 lane 0 target",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "io_uring write 512 KiB, 64 in flight",
+   "where": "panel 4 lane 1 syscalls"
+  },
+  {
+   "text": "30 s ramp, then 300 s counted",
+   "where": "panel 4 lane 1 target"
+  },
+  {
+   "text": "refill_buffers=1 puts fresh data in each buffer. The job file sets no fsync, so a server write-back cache can absorb the writes. The window rule is the one of the read phase, and fio's own start-up and ramp again go into start_lag_ns.",
+   "where": "panel 4 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Timed: phase write-throughput",
+   "where": "panel 4 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: fio's IO window",
+   "where": "panel 4 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "mount under test, one dir per rank",
+   "where": "panel 5 mount"
+  },
+  {
+   "text": "<target>/prism-fio-<run_id>/",
+   "where": "panel 5 root"
+  },
+  {
+   "text": "r0/  rank 0",
+   "where": "panel 5 row r0"
+  },
+  {
+   "text": "testfile.0.0",
+   "where": "panel 5 row t00"
+  },
+  {
+   "text": "testfile.1.0",
+   "where": "panel 5 row t10"
+  },
+  {
+   "text": "testfile.2.0 …",
+   "where": "panel 5 row tdots"
+  },
+  {
+   "text": "testfile.31.0",
+   "where": "panel 5 row t310"
+  },
+  {
+   "text": "r1/ r2/ r3/",
+   "where": "panel 5 row r1"
+  },
+  {
+   "text": "r4/  rank 4",
+   "where": "panel 5 row r4"
+  },
+  {
+   "text": "testfile.0.0 …",
+   "where": "panel 5 row r4t"
+  },
+  {
+   "text": "r5/ r6/ r7/",
+   "where": "panel 5 row r5"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 5 caller 0"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 5 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].timed"
+    }
+   ]
+  },
+  {
+   "text": "rmtree r0/",
+   "where": "panel 5 lane 0 syscalls"
+  },
+  {
+   "text": "keep=false (default)",
+   "where": "panel 5 lane 0 target"
+  },
+  {
+   "text": "rmdir prism-fio-<run_id>",
+   "where": "panel 5 lane 1 syscalls"
+  },
+  {
+   "text": "whichever rank finds it empty",
+   "where": "panel 5 lane 1 target"
+  },
+  {
+   "text": "verify does nothing for fio.job: PRISM does not check the data. A job file can add fio's own verify= options, and a mismatch then fails the run with exit 4.",
+   "where": "panel 5 note"
+  },
+  {
+   "text": "Verify and teardown",
+   "where": "panel 5 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].name"
+    },
+    {
+     "src": "explain.json:phases[4].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 5 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].timed"
+    }
+   ]
+  },
+  {
+   "text": "throughput_bps",
+   "where": "meaning 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].name"
+    }
+   ]
+  },
+  {
+   "text": "bytes fio moved on all ranks / the longest rank's IO window (green box). Higher is better. Start-up and the 30 s ramp are not in it.",
+   "where": "meaning 0 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[0].read"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s (IOPS)",
+   "where": "meaning 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].name"
+    }
+   ]
+  },
+  {
+   "text": "IO requests per second over the same window. Each request here is 512 KiB.",
+   "where": "meaning 1 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].formula"
+    }
+   ]
+  },
+  {
+   "text": "latency p50 / p99",
+   "where": "meaning 2 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].name"
+    }
+   ]
+  },
+  {
+   "text": "percentiles of fio's completion-latency bins over all jobs and ranks: one IO request each. Leaves out fio's submission latency.",
+   "where": "meaning 2 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].formula"
+    },
+    {
+     "src": "explain.json:metrics[2].read"
+    }
+   ]
+  },
+  {
+   "text": "steady / peak 1 s",
+   "where": "meaning 3 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4].name"
+    }
+   ]
+  },
+  {
+   "text": "from fio's 1 s bandwidth logs, each rank placed at its own start. Steady far below peak means a buffer or a credit ran out.",
+   "where": "meaning 3 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4].formula"
+    },
+    {
+     "src": "explain.json:metrics[4].read"
+    }
+   ]
+  },
+  {
+   "text": "straggler_ratio",
+   "where": "meaning 4 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[7].name"
+    }
+   ]
+  },
+  {
+   "text": "the typical rank's rate over the slowest rank's. A slow rank shows as fewer bytes, a longer drain, or both.",
+   "where": "meaning 4 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[7].formula"
+    },
+    {
+     "src": "explain.json:metrics[7].read"
+    }
+   ]
+  },
+  {
+   "text": "start_lag_ns",
+   "where": "meaning 5 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5].name"
+    }
+   ]
+  },
+  {
+   "text": "per rank, t0 to its first counted IO, ramp included. Its spread goes into skew_bound_ns.",
+   "where": "meaning 5 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5].formula"
+    },
+    {
+     "src": "explain.json:metrics[5].read"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "panel 6 title"
+  },
+  {
+   "text": "Drawn at defaults: job=fast (size=8G, numjobs=32, ioengine=io_uring, direct=1, bs=512K, iodepth=64, ramp_time=30s, runtime=300, time_based=1), keep=false, node_sweep unset. The full and tiny jobs add 4 KiB random and mixed sections and are not drawn.",
+   "where": "footer",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1135 @@
+{
+ "name": "data.write",
+ "style": "story",
+ "inputs_sha256": "b266012e38b0329f1db2346797b330ae0f2cb6f58df3d552536e5d8f42e57972",
+ "loop_s": 32,
+ "checkpoints": [
+  1.5,
+  4,
+  6.3,
+  9.3,
+  12.5,
+  15.5,
+  18.5,
+  20.8,
+  23.5,
+  26.8,
+  30
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 3,
+   "beat": "s1"
+  },
+  {
+   "t0": 3,
+   "t1": 5,
+   "beat": "s2"
+  },
+  {
+   "t0": 5,
+   "t1": 7.5,
+   "beat": "p1"
+  },
+  {
+   "t0": 7.5,
+   "t1": 11,
+   "beat": "w1"
+  },
+  {
+   "t0": 11,
+   "t1": 14,
+   "beat": "w2"
+  },
+  {
+   "t0": 14,
+   "t1": 17,
+   "beat": "w3"
+  },
+  {
+   "t0": 17,
+   "t1": 20,
+   "beat": "w4"
+  },
+  {
+   "t0": 20,
+   "t1": 21.5,
+   "beat": "w5"
+  },
+  {
+   "t0": 21.5,
+   "t1": 25.5,
+   "beat": "v1"
+  },
+  {
+   "t0": 25.5,
+   "t1": 28,
+   "beat": "t1"
+  },
+  {
+   "t0": 28,
+   "t1": 32,
+   "beat": "m"
+  }
+ ],
+ "labels": [
+  {
+   "text": "data.write: what one run does, panel by panel",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Ranks write whole 64 MiB files, each rank into its own directory, and make each one durable with fsync. The drawn job uses a target every node mounts. A node-local target also runs, one dataset root per node. Panels play in order. The blue bar says what is happening now. All values are defaults.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls at the same time, each on its own 4 files in its own directory.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "Each rank makes its own system calls from Python: os.open, os.write, os.fsync, os.close. data.write starts no thread, fork, or child process, has no GPU or torch code, and requires nothing.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "caller box",
+   "where": "legend"
+  },
+  {
+   "text": "storage under test (--target)",
+   "where": "legend"
+  },
+  {
+   "text": "call or write",
+   "where": "legend"
+  },
+  {
+   "text": "read: data back",
+   "where": "legend"
+  },
+  {
+   "text": "timed span",
+   "where": "legend"
+  },
+  {
+   "text": "untimed",
+   "where": "legend"
+  },
+  {
+   "text": "1 Setup, untimed. Each rank calls mkdir on the dataset root (all but the first to get there get EEXIST, ignored), finds no manifest, then makes its own directory: d0/, d4/.",
+   "where": "caption s1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "1 Setup, untimed. Each rank builds, in memory, the 64 MiB seeded pool that every file is cut from. No file is written yet.",
+   "where": "caption s2"
+  },
+  {
+   "text": "2 Prepare, untimed. cache=as-is: nothing is dropped. Each node's lowest rank stats the files of the run's workdir for a residency reading. Barrier, t0.",
+   "where": "caption p1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "3 write-67108864, op 1 of 4, timed: rank 0 creates and writes d0/f0. At the same time rank 4 writes d4/f16.",
+   "where": "caption w1",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].name"
+    }
+   ]
+  },
+  {
+   "text": "3 write-67108864, op 2 of 4, timed: rank 0 writes d0/f1. Rank 4 writes d4/f17. Each op: open, 64 writes of 1 MiB, fsync, close.",
+   "where": "caption w2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "3 write-67108864, op 3 of 4, timed: f2 and f18. fsync waits until the node has written the file's dirty pages back. The close ends the span.",
+   "where": "caption w3",
+   "sources": [
+    {
+     "src": "explain.json:at_32_nodes.reading"
+    }
+   ]
+  },
+  {
+   "text": "3 write-67108864, op 4 of 4, timed: f3 and f19. Before each op after the first, the rank checks the 300 s stonewall.",
+   "where": "caption w4"
+  },
+  {
+   "text": "3 write-67108864: 4 files done, t1. A rank never rewrites a file, so each rank stops after its 4 files, at its own t1.",
+   "where": "caption w5"
+  },
+  {
+   "text": "4 Verify, untimed. Each rank rereads its own 4 files, buffered, and compares blake2b digests. The pages may come from its node's page cache.",
+   "where": "caption v1",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    },
+    {
+     "src": "explain.json:measures.details[9]"
+    }
+   ]
+  },
+  {
+   "text": "5 Teardown, untimed. Each rank unlinks its own 4 files by name, then removes its directory and the root, each only if empty.",
+   "where": "caption t1",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "What the numbers mean: throughput = all bytes written / the longest rank window. Latency = one span, open to close, per file.",
+   "where": "caption m",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[5].read"
+    }
+   ]
+  },
+  {
+   "text": "All five panels at once (motion reduced). Read them in order: 1 setup, 2 prepare, 3 timed writes, 4 verify, 5 teardown.",
+   "where": "caption (reduced motion)"
+  },
+  {
+   "text": "a shared mount here, such as NFS or Lustre",
+   "where": "panel 1 mount",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-data-<run_id>/",
+   "where": "panel 1 root"
+  },
+  {
+   "text": "d0/  rank 0's dir",
+   "where": "panel 1 row d0"
+  },
+  {
+   "text": "d1/  rank 1's dir",
+   "where": "panel 1 row d1"
+  },
+  {
+   "text": "d2/  rank 2's dir",
+   "where": "panel 1 row d2"
+  },
+  {
+   "text": "d3/  rank 3's dir",
+   "where": "panel 1 row d3"
+  },
+  {
+   "text": "no data file yet",
+   "where": "panel 1 row nofile"
+  },
+  {
+   "text": "d4/  rank 4's dir",
+   "where": "panel 1 row d4"
+  },
+  {
+   "text": "d5/  rank 5's dir",
+   "where": "panel 1 row d5"
+  },
+  {
+   "text": "d6/  rank 6's dir",
+   "where": "panel 1 row d6"
+  },
+  {
+   "text": "d7/  rank 7's dir",
+   "where": "panel 1 row d7"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 1 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 1 caller 1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "panel 1 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "mkdir(root)",
+   "where": "panel 1 lane 0 syscalls"
+  },
+  {
+   "text": "EEXIST for all but the first to get there",
+   "where": "panel 1 lane 0 target"
+  },
+  {
+   "text": "open(prism-dataset.json)",
+   "where": "panel 1 lane 1 syscalls"
+  },
+  {
+   "text": "ENOENT, and for its set-aside copy too",
+   "where": "panel 1 lane 1 target"
+  },
+  {
+   "text": "mkdir(d0/)",
+   "where": "panel 1 lane 2 syscalls"
+  },
+  {
+   "text": "rank 0's own directory, empty",
+   "where": "panel 1 lane 2 target"
+  },
+  {
+   "text": "the same, then mkdir(d4/)",
+   "where": "panel 1 lane 3 syscalls"
+  },
+  {
+   "text": "each rank makes only its own directory",
+   "where": "panel 1 lane 3 target"
+  },
+  {
+   "text": "Also untimed: each rank builds the seeded pool in memory, 64 MiB plus one 1 MiB block, that every file is cut from (seed=0). A manifest whose params differ from the run's would fail setup (exit 2).",
+   "where": "panel 1 note"
+  },
+  {
+   "text": "Setup",
+   "where": "panel 1 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 1 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "a shared mount here, such as NFS or Lustre",
+   "where": "panel 2 mount",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/",
+   "where": "panel 2 root"
+  },
+  {
+   "text": "prism-<run_id>/  workdir",
+   "where": "panel 2 row wd"
+  },
+  {
+   "text": "prism-data-<run_id>/  dataset",
+   "where": "panel 2 row ds"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 2 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 2 caller 1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "panel 2 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    }
+   ]
+  },
+  {
+   "text": "walk the workdir, stat its files",
+   "where": "panel 2 lane 0 syscalls"
+  },
+  {
+   "text": "node 0's lowest rank: a residency reading",
+   "where": "panel 2 lane 0 target",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "the same for node 1",
+   "where": "panel 2 lane 1 syscalls"
+  },
+  {
+   "text": "rank 4 is node 1's lowest rank",
+   "where": "panel 2 lane 1 target",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Nothing is dropped or warmed. The dataset is not under the workdir, so the reading says nothing about it. A barrier and an agreement between ranks come right before t0.",
+   "where": "panel 2 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Prepare: cache=as-is",
+   "where": "panel 2 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 2 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    }
+   ]
+  },
+  {
+   "text": "a shared mount here, such as NFS or Lustre",
+   "where": "panel 3 mount",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-data-<run_id>/",
+   "where": "panel 3 root"
+  },
+  {
+   "text": "d0/  rank 0 writes",
+   "where": "panel 3 row d0"
+  },
+  {
+   "text": "f0-s67108864.bin  op 1 creates it",
+   "where": "panel 3 row f0"
+  },
+  {
+   "text": "f1-s67108864.bin  op 2 creates it",
+   "where": "panel 3 row f1"
+  },
+  {
+   "text": "f2-s67108864.bin  op 3 creates it",
+   "where": "panel 3 row f2"
+  },
+  {
+   "text": "f3-s67108864.bin  op 4 creates it",
+   "where": "panel 3 row f3"
+  },
+  {
+   "text": "d1/ d2/ d3/  ranks 1 to 3, the same",
+   "where": "panel 3 row d13",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "d4/  rank 4 writes",
+   "where": "panel 3 row d4"
+  },
+  {
+   "text": "f16-s67108864.bin  op 1 creates it",
+   "where": "panel 3 row f16"
+  },
+  {
+   "text": "f17-s67108864.bin  op 2 creates it",
+   "where": "panel 3 row f17"
+  },
+  {
+   "text": "f18-s67108864.bin  op 3 creates it",
+   "where": "panel 3 row f18"
+  },
+  {
+   "text": "f19-s67108864.bin  op 4 creates it",
+   "where": "panel 3 row f19"
+  },
+  {
+   "text": "d5/ d6/ d7/  ranks 5 to 7, the same",
+   "where": "panel 3 row d57",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "a file exists from its op to teardown",
+   "where": "panel 3 row life",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 3 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "one file per op, in order",
+   "where": "panel 3 caller 0 line 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 3 caller 1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "inside one op's span",
+   "where": "panel 3 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "open(O_WRONLY|O_CREAT|O_TRUNC)",
+   "where": "panel 3 lane 0 syscalls"
+  },
+  {
+   "text": "creates d0/f<g>, with O_CLOEXEC",
+   "where": "panel 3 lane 0 target"
+  },
+  {
+   "text": "write(fd, 1 MiB) x64",
+   "where": "panel 3 lane 1 syscalls"
+  },
+  {
+   "text": "64 MiB into node 0's page cache (buffered)",
+   "where": "panel 3 lane 1 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "fsync(fd)",
+   "where": "panel 3 lane 2 syscalls"
+  },
+  {
+   "text": "waits until the storage holds the file",
+   "where": "panel 3 lane 2 target",
+   "sources": [
+    {
+     "src": "explain.json:at_32_nodes.reading"
+    }
+   ]
+  },
+  {
+   "text": "close(fd)",
+   "where": "panel 3 lane 3 syscalls"
+  },
+  {
+   "text": "the op's span ends after it",
+   "where": "panel 3 lane 3 target"
+  },
+  {
+   "text": "the same calls, on its own clock",
+   "where": "panel 3 lane 4 syscalls"
+  },
+  {
+   "text": "d4/f16 to f19, from node 1",
+   "where": "panel 3 lane 4 target"
+  },
+  {
+   "text": "rank 0:",
+   "where": "panel 3 strip 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 0 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "d0/f0",
+   "where": "panel 3 strip 0 seg 1"
+  },
+  {
+   "text": "d0/f1",
+   "where": "panel 3 strip 0 seg 2"
+  },
+  {
+   "text": "d0/f2",
+   "where": "panel 3 strip 0 seg 3"
+  },
+  {
+   "text": "d0/f3",
+   "where": "panel 3 strip 0 seg 4"
+  },
+  {
+   "text": "t1: rank 0's own",
+   "where": "panel 3 strip 0 seg 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 4:",
+   "where": "panel 3 strip 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 1 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "d4/f16",
+   "where": "panel 3 strip 1 seg 1"
+  },
+  {
+   "text": "d4/f17",
+   "where": "panel 3 strip 1 seg 2"
+  },
+  {
+   "text": "d4/f18",
+   "where": "panel 3 strip 1 seg 3"
+  },
+  {
+   "text": "d4/f19",
+   "where": "panel 3 strip 1 seg 4"
+  },
+  {
+   "text": "t1: rank 4's own",
+   "where": "panel 3 strip 1 seg 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Each green box is one timed span: open, 64 writes, fsync, close. Box widths only show that spans differ. Each rank ends at its own t1. The small gaps are loop work: in the window t0 to t1, so in throughput, but in no latency. duration_s=300 (default) only caps the phase.",
+   "where": "panel 3 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Timed writes: phase write-67108864",
+   "where": "panel 3 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: one span per file",
+   "where": "panel 3 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "a shared mount here, such as NFS or Lustre",
+   "where": "panel 4 mount",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-data-<run_id>/",
+   "where": "panel 4 root"
+  },
+  {
+   "text": "d0/  rank 0 writes",
+   "where": "panel 4 row d0"
+  },
+  {
+   "text": "f0-s67108864.bin",
+   "where": "panel 4 row f0"
+  },
+  {
+   "text": "f1-s67108864.bin",
+   "where": "panel 4 row f1"
+  },
+  {
+   "text": "f2-s67108864.bin",
+   "where": "panel 4 row f2"
+  },
+  {
+   "text": "f3-s67108864.bin",
+   "where": "panel 4 row f3"
+  },
+  {
+   "text": "d1/  rank 1 writes",
+   "where": "panel 4 row d1"
+  },
+  {
+   "text": "d2/  rank 2 writes",
+   "where": "panel 4 row d2"
+  },
+  {
+   "text": "d3/  rank 3 writes",
+   "where": "panel 4 row d3"
+  },
+  {
+   "text": "d4/  rank 4 writes",
+   "where": "panel 4 row d4"
+  },
+  {
+   "text": "f16-s67108864.bin",
+   "where": "panel 4 row f16"
+  },
+  {
+   "text": "f17-s67108864.bin",
+   "where": "panel 4 row f17"
+  },
+  {
+   "text": "f18-s67108864.bin",
+   "where": "panel 4 row f18"
+  },
+  {
+   "text": "f19-s67108864.bin",
+   "where": "panel 4 row f19"
+  },
+  {
+   "text": "d5/  rank 5 writes",
+   "where": "panel 4 row d5"
+  },
+  {
+   "text": "d6/  rank 6 writes",
+   "where": "panel 4 row d6"
+  },
+  {
+   "text": "d7/  rank 7 writes",
+   "where": "panel 4 row d7"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 4 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 4 caller 1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "panel 4 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].timed"
+    }
+   ]
+  },
+  {
+   "text": "open(d0/f<g>, O_RDONLY)",
+   "where": "panel 4 lane 0 syscalls"
+  },
+  {
+   "text": "a call on the mount, for f0 to f3",
+   "where": "panel 4 lane 0 target"
+  },
+  {
+   "text": "readv(fd, 1 MiB) until EOF",
+   "where": "panel 4 lane 1 syscalls"
+  },
+  {
+   "text": "may come from node 0's page cache",
+   "where": "panel 4 lane 1 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[9]"
+    }
+   ]
+  },
+  {
+   "text": "close(fd); compare blake2b",
+   "where": "panel 4 lane 2 syscalls"
+  },
+  {
+   "text": "with the seeded payload",
+   "where": "panel 4 lane 2 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[9]"
+    }
+   ]
+  },
+  {
+   "text": "the same for d4/f16 to f19",
+   "where": "panel 4 lane 3 syscalls"
+  },
+  {
+   "text": "may come from node 1's page cache",
+   "where": "panel 4 lane 3 target"
+  },
+  {
+   "text": "Verify reads buffered on the node that wrote the files, and prepare dropped nothing, so the pages may come from its page cache: it checks what the client wrote, not what the storage kept. Each rank compares each file's blake2b digest with the seeded payload. A file that differs fails the run with verify_mismatch (exit 4).",
+   "where": "panel 4 note",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[9]"
+    }
+   ]
+  },
+  {
+   "text": "Verify",
+   "where": "panel 4 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: checks, not in rate",
+   "where": "panel 4 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].timed"
+    }
+   ]
+  },
+  {
+   "text": "a shared mount here, such as NFS or Lustre",
+   "where": "panel 5 mount",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-data-<run_id>/",
+   "where": "panel 5 root"
+  },
+  {
+   "text": "d0/  rmdir if empty",
+   "where": "panel 5 row d0"
+  },
+  {
+   "text": "f0 to f3  unlink by name",
+   "where": "panel 5 row f0"
+  },
+  {
+   "text": "d1/ d2/ d3/  ranks 1 to 3",
+   "where": "panel 5 row d13"
+  },
+  {
+   "text": "d4/  rmdir if empty",
+   "where": "panel 5 row d4"
+  },
+  {
+   "text": "f16 to f19  unlink",
+   "where": "panel 5 row f16"
+  },
+  {
+   "text": "d5/ d6/ d7/  ranks 5 to 7",
+   "where": "panel 5 row d57"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 5 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 5 caller 1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "panel 5 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].timed"
+    }
+   ]
+  },
+  {
+   "text": "unlink(d0/f<g>) x4",
+   "where": "panel 5 lane 0 syscalls"
+  },
+  {
+   "text": "its own f0 to f3, by name: no listing",
+   "where": "panel 5 lane 0 target"
+  },
+  {
+   "text": "rmdir(d0/), rmdir(root)",
+   "where": "panel 5 lane 1 syscalls"
+  },
+  {
+   "text": "only if empty: ENOTEMPTY is ignored",
+   "where": "panel 5 lane 1 target"
+  },
+  {
+   "text": "the same for d4/f16 to f19",
+   "where": "panel 5 lane 2 syscalls"
+  },
+  {
+   "text": "then rmdir(d4/) and the root",
+   "where": "panel 5 lane 2 target"
+  },
+  {
+   "text": "keep=false and no dataset_dir (defaults), so nothing of the dataset is left. No rank waits for another: a directory that is not yet empty is skipped, and the rank that empties it last removes it.",
+   "where": "panel 5 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "Teardown",
+   "where": "panel 5 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 5 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].timed"
+    }
+   ]
+  },
+  {
+   "text": "throughput_bps",
+   "where": "meaning 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].name"
+    }
+   ]
+  },
+  {
+   "text": "all bytes written by all ranks / the longest rank window (t1 - t0). Each rank has its own t1. In this example one phase writes 8 x 4 x 64 MiB = 2 GiB. Higher is better.",
+   "where": "meaning 0 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "computed:8 ranks * 4 files * 67108864 B = 2147483648 B = 2 GiB"
+    }
+   ]
+  },
+  {
+   "text": "latency p50 / p99",
+   "where": "meaning 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5].name"
+    }
+   ]
+  },
+  {
+   "text": "nearest-rank percentiles of the spans (green boxes) of all ranks: one whole file, open to close. 32 samples here, so p99 is null. It needs 100.",
+   "where": "meaning 1 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5].formula"
+    },
+    {
+     "src": "explain.json:metrics[5].read"
+    },
+    {
+     "src": "computed:8 ranks * 4 ops = 32 samples; nearest_rank gives None for p=0.99 when n*1 < 100"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s",
+   "where": "meaning 2 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4].name"
+    }
+   ]
+  },
+  {
+   "text": "whole files written per second over all ranks.",
+   "where": "meaning 2 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4].read"
+    }
+   ]
+  },
+  {
+   "text": "straggler_ratio",
+   "where": "meaning 3 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[6].name"
+    }
+   ]
+  },
+  {
+   "text": "the slowest rank's duration over the lower median, when every rank wrote its 4 files before the 300 s stonewall.",
+   "where": "meaning 3 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[6].formula"
+    },
+    {
+     "src": "explain.json:metrics[6].read"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "panel 6 title"
+  },
+  {
+   "text": "Drawn at defaults: file_size=64 MiB, files_per_rank=4, block_size=1 MiB, io_mode=buffered, durability=fsync, truncate=true, layout=per_rank, duration_s=300, seed=0. Off by default and not drawn: O_DIRECT, durability=close or none, truncate=false, layout=shared, keep=true and its manifest.",
+   "where": "footer"
+  }
+ ]
+}

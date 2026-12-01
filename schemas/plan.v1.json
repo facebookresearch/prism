@@ -1,0 +1,418 @@
+{
+  "$defs": {
+    "AnchorSpec": {
+      "additionalProperties": false,
+      "description": "The plan's anchor: one cell, `scenario` with `params` on `ranks` ranks\nagainst the plan target named `target`, that runs once before every other job\nof the plan and once after them, so a change of the system while the plan ran\nshows as a difference between the two runs. Unknown fields fail validation.",
+      "properties": {
+        "params": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Params",
+          "type": "object"
+        },
+        "ranks": {
+          "exclusiveMinimum": 0,
+          "title": "Ranks",
+          "type": "integer"
+        },
+        "scenario": {
+          "title": "Scenario",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario",
+        "target",
+        "ranks"
+      ],
+      "title": "AnchorSpec",
+      "type": "object"
+    },
+    "Criterion": {
+      "additionalProperties": false,
+      "description": "A bound on one metric of one phase of a job: `metric op value unit`, checked\non the `aggregate` of the metric over the job's repeats, on runs whose timing is\n`good` unless `timing` is `any`. `metric` names a `CRITERION_METRICS` entry, or\na `semantics.<property>.<field>` metric that reads the record's checks of one\nPOSIX property instead of a phase field, and `unit` a `UNITS` entry of the\nsame dimension, which `validate_plan` checks.\n\nWith `baseline_target`, a plan target name, the criterion is an A/B check\n(docs/qualification.md): it bounds `aggregate(metric on the job's target) /\naggregate(metric on baseline_target)`, in unit `ratio`, or with `compare`\n`difference` the first aggregate minus the second, in a unit of the metric's\ndimension. `vary` names the `mount_options` keys or `fs_type` the comparison\nmeans to change, `clients` permits a client difference without requiring one,\n`toolchain` permits a difference in the tool binaries the same way, and `\"*\"`\naccepts any mount difference, as between NFS and a FUSE mount.\n\n`plane` names the storage use the criterion's requirement belongs to, and\nchanges no judgment. `value` is finite. Unknown fields fail validation.",
+      "properties": {
+        "aggregate": {
+          "enum": [
+            "min",
+            "median",
+            "max"
+          ],
+          "title": "Aggregate",
+          "type": "string"
+        },
+        "baseline_target": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Baseline Target"
+        },
+        "compare": {
+          "default": "ratio",
+          "enum": [
+            "ratio",
+            "difference"
+          ],
+          "title": "Compare",
+          "type": "string"
+        },
+        "job": {
+          "title": "Job",
+          "type": "string"
+        },
+        "metric": {
+          "title": "Metric",
+          "type": "string"
+        },
+        "op": {
+          "enum": [
+            ">=",
+            "<="
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "phase": {
+          "title": "Phase",
+          "type": "string"
+        },
+        "plane": {
+          "anyOf": [
+            {
+              "enum": [
+                "workspace",
+                "environment",
+                "record",
+                "coordination",
+                "artifact",
+                "lifecycle"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Plane"
+        },
+        "timing": {
+          "default": "good",
+          "enum": [
+            "good",
+            "any"
+          ],
+          "title": "Timing",
+          "type": "string"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "vary": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Vary",
+          "type": "array"
+        }
+      },
+      "required": [
+        "job",
+        "phase",
+        "metric",
+        "op",
+        "value",
+        "unit",
+        "aggregate"
+      ],
+      "title": "Criterion",
+      "type": "object"
+    },
+    "NeighborSpec": {
+      "additionalProperties": false,
+      "description": "A second load that runs inside the job, on `ranks` of the job's ranks, while\nthe job's own scenario, the victim, runs on the rest. The neighbor runs\n`scenario` with `params` against `target`, the victim's target when None.\n`separate_nodes` gives the neighbor its own nodes, and `same_nodes` gives it the\nsame share of every node. The victim starts `lead_s` after the neighbor, and the\nneighbor runs `tail_s` past the victim's `duration_s`. `qos_cap_bps` is the\ntarget's QoS cap, which the record compares with the neighbor's throughput.\nEvery number is finite. Unknown fields fail validation.",
+      "properties": {
+        "lead_s": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 1000000,
+          "title": "Lead S",
+          "type": "number"
+        },
+        "params": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Params",
+          "type": "object"
+        },
+        "placement": {
+          "default": "separate_nodes",
+          "enum": [
+            "separate_nodes",
+            "same_nodes"
+          ],
+          "title": "Placement",
+          "type": "string"
+        },
+        "qos_cap_bps": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Qos Cap Bps"
+        },
+        "ranks": {
+          "minimum": 1,
+          "title": "Ranks",
+          "type": "integer"
+        },
+        "scenario": {
+          "title": "Scenario",
+          "type": "string"
+        },
+        "tail_s": {
+          "default": 1.0,
+          "maximum": 1000000,
+          "minimum": 0,
+          "title": "Tail S",
+          "type": "number"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        }
+      },
+      "required": [
+        "ranks",
+        "scenario"
+      ],
+      "title": "NeighborSpec",
+      "type": "object"
+    },
+    "PlanDefaults": {
+      "additionalProperties": false,
+      "description": "The `params`, `ranks`, and `repeat` a plan's jobs take when they leave them\nunset. Unknown fields fail validation.",
+      "properties": {
+        "params": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Params",
+          "type": "object"
+        },
+        "ranks": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ranks"
+        },
+        "repeat": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "title": "Repeat",
+          "type": "integer"
+        }
+      },
+      "title": "PlanDefaults",
+      "type": "object"
+    },
+    "PlanJob": {
+      "additionalProperties": false,
+      "description": "One named job of a plan: run `scenario` with `params` on `ranks` ranks against\nthe plan target named `target`, or a list of target names, `repeat` times. No\ntwo jobs of a plan share a `name`, which `validate_plan` checks.\n`matrix` maps a param name, or `ranks`, to the values to sweep, and the job runs\nonce per combination. A matrix value wins over `params` and `ranks`, and a job\nkey wins over the plan defaults, param by param. `neighbor` runs beside the job\nas in a JobSpec, with target names in `neighbor.target`. Unknown fields fail\nvalidation.",
+      "properties": {
+        "matrix": {
+          "additionalProperties": {
+            "items": {},
+            "minItems": 1,
+            "type": "array"
+          },
+          "default": {},
+          "title": "Matrix",
+          "type": "object"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "neighbor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NeighborSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "params": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Params",
+          "type": "object"
+        },
+        "ranks": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ranks"
+        },
+        "repeat": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "title": "Repeat",
+          "type": "integer"
+        },
+        "scenario": {
+          "title": "Scenario",
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "title": "Target"
+        }
+      },
+      "required": [
+        "name",
+        "scenario",
+        "target"
+      ],
+      "title": "PlanJob",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A qualification plan: the `jobs` to run on the named `targets`, each target\na directory path, or null when the site profile's `mounts` give it, the\n`criteria` their records must meet, and an optional `anchor`. `intent` is the\nrequest in prose that the plan answers. Unknown fields fail validation.",
+  "properties": {
+    "anchor": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AnchorSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "criteria": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Criterion"
+      },
+      "title": "Criteria",
+      "type": "array"
+    },
+    "defaults": {
+      "$ref": "#/$defs/PlanDefaults",
+      "default": {
+        "params": {},
+        "ranks": null,
+        "repeat": 1
+      }
+    },
+    "intent": {
+      "title": "Intent",
+      "type": "string"
+    },
+    "jobs": {
+      "items": {
+        "$ref": "#/$defs/PlanJob"
+      },
+      "minItems": 1,
+      "title": "Jobs",
+      "type": "array"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "schema": {
+      "const": "prism.plan/v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "targets": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Targets",
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema",
+    "name",
+    "intent",
+    "targets",
+    "jobs"
+  ],
+  "title": "QualificationPlan",
+  "type": "object"
+}

@@ -1,0 +1,550 @@
+{
+ "name": "swarm.sqlite",
+ "title": "swarm.sqlite: SQLite commits from every rank, call by call",
+ "titleSrc": [
+  "facts:title",
+  "facts:one_liner"
+ ],
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1, each with its own database (share=private, default). Ranks 1 to 3 and 5 to 7 commit to their own databases at the same time, and no rank waits for another between ops.",
+  "follows_src": [
+   "facts:measures.details[8]"
+  ],
+  "notes": [
+   {
+    "text": "Each rank is one CPU process. It calls Python's sqlite3 module, and the SQLite library makes every file call of a commit inside that process: at the defaults no thread, no child process, no GPU (requires is empty).",
+    "src": [
+     "facts:measures.details[3]"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true,
+    "src": [
+     "facts:measures.details[3]"
+    ]
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true,
+    "src": [
+     "facts:measures.details[3]"
+    ]
+   }
+  ]
+ },
+ "desc": "Sequence diagram of swarm.sqlite at its defaults, drawn for 8 ranks on 2 nodes. Rank 0 on node 0 and rank 4 on node 1 each use their own database on the shared filesystem server. Setup creates each database with tables counter, rows, and identity and opens one connection in WAL mode. In the timed phase txn each op is one transaction: BEGIN IMMEDIATE takes fcntl locks on the -shm file, UPDATE and INSERT make no file call from op 2 on, and COMMIT writes the changed pages, 2 frames for most commits, to the -wal file through node 0's page cache and calls fdatasync, which sends them to the server. The first op also creates the -wal and -shm files and reads the database's pages, which may come from node 0's page cache. Verify checks the database through a new read-only connection, which reads its pages from the -wal and the database file, maybe from node 0's page cache. Teardown closes the connection, which checkpoints the -wal pages into the database and removes the WAL files, and rank 0 removes db/.",
+ "legend": [
+  [
+   "meta",
+   "metadata or lock call"
+  ],
+  [
+   "write",
+   "write: data goes out"
+  ],
+  [
+   "cread",
+   "read that may come from the node's page cache"
+  ]
+ ],
+ "legendSrc": [
+  "facts:measures.details[4]",
+  "facts:measures.details[5]"
+ ],
+ "timing": {
+  "row": 1.9,
+  "head": 1.3,
+  "hold": 4
+ },
+ "lanes": [
+  {
+   "id": "r0",
+   "x": 190,
+   "caller": "r0",
+   "w": 126
+  },
+  {
+   "id": "pc",
+   "x": 322,
+   "cache": true,
+   "node": 0,
+   "label": "page cache of node 0",
+   "w": 110,
+   "src": [
+    "facts:measures.details[4]",
+    "facts:measures.details[9]"
+   ]
+  },
+  {
+   "id": "r4",
+   "x": 463,
+   "caller": "r4",
+   "w": 120
+  }
+ ],
+ "nodes": [
+  {
+   "node": 0,
+   "x0": 126,
+   "x1": 390,
+   "note": {
+    "text": "ranks 1-3 too"
+   }
+  },
+  {
+   "node": 1,
+   "x0": 400,
+   "x1": 528,
+   "note": {
+    "text": "ranks 5-7 too"
+   }
+  }
+ ],
+ "server": {
+  "x": 742,
+  "x0": 540,
+  "title": "shared filesystem server: db/",
+  "sub": "NFS or Lustre, seen by every node: the --target mount",
+  "src": [
+   "facts:runs_on.requirements[3]"
+  ],
+  "tree": [
+   {
+    "id": "root",
+    "path": "<target>/prism-<run_id>/db/",
+    "note": "teardown removes",
+    "noteX": 792
+   },
+   {
+    "id": "r0db",
+    "path": "├ r00000.sqlite",
+    "note": "rank 0's database",
+    "noteX": 760
+   },
+   {
+    "id": "r0wal",
+    "path": "├ r00000.sqlite-wal",
+    "note": "log; op 1 to close",
+    "noteX": 760,
+    "src": [
+     "facts:measures.details[5]",
+     "facts:measures.details[7]"
+    ]
+   },
+   {
+    "id": "r0shm",
+    "path": "├ r00000.sqlite-shm",
+    "note": "WAL index; op 1 to close",
+    "noteX": 760,
+    "src": [
+     "facts:measures.details[4]",
+     "facts:measures.details[5]",
+     "facts:measures.details[7]"
+    ]
+   },
+   {
+    "id": "r13",
+    "path": "├ r0000[1-3].sqlite*",
+    "note": "ranks 1-3, node 0",
+    "noteX": 760
+   },
+   {
+    "id": "r4db",
+    "path": "├ r00004.sqlite*",
+    "note": "rank 4, node 1",
+    "noteX": 760
+   },
+   {
+    "id": "r57",
+    "path": "└ r0000[5-7].sqlite*",
+    "note": "ranks 5-7, node 1",
+    "noteX": 760
+   }
+  ]
+ },
+ "phases": [
+  {
+   "name": "setup",
+   "timed": false,
+   "band": "SETUP · untimed · each rank creates and opens its own database",
+   "intro": "before any clock runs, each rank checks the mount, creates its database, and opens one connection.",
+   "src": [
+    "facts:phases[0].span"
+   ],
+   "rows": [
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Every rank reads its mount. A job on 2 nodes needs a mount both share; a local filesystem stops setup with context_conflict (exit 2). On NFS, timeout_s=90 must exceed the attribute cache time.",
+     "caption": "every rank checks the target; 2 nodes need one mount that both see.",
+     "src": [
+      "facts:runs_on.requirements[4]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "root",
+      "r0db"
+     ],
+     "label": "mkdir db/; sqlite3.connect(db/r00000.sqlite)",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: db/r00004.sqlite too"
+     },
+     "note": "share=private (default): every rank owns one database",
+     "caption": "rank 0 makes db/ and creates its own database; rank 4 creates r00004.sqlite at the same time."
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "tree": [
+      "r0db"
+     ],
+     "label": "CREATE TABLE counter, rows, identity; INSERT (0, 0) and its path",
+     "note": "SQLite commits it through a short-lived -journal file; the connection then closes",
+     "caption": "the schema: a one-row counter (0, 0), a rows table with no key, so a doubled row stays visible, and an identity row with the database's own path.",
+     "src": [
+      "facts:measures.details[1]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "r0db"
+     ],
+     "label": "connect(db/r00000.sqlite); PRAGMA busy_timeout=30000",
+     "note": "after a barrier of all ranks; kept open until teardown",
+     "caption": "after a barrier, rank 0 opens the connection it keeps for the whole run and sets busy_timeout."
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "tree": [
+      "r0db"
+     ],
+     "label": "PRAGMA journal_mode=wal: rewrites the database header",
+     "note": "through a short-lived -journal file; then PRAGMA synchronous=full, a setting with no file call",
+     "caption": "journal_mode=wal writes the database header through a short-lived -journal file; synchronous=full only sets the connection.",
+     "src": [
+      "facts:measures.details[5]"
+     ]
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Build 200 row bodies of 256 seeded bytes in memory. Then a barrier and an agreement of all ranks, and each rank reads its own clock: t0.",
+     "caption": "bodies are made before the phase, so the phase times only commits; then t0.",
+     "src": [
+      "facts:measures.details[2]",
+      "facts:measures.details[8]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "txn",
+   "timed": true,
+   "band": "TXN · timed · 1 op = one committed transaction",
+   "intro": "each rank commits up to 200 transactions to its own database; one transaction is one timed op.",
+   "timer": [
+    "1 op =",
+    "1 commit"
+   ],
+   "src": [
+    "facts:phases[1].span",
+    "facts:measures.op"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "r0wal",
+      "r0shm"
+     ],
+     "label": "op 1 only: open(-wal), open(-shm), O_RDWR|O_CREAT; mmap -shm",
+     "note": "SQLite opens the WAL files at the first transaction, inside op 1's span",
+     "caption": "op 1: the stopwatch starts; SQLite first creates r00000.sqlite-wal and -shm.",
+     "src": [
+      "facts:measures.details[5]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "r0shm"
+     ],
+     "label": "BEGIN IMMEDIATE: fcntl(-shm, F_SETLK), WAL write lock last",
+     "note": "a lock call; how far it goes depends on the mount's lock rules",
+     "caption": "BEGIN IMMEDIATE: SQLite takes fcntl locks on the -shm file, ending with the WAL write lock.",
+     "src": [
+      "facts:measures.details[4]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "cread",
+     "timed": true,
+     "tree": [
+      "r0db"
+     ],
+     "label": "op 1 only: read(r00000.sqlite), 4096 B pages",
+     "note": "BEGIN reads page 1, UPDATE and INSERT the rest: SQLite reloads its cache as the WAL opens. Setup wrote the file from node 0, so they may come from node 0's page cache",
+     "caption": "op 1 only: SQLite reads the database's pages back into its cache; they may come from node 0's page cache.",
+     "src": [
+      "facts:measures.details[5]"
+     ]
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "timed": true,
+     "label": "UPDATE counter SET n = n + 1; INSERT INTO rows (0, i, 256 B body): from op 2 on no file call, the pages stay in SQLite's memory in rank 0. At op 1 the reads above filled that cache.",
+     "caption": "the UPDATE and the INSERT change pages that SQLite already holds in rank 0's memory.",
+     "src": [
+      "facts:measures.details[4]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "timed": true,
+     "to": "pc",
+     "tree": [
+      "r0wal"
+     ],
+     "label": "COMMIT: write frames (24 B + 4096 B each) to -wal",
+     "note": "2 frames for most commits; op 1 writes the WAL header first. They land in node 0's page cache",
+     "caption": "COMMIT: SQLite appends the changed pages to the -wal file, 2 frames for most commits, each a 24-byte header and a 4096-byte page.",
+     "src": [
+      "facts:measures.details[4]",
+      "facts:measures.details[5]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "r0wal"
+     ],
+     "label": "rank 0: fdatasync(-wal)",
+     "note": "flushes the frames held in node 0's page cache to the server; synchronous=full (default): before COMMIT returns; op 1 also syncs db/",
+     "caption": "rank 0 calls fdatasync on the -wal file, which flushes the frames held in node 0's page cache to the server.",
+     "src": [
+      "facts:measures.details[4]",
+      "facts:measures.details[5]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "r0shm"
+     ],
+     "label": "fcntl(-shm, F_UNLCK); COMMIT returns",
+     "also": {
+      "from": "r4",
+      "label": "rank 4 meanwhile: same, own files"
+     },
+     "note": "the stopwatch stops: one latency sample",
+     "caption": "SQLite releases its locks and COMMIT returns; this op's stopwatch stops. Rank 4 commits on its own clock.",
+     "src": [
+      "facts:measures.details[4]",
+      "facts:measures.details[8]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "r0wal",
+      "r0shm"
+     ],
+     "label": "ops 2-200: lock, frames, fdatasync, unlock",
+     "note": "txns_per_rank=200; database is locked would roll back and retry in the same span",
+     "caption": "199 more ops repeat it; the work between ops is in the phase window but outside every span.",
+     "src": [
+      "facts:measures.details[4]"
+     ]
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "After op 200 (or at the duration_s=300 s stonewall, which binds only if commits average over 1.5 s) the rank reads its clock: t1. A call deferred to after t1 keeps the rank's retries for r<rank>-txn.json.",
+     "caption": "the loop ends after 200 ops; the clock read after it is t1.",
+     "src": [
+      "facts:metrics[3].read",
+      "computed:duration_s 300 s / txns_per_rank 200 = 1.5 s per commit",
+      "facts:metrics[6]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "verify",
+   "timed": false,
+   "band": "VERIFY · untimed · check the database through a new read-only connection",
+   "intro": "after the clocks stop, each rank checks its own database.",
+   "src": [
+    "facts:phases[2].span"
+   ],
+   "rows": [
+    {
+     "kind": "cread",
+     "tree": [
+      "r0db",
+      "r0wal"
+     ],
+     "label": "open(r00000.sqlite, O_RDONLY), open(-wal); 4096 B reads",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: same, r00004.sqlite"
+     },
+     "note": "a new read-only connection reads the header and the pages from -wal and the database, with fcntl read locks on -shm",
+     "caption": "rank 0 opens a new read-only connection and reads its database back; the reads may come from node 0's page cache.",
+     "src": [
+      "facts:measures.details[11]"
+     ],
+     "from": "r0"
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "The identity row must name r00000.sqlite. The counter must be 200, with one row per op and the seeded body, else verify_mismatch (exit 4). A read that SQLite fails with an IO error fails the run with scenario_error.",
+     "caption": "a wrong counter, a missing or doubled row, or a changed body fails the run.",
+     "src": [
+      "facts:measures.details[11]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "teardown",
+   "timed": false,
+   "band": "TEARDOWN · untimed · close and remove db/",
+   "intro": "each rank closes its connection, and rank 0 removes every database.",
+   "src": [
+    "facts:phases[3].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "write",
+     "tree": [
+      "r0db",
+      "r0wal"
+     ],
+     "label": "close(): checkpoint writes -wal pages into r00000.sqlite, syncs it",
+     "note": "the last connection to r00000.sqlite",
+     "caption": "closing the last connection makes SQLite checkpoint: it copies the log's pages into the database and syncs it.",
+     "src": [
+      "facts:measures.details[7]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "r0wal",
+      "r0shm"
+     ],
+     "label": "unlink(-wal), unlink(-shm)",
+     "note": "still inside close()",
+     "caption": "then SQLite removes the -wal and -shm files.",
+     "src": [
+      "facts:measures.details[7]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "root"
+     ],
+     "label": "barrier; rank 0: remove db/ and every database",
+     "caption": "after a barrier of all ranks, rank 0 removes db/."
+    }
+   ]
+  }
+ ],
+ "finalCaption": "All stages shown. One timed op = one transaction: BEGIN IMMEDIATE to COMMIT, retries included. Setup, verify, and teardown are untimed.",
+ "finalCaptionSrc": [
+  "facts:phases[1].span",
+  "facts:measures.op"
+ ],
+ "numbersTitle": "What the reported numbers mean",
+ "numbers": [
+  {
+   "name": "latency p50_ns, p99_ns",
+   "text": "one sample = one transaction span; 8 x 200 = 1,600 samples in this example. Failed commits are not samples.",
+   "src": [
+    "facts:metrics[0]",
+    "computed:8 ranks x 200 txns_per_rank = 1600 samples"
+   ]
+  },
+  {
+   "name": "ops_per_s",
+   "text": "committed transactions per second, all ranks: total ops / the longest rank window (t0 to t1).",
+   "src": [
+    "facts:metrics[1]"
+   ]
+  },
+  {
+   "name": "bytes, throughput_bps",
+   "text": "always 0: SQLite does its own IO, which PRISM cannot count.",
+   "src": [
+    "facts:metrics[2]"
+   ]
+  },
+  {
+   "name": "exhausted_ranks, straggler_ratio",
+   "text": "at the defaults a rank ends before duration_s=300 s unless its commits average over 1.5 s, so usually all 8 are exhausted and straggler_ratio compares durations.",
+   "src": [
+    "facts:metrics[3]",
+    "facts:metrics[4]",
+    "computed:duration_s 300 s / txns_per_rank 200 = 1.5 s per commit"
+   ]
+  },
+  {
+   "name": "errno_counts, retries",
+   "text": "OperationalError counts ops whose commit or in-span reconnect SQLite failed; r<rank>-txn.json counts database is locked retries (0 under share=private).",
+   "src": [
+    "facts:metrics[5]",
+    "facts:metrics[6]"
+   ]
+  }
+ ],
+ "footer": "Drawn at defaults: share=private, journal=wal, synchronous=full, txns_per_rank=200, row_size=256. The file calls are SQLite's, traced at these defaults. Not drawn: share=file, where every rank commits to db/shared.sqlite under journal=delete and verify records fcntl_exclusion. Also not drawn: share=host (one write-ahead-log database per node), sessions_per_rank above 1, and readers_per_rank above 0.",
+ "footerSrc": [
+  "facts:at_32_nodes.assumptions[1]",
+  "facts:measures.details[4]",
+  "facts:measures.details[10]",
+  "facts:metrics[7]",
+  "facts:measures.details[12]"
+ ],
+ "example": "One database per rank (share=private, default). Paths are under <target>/prism-<run_id>/. Sizes and counts are defaults.",
+ "exampleSrc": [
+  "facts:at_32_nodes.assumptions[1]"
+ ],
+ "numbersSrc": [
+  "facts:metrics"
+ ]
+}

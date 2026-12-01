@@ -1,0 +1,433 @@
+{
+ "name": "agent.tools",
+ "title": "agent.tools: what each coding agent's tool calls do to the shared filesystem",
+ "titleSrc": [
+  "facts:title"
+ ],
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "agents_per_rank": 1,
+  "follows": "The figure follows agent 0 on node 0 with the tool processes it starts, and agent 4 on node 1. Agents 1 to 3 and 5 to 7 run their own planned calls in their own clones at the same time.",
+  "notes": [
+   {
+    "text": "Each rank runs 1 agent (agents_per_rank=1, the default) in the rank's own process. With more, the rank forks one process per agent and only coordinates."
+   },
+   {
+    "text": "No GPU. Each tool call is a /bin/sh -c child that the agent starts and waits for; the clone is a git child. The agent makes no file call in a turn at these defaults."
+   }
+  ],
+  "callers": [
+   {
+    "id": "a0",
+    "kind": "agent",
+    "agent": 0,
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "c0",
+    "kind": "child",
+    "parent": "a0",
+    "name": "tool",
+    "runs_as": "child process",
+    "follow": true
+   },
+   {
+    "id": "a4",
+    "kind": "agent",
+    "agent": 4,
+    "rank": 4,
+    "follow": true
+   },
+   {
+    "id": "c4",
+    "kind": "child",
+    "parent": "a4",
+    "name": "tool",
+    "runs_as": "child process",
+    "follow": false
+   }
+  ]
+ },
+ "desc": "Sequence diagram. Agent 0 on node 0 with its sh child process, and agent 4 on node 1, 8 ranks on 2 nodes, 1 agent per rank, at defaults. Setup: rank 0 builds the repository and hub.git. Startup: every agent clones hub.git at one shared start time, one timed op per agent. Steady: each agent sleeps a think gap, then starts one tool process in its clone, one timed op per turn. Verify replays the outputs and checks every file.",
+ "example": "Paths are under <target>/prism-<run_id>/. Counts are defaults: repo-medium@1 (2,097 files), bash-only@1, think_scale 0.1.",
+ "exampleSrc": [
+  "facts:measures.details[0]"
+ ],
+ "legend": [
+  [
+   "meta",
+   "metadata call or process start"
+  ],
+  [
+   "write",
+   "write"
+  ],
+  [
+   "read",
+   "read from the server"
+  ],
+  [
+   "cread",
+   "read from the node's page cache"
+  ]
+ ],
+ "legendSrc": [
+  "facts:measures.summary",
+  "facts:caveats[1]"
+ ],
+ "timing": {
+  "row": 1.9,
+  "head": 1.3,
+  "hold": 4
+ },
+ "lanes": [
+  {
+   "id": "a0",
+   "x": 165,
+   "caller": "a0",
+   "w": 140
+  },
+  {
+   "id": "c0",
+   "x": 340,
+   "caller": "c0",
+   "w": 130
+  },
+  {
+   "id": "a4",
+   "x": 495,
+   "caller": "a4",
+   "w": 140
+  }
+ ],
+ "nodes": [
+  {
+   "node": 0,
+   "x0": 90,
+   "x1": 415,
+   "note": {
+    "text": "ranks 1-3 too"
+   }
+  },
+  {
+   "node": 1,
+   "x0": 420,
+   "x1": 570,
+   "note": {
+    "text": "ranks 5-7 too"
+   }
+  }
+ ],
+ "server": {
+  "x": 770,
+  "x0": 585,
+  "title": "shared filesystem server",
+  "sub": "NFS or Lustre, seen by every node",
+  "tree": [
+   {
+    "id": "root",
+    "path": "<target>/prism-<run_id>/"
+   },
+   {
+    "id": "src",
+    "path": "├ src/",
+    "note": "2,097 files",
+    "noteX": 800,
+    "src": [
+     "computed:repo_shape('repo-medium@1', 0, 'text') has 2,097 files, 34,775,179 bytes"
+    ]
+   },
+   {
+    "id": "hub",
+    "path": "├ hub.git/",
+    "note": "bare, 1 pack",
+    "noteX": 800
+   },
+   {
+    "id": "h0",
+    "path": "├ agent0/",
+    "note": "made in setup",
+    "noteX": 800
+   },
+   {
+    "id": "ws0",
+    "path": "├ agent0/ws/",
+    "note": "clone",
+    "noteX": 800
+   },
+   {
+    "id": "ws4",
+    "path": "└ agent4/ws/",
+    "note": "clone",
+    "noteX": 800
+   }
+  ]
+ },
+ "phases": [
+  {
+   "name": "setup",
+   "timed": false,
+   "band": "SETUP · untimed · build the repository, plan every turn",
+   "intro": "before any clock runs, rank 0 builds the repository and every rank plans its agent's calls.",
+   "src": [
+    "facts:phases[0].span"
+   ],
+   "rows": [
+    {
+     "from": "a0",
+     "kind": "write",
+     "tree": [
+      "src",
+      "hub"
+     ],
+     "label": "write src/, git commit + repack into hub.git",
+     "note": "rank 0 only: 2,097 files, 33 MiB, one pack",
+     "caption": "rank 0 builds the seeded repository and commits it to the bare repo hub.git.",
+     "src": [
+      "computed:repo_shape('repo-medium@1', 0, 'text') has 2,097 files, 34,775,179 bytes"
+     ]
+    },
+    {
+     "from": "a0",
+     "kind": "meta",
+     "tree": [
+      "h0"
+     ],
+     "label": "stat hub.git; mkdir agent0",
+     "also": {
+      "from": "a4",
+      "label": "agent 4: mkdir agent4"
+     },
+     "note": "every rank checks it sees hub.git",
+     "caption": "every rank checks that it sees hub.git and makes its agent's directory, not its HOME."
+    },
+    {
+     "type": "local",
+     "from": "a0",
+     "label": "Each rank plans every call and think gap of its agent from the seed. At 1 agent per rank (default) it forks no process.",
+     "caption": "every turn is planned now, so no planning falls inside a timed span.",
+     "src": [
+      "facts:measures.details[3]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "prepare",
+   "timed": false,
+   "band": "PREPARE · untimed · barrier, aligned start",
+   "intro": "the runner meets every rank and releases them into startup at one instant.",
+   "src": [
+    "facts:phases[1].span"
+   ],
+   "rows": [
+    {
+     "type": "local",
+     "from": "a0",
+     "label": "cache=as-is: nothing is dropped. A barrier, counter reads and an agreement; startup sets aligned_start.",
+     "caption": "every rank reads t0 at one release instant.",
+     "src": [
+      "facts:phases[1].span"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "startup",
+   "timed": true,
+   "band": "STARTUP · timed · 1 op = 1 agent clones hub.git",
+   "intro": "every agent waits for one shared start time, then clones; the clone is one git child.",
+   "timer": [
+    "1 op =",
+    "1 clone"
+   ],
+   "src": [
+    "facts:phases[2].span"
+   ],
+   "rows": [
+    {
+     "type": "local",
+     "from": "a0",
+     "label": "wait until t0 + 2 ms + 20 us, outside every span (agent 4 too)",
+     "caption": "the agents start together at the shared start time."
+    },
+    {
+     "from": "a0",
+     "to": "c0",
+     "kind": "meta",
+     "timed": true,
+     "label": "pipe() x2, fork + exec git clone",
+     "note": "git clone --quiet --no-hardlinks hub.git agent0/ws",
+     "caption": "the agent starts git as a child; the span opens before the pipes."
+    },
+    {
+     "from": "c0",
+     "kind": "cread",
+     "timed": true,
+     "tree": [
+      "hub"
+     ],
+     "label": "git reads hub.git's pack",
+     "also": {
+      "from": "a4",
+      "kind": "read",
+      "label": "agent 4's git: same pack"
+     },
+     "note": "rank 0 wrote it on node 0: may come from its page cache",
+     "caption": "each agent's git child reads the shared pack."
+    },
+    {
+     "from": "c0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "ws0",
+      "ws4"
+     ],
+     "label": "git writes agent0/ws/: 2,097 files, .git",
+     "also": {
+      "from": "a4",
+      "label": "agent 4: writes agent4/ws/"
+     },
+     "note": "the op's bytes are the tree's 34,775,179",
+     "caption": "git checks out the tree into the agent's own clone; the span ends when git has exited.",
+     "src": [
+      "computed:repo_shape('repo-medium@1', 0, 'text') has 2,097 files, 34,775,179 bytes"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "steady",
+   "timed": true,
+   "band": "STEADY · timed · 1 op = 1 turn = 1 tool process",
+   "intro": "each agent sleeps its think gap, then runs one turn; each turn is one timed op.",
+   "timer": [
+    "1 op =",
+    "1 turn"
+   ],
+   "src": [
+    "facts:phases[3].span"
+   ],
+   "rows": [
+    {
+     "type": "local",
+     "from": "a0",
+     "label": "sleep the planned think gap, 2.35 s before turn 0, outside any span",
+     "caption": "think gaps are inside the window but outside every span.",
+     "src": [
+      "computed:turns(0).think[0] is 2.352 s and think[1] 0.459 s at think_scale 0.1"
+     ]
+    },
+    {
+     "from": "a0",
+     "to": "c0",
+     "kind": "meta",
+     "timed": true,
+     "label": "pipe() x2, fork + exec /bin/sh -c '<command>'",
+     "note": "the span opens before the pipes",
+     "caption": "the agent starts one shell child in its clone for the call."
+    },
+    {
+     "from": "c0",
+     "kind": "cread",
+     "timed": true,
+     "tree": [
+      "ws0"
+     ],
+     "label": "python3 -m unittest: read test_m0000 + imports",
+     "also": {
+      "from": "a4",
+      "kind": "cread",
+      "label": "agent 4: grep -rn reads its clone"
+     },
+     "note": "turn 0 of agent 0 is a test call; its clone was written from node 0, so the page cache may serve it",
+     "caption": "the tool process reads files of the agent's own clone.",
+     "src": [
+      "computed:CommandTable(AgentToolsParams(), repo_shape('repo-medium@1', 0, 'text')).turns(0) gives turn 0 of agent 0: test, python3 -m unittest -q p006.p002.p002.p000.p003.test_m0000",
+      "computed:CommandTable(AgentToolsParams(), repo_shape('repo-medium@1', 0, 'text')).turns(4) gives turn 0 of agent 4: search, grep -rn --include=*.py zq2e2ff4f6 .",
+      "facts:caveats[1]"
+     ]
+    },
+    {
+     "type": "local",
+     "from": "a0",
+     "timed": true,
+     "label": "the child exits and its pipes close: the span ends",
+     "caption": "one turn is one child from its pipes to its exit."
+    },
+    {
+     "type": "local",
+     "from": "a0",
+     "label": "kill and reap the child's group, hash the normalized output into 16 bytes, outside the span",
+     "caption": "the output is hashed after the span; the next gap follows."
+    }
+   ]
+  },
+  {
+   "name": "verify",
+   "timed": false,
+   "band": "VERIFY · untimed · replay every call, check every file",
+   "intro": "after the clocks stop, each rank replays its agent's calls and checks the clone.",
+   "src": [
+    "facts:phases[6].span"
+   ],
+   "rows": [
+    {
+     "type": "local",
+     "from": "a0",
+     "label": "replay each call's output from the seed and the agent's edits; compare digests",
+     "caption": "every output digest must match the replay."
+    },
+    {
+     "from": "a0",
+     "kind": "cread",
+     "tree": [
+      "ws0"
+     ],
+     "label": "read + blake2b every file of agent0/ws/; git status --porcelain",
+     "note": "must match the repository with the agent's edits",
+     "caption": "every file and the git status must match the planned edits."
+    }
+   ]
+  }
+ ],
+ "finalCaption": "All stages shown. Startup: one timed op per agent, one clone. Steady: one timed op per turn, one tool process. Verify replays every output.",
+ "finalCaptionSrc": [
+  "facts:measures.op",
+  "facts:phases[6].span"
+ ],
+ "numbersTitle": "What the reported numbers mean",
+ "numbersSrc": [
+  "facts:metrics"
+ ],
+ "numbers": [
+  {
+   "name": "steady p50_ns, p99_ns",
+   "text": "one sample = one whole turn of the mix; the think gap and hashing are not in it.",
+   "src": [
+    "facts:metrics[0]"
+   ]
+  },
+  {
+   "name": "startup latency.max_ns",
+   "text": "the slowest agent's clone.",
+   "src": [
+    "facts:metrics[1]"
+   ]
+  },
+  {
+   "name": "steady ops_per_s",
+   "text": "turns per second over the longest rank window; it counts the think gaps.",
+   "src": [
+    "facts:metrics[3]"
+   ]
+  }
+ ],
+ "footer": "Not shown: herd phases, the spawn control, cleanup, and harness=home (all off by default).",
+ "footerSrc": [
+  "facts:measures.details[0]"
+ ]
+}

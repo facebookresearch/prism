@@ -1,0 +1,25 @@
+{
+  "$defs": {
+    "JsonValue": {}
+  },
+  "additionalProperties": false,
+  "description": "The `prism.answers/v1` document: one JSON answer per question id.",
+  "properties": {
+    "answers": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "default": {},
+      "title": "Answers",
+      "type": "object"
+    },
+    "schema": {
+      "const": "prism.answers/v1",
+      "default": "prism.answers/v1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "title": "Answers",
+  "type": "object"
+}

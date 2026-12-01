@@ -1,0 +1,9 @@
+schema: prism.site/v1
+name: slurm
+scheduler: slurm
+mounts:
+  scratch: {path: /mnt/scratch, server_cache_bytes: -1}
+launch:
+  command: "srun --ntasks={ranks} --ntasks-per-node={ranks_per_node} {prism}"
+  ranks_per_node: 8
+limits: {max_nodes: 2, max_job_minutes: 30, max_node_hours: .inf}

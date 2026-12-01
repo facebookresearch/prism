@@ -1,0 +1,517 @@
+{
+ "name": "coord.lock",
+ "alt": "System map of coord.lock with an example of 8 ranks on 2 nodes. Left: rank 0 (followed, with a stopwatch) on node 0 and rank 4 on node 1, each a CPU process. Ranks 1 to 3 and 5 to 7 do the same. Middle: the shared mount every node sees (NFS, Lustre, or another shared FS). Right: <target>/prism-<run_id>/ with one file, counter-0, whose bytes 0 to 7 are the counter and bytes 8 to 15 the owner slot. lock-0.held is used only by lock_kind=excl_file. Setup opens counter-0 on every rank (untimed). Cache prep evicts nothing (untimed). In the timed phase lock each op takes fcntl.lockf(LOCK_EX), reads the owner slot, writes its mark, reads the counter, writes it plus 1, clears the slot, and releases, with any wait for the lock inside the op. Verify reads the counter under the lock and counts lost updates and overlaps.",
+ "title": {
+  "text": "coord.lock: every rank updates one counter under a file lock",
+  "cite": [
+   "facts:one_liner"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls on the same file, counter-0, at the same time, and wait for the same lock.",
+  "notes": [
+   {
+    "text": "Every caller is a CPU process: the rank makes its lock calls, preads, and pwrites itself. coord.lock has no GPU or torch code, starts no threads, forks no process at the default procs_per_rank=1, and requires nothing.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "In this example all 8 ranks share one counter file (lock_files=1, the default), so every op of every rank waits for the one lock. An fcntl lock belongs to a process, so each rank excludes the others on its node and across nodes.",
+    "src": [
+     "facts:runs_on.requirements[2]"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "nodes": [
+  {
+   "node": 0,
+   "note": {
+    "text": "ranks 1-3 too"
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "stopwatch": true
+    }
+   ]
+  },
+  {
+   "node": 1,
+   "note": {
+    "text": "ranks 5-7 too"
+   },
+   "callers": [
+    {
+     "caller": "r4"
+    }
+   ]
+  }
+ ],
+ "nodesNote": {
+  "text": "Ranks meet only at the lock: no barrier between ops."
+ },
+ "windowText": {
+  "text": "phase window open"
+ },
+ "mount": {
+  "lines": [
+   "shared mount",
+   "seen by every node",
+   "(NFS, Lustre, or",
+   "another shared FS)",
+   "at <target>"
+  ]
+ },
+ "storage": {
+  "title": "shared FS, e.g. NFS or Lustre",
+  "root": [
+   "<target>/",
+   "  prism-<run_id>/"
+  ],
+  "rows": [
+   {
+    "id": "cnt",
+    "depth": 0,
+    "text": "counter-0",
+    "note": "one file, all 8 ranks"
+   },
+   {
+    "id": "c0",
+    "depth": 1,
+    "text": "bytes 0-7",
+    "note": "the counter"
+   },
+   {
+    "id": "c8",
+    "depth": 1,
+    "text": "bytes 8-15",
+    "note": "the owner slot"
+   },
+   {
+    "id": "held",
+    "depth": 0,
+    "kind": "temp",
+    "text": "lock-0.held",
+    "note": "excl_file only"
+   }
+  ]
+ },
+ "phases": [
+  {
+   "id": "setup",
+   "label": "setup",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[0]"
+   ]
+  },
+  {
+   "id": "prep",
+   "label": "cache prep",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[1]"
+   ]
+  },
+  {
+   "id": "lock",
+   "label": "lock",
+   "note": "timed",
+   "timed": true,
+   "cite": [
+    "facts:phases[2]"
+   ]
+  },
+  {
+   "id": "verify",
+   "label": "verify",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[3]"
+   ]
+  },
+  {
+   "id": "teardown",
+   "label": "teardown",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[4]"
+   ]
+  },
+  {
+   "id": "record",
+   "label": "record",
+   "note": "not a phase",
+   "cite": [
+    "facts:metrics"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "phase": "setup",
+   "dur": 3.5,
+   "timed": false,
+   "list": "each rank opens counter-0",
+   "caption": "Untimed. A job across nodes on a local mount stops (context_conflict, exit 2). Then each rank opens counter-0 with O_RDWR|O_CREAT and keeps the fd.",
+   "timer": "Setup is never timed.",
+   "cite": [
+    "facts:phases[0].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "cnt"
+     ],
+     "dir": "out",
+     "label": [
+      "open(O_RDWR|",
+      "O_CREAT) counter-0",
+      "fd kept to teardown"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "cnt"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "prep",
+   "dur": 3,
+   "timed": false,
+   "list": "measure the cache, t0",
+   "caption": "Untimed. cache=as-is: nothing is evicted or read. The lowest rank of each node, ranks 0 and 4, stats counter-0 and measures its page cache residency for the record. A barrier and an agreement, then each rank reads its own clock: t0.",
+   "timer": "Waiting for t0.",
+   "cite": [
+    "facts:phases[1].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "cnt"
+     ],
+     "dir": "out",
+     "label": [
+      "stat + mincore",
+      "node 0's residency",
+      "of counter-0"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "cnt"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "lock",
+   "dur": 4,
+   "timed": true,
+   "list": "op 0: lockf, granted",
+   "caption": "Rank 0's op span starts, then lockf(fd, LOCK_EX), a POSIX record lock on counter-0. In this example rank 0 gets it first. Rank 4's lockf on node 1 blocks: that wait runs inside rank 4's own op span.",
+   "timer": "Span: one locked update, wait included.",
+   "cite": [
+    "facts:phases[2].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "cnt"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.5
+     ],
+     "label": [
+      "lockf(LOCK_EX)",
+      "granted"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "cnt"
+     ],
+     "dir": "out",
+     "at": [
+      0.3,
+      1
+     ],
+     "faint": true,
+     "label": [
+      "lockf(LOCK_EX)",
+      "rank 4 waits"
+     ],
+     "cite": [
+      "facts:phases[2].span"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "lock",
+   "dur": 5,
+   "timed": true,
+   "list": "slot, counter + 1, clear",
+   "caption": "Holding the lock, rank 0 preads the owner slot (0: no other holder), pwrites its mark for rank 0, op 0, preads the counter n, pwrites n + 1, and pwrites 0 to the slot. Each call goes on until all 8 bytes moved. Reads may come from node 0's page cache.",
+   "timer": "Span: one locked update, wait included.",
+   "cite": [
+    "computed:owner_mark(w, n) = 1 << 63 | n << 32 | 2 * w + 1, with contender w the rank at procs_per_rank=1, so rank 0 op 0 gives 0x8000000000000001 and rank 4 op 0 gives 0x8000000000000009"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "c8"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.2
+     ],
+     "label": [
+      "pread 8 B, off 8",
+      "owner slot: 0"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "c8"
+     ],
+     "dir": "out",
+     "at": [
+      0.2,
+      0.4
+     ],
+     "label": [
+      "pwrite mark, off 8",
+      "rank 0, op 0:",
+      "0x8000000000000001"
+     ],
+     "cite": [
+      "computed:owner_mark(w, n) = 1 << 63 | n << 32 | 2 * w + 1, with contender w the rank at procs_per_rank=1, so rank 0 op 0 gives 0x8000000000000001 and rank 4 op 0 gives 0x8000000000000009"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "c0"
+     ],
+     "dir": "in",
+     "at": [
+      0.4,
+      0.6
+     ],
+     "label": [
+      "pread 8 B, off 0",
+      "the counter n"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "c0",
+      "c8"
+     ],
+     "dir": "out",
+     "at": [
+      0.6,
+      1
+     ],
+     "label": [
+      "pwrite n + 1, off 0",
+      "pwrite 0, off 8"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "lock",
+   "dur": 4,
+   "timed": true,
+   "list": "unlock, rank 4 goes next",
+   "caption": "lockf(fd, LOCK_UN) releases the lock and rank 0's op 0 span ends (32 bytes for this first update of the new file, 40 later). Its op 1 span starts at once and waits in lockf. On NFS the client writes the counter back here (inferred). Rank 4's lockf returns and it makes the same calls.",
+   "timer": "Span: one locked update, wait included.",
+   "cite": [
+    "facts:metrics[5].formula"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "cnt"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.4
+     ],
+     "label": [
+      "lockf(LOCK_UN)",
+      "op 0 span ends,",
+      "op 1 span starts"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "c0",
+      "c8"
+     ],
+     "dir": "out",
+     "at": [
+      0.4,
+      1
+     ],
+     "faint": true,
+     "label": [
+      "rank 4 holds it:",
+      "the same calls"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "lock",
+   "dur": 3,
+   "timed": true,
+   "window": true,
+   "list": "repeat until 300 s, t1",
+   "caption": "Each rank repeats ops, each in its own span, until duration_s=300 s pass on its own clock. The cap ops_per_rank=1,000,000,000 is higher. Between spans only bookkeeping runs. The stop is tested before each op, so the last op can end later by its lock wait. Then t1.",
+   "timer": "Each op in its own span. Gaps are bookkeeping.",
+   "cite": [
+    "facts:measures.details[4]",
+    "facts:phases[2].span"
+   ]
+  },
+  {
+   "phase": "verify",
+   "dur": 4,
+   "timed": false,
+   "list": "rank 0 checks the counter",
+   "caption": "Untimed. Every rank sends rank 0 its counts. Rank 0 opens counter-0 again and reads it and its owner slot under a shared lock. Each missing update, overlap, or marked slot is one violation, unless a failed clear may have left it. On a promised mount it fails the run (exit 4).",
+   "timer": "Verify is never timed.",
+   "cite": [
+    "facts:phases[3].span",
+    "facts:measures.details[10]"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "c0",
+      "c8"
+     ],
+     "dir": "in",
+     "label": [
+      "open, LOCK_SH,",
+      "pread 17 B, close"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "teardown",
+   "dur": 2.5,
+   "timed": false,
+   "list": "close fds, unlink",
+   "caption": "Untimed. Every rank closes its fd of counter-0. After a barrier, rank 0 unlinks counter-0, and lock-0.held when it exists.",
+   "timer": "Teardown is never timed.",
+   "cite": [
+    "facts:phases[4].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "cnt"
+     ],
+     "dir": "out",
+     "label": [
+      "close, then",
+      "unlink counter-0"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "cnt"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "record",
+   "dur": 4,
+   "timed": false,
+   "list": "what is reported",
+   "caption": "One timed phase, lock. Each latency sample is one locked update, the lock wait included. ops_per_s is completed updates per second over the longest rank window. The check fcntl_exclusion holds the verdict.",
+   "timer": "Latency: each op span. Rate: t0 to t1.",
+   "cite": [
+    "facts:phases[2].span",
+    "facts:metrics[3]",
+    "facts:metrics[4]",
+    "facts:metrics[0]"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "text": "semantics[] fcntl_exclusion: checked = updates the ranks completed, less unjudged ones. violations = lost updates + overlaps found in the owner slot + slots left marked, and must be 0. An unjudged find counts in faults as pread RESIDUE. promised when every rank's mount promises fcntl locks: local, NFS with neither nolock nor local_lock=posix or all, Lustre with flock.",
+   "cite": [
+    "facts:metrics[0]",
+    "facts:metrics[1]",
+    "facts:metrics[2]",
+    "facts:metrics[8]"
+   ]
+  },
+  {
+   "text": "latency.p50_ns / p99_ns: one sample = one locked update, the lock wait included, pooled over ranks. ops_per_s: completed updates of all ranks / the longest rank window. With every rank always waiting, mean_ns is about ranks / ops_per_s (inferred).",
+   "cite": [
+    "facts:metrics[3]",
+    "facts:metrics[4]"
+   ]
+  },
+  {
+   "text": "bytes: 40 per completed update, 32 for the first on the new counter. A failed op adds none. exhausted_ranks above 0 means some ranks made all ops_per_rank before duration_s.",
+   "cite": [
+    "facts:metrics[5]",
+    "facts:metrics[6]"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,146 @@
+[
+ {
+  "name": "metadata.create",
+  "family": "Metadata"
+ },
+ {
+  "name": "metadata.delete",
+  "family": "Metadata"
+ },
+ {
+  "name": "metadata.list",
+  "family": "Metadata"
+ },
+ {
+  "name": "metadata.mkdir",
+  "family": "Metadata"
+ },
+ {
+  "name": "metadata.mkdir_tree",
+  "family": "Metadata"
+ },
+ {
+  "name": "metadata.rename",
+  "family": "Metadata"
+ },
+ {
+  "name": "metadata.stat",
+  "family": "Metadata"
+ },
+ {
+  "name": "data.read",
+  "family": "Data"
+ },
+ {
+  "name": "data.write",
+  "family": "Data"
+ },
+ {
+  "name": "fio.job",
+  "family": "Data"
+ },
+ {
+  "name": "workflow.conda",
+  "family": "Research workflow"
+ },
+ {
+  "name": "workflow.copy_tree",
+  "family": "Research workflow"
+ },
+ {
+  "name": "workflow.git_clone",
+  "family": "Research workflow"
+ },
+ {
+  "name": "workflow.python_import",
+  "family": "Research workflow"
+ },
+ {
+  "name": "workflow.tar",
+  "family": "Research workflow"
+ },
+ {
+  "name": "workflow.untar",
+  "family": "Research workflow"
+ },
+ {
+  "name": "checkpoint.dcp_load",
+  "family": "Checkpoint"
+ },
+ {
+  "name": "checkpoint.dcp_load_full",
+  "family": "Checkpoint"
+ },
+ {
+  "name": "checkpoint.dcp_save",
+  "family": "Checkpoint"
+ },
+ {
+  "name": "checkpoint.torch_load",
+  "family": "Checkpoint"
+ },
+ {
+  "name": "checkpoint.torch_save",
+  "family": "Checkpoint"
+ },
+ {
+  "name": "coord.append",
+  "family": "POSIX guarantees"
+ },
+ {
+  "name": "coord.claim",
+  "family": "POSIX guarantees"
+ },
+ {
+  "name": "coord.lock",
+  "family": "POSIX guarantees"
+ },
+ {
+  "name": "coord.pingpong",
+  "family": "POSIX guarantees"
+ },
+ {
+  "name": "coord.replace",
+  "family": "POSIX guarantees"
+ },
+ {
+  "name": "coord.visibility",
+  "family": "POSIX guarantees"
+ },
+ {
+  "name": "agent.session",
+  "family": "Agent (experimental)"
+ },
+ {
+  "name": "agent.tools",
+  "family": "Agent (experimental)"
+ },
+ {
+  "name": "swarm.board",
+  "family": "Agent swarm (experimental)"
+ },
+ {
+  "name": "swarm.checkout",
+  "family": "Agent swarm (experimental)"
+ },
+ {
+  "name": "swarm.eventlog",
+  "family": "Agent swarm (experimental)"
+ },
+ {
+  "name": "swarm.publish",
+  "family": "Agent swarm (experimental)"
+ },
+ {
+  "name": "swarm.sqlite",
+  "family": "Agent swarm (experimental)"
+ },
+ {
+  "name": "swarm.state",
+  "family": "Agent swarm (experimental)"
+ },
+ {
+  "name": "selftest.sleep",
+  "family": "Calibration"
+ }
+]

@@ -1,0 +1,123 @@
+schema: prism.plan/v1
+name: posix-ml
+intent: >-
+  Compare POSIX filesystems on the metadata, data, workflow, and coordination
+  patterns of AI research workloads, with one fixed plan that every vendor runs
+  unchanged.
+# Every param is set, so a later default cannot change what two vendors ran, and
+# there are no criteria, so the records compare row by row. Nothing here needs a
+# GPU, torch, or fio, only Python and git.
+#
+# coord.pingpong keeps pairing: cross_node, because comparing two filesystems
+# needs two clients: at 64 ranks it needs 2 or more nodes, so at most 32 ranks per
+# node. On one host it exits 2 with the pairing=cross_node message; drop the job or
+# set pairing: same_node, which no longer compares two clients. A coord.* check
+# fails a run only where every rank's mount promises its property, as
+# docs/posix-semantics.md lists, and reaches the semantics table either way. On
+# NFS that leaves rename_exclusive, excl_create, append_atomic, and no_estale
+# unpromised, and atomic_replace too for coord.replace at 64 ranks on 2 or more
+# nodes, because placement: same_node puts readers on the writer's node. NFS also
+# leaves close_to_open unpromised for coord.pingpong, which rewrites its files in
+# place at the same size.
+#
+# The data jobs stop each rank at duration_s, 10 s, so a phase lasts long enough
+# for 100 intervals of 100 ms on a fast filesystem, which p1 and p99 of the
+# per-interval rates need. files_per_rank caps a rank's work on a slow one. A
+# read rank's files, 4 GiB, are written before the phase.
+#
+# The list job lists each rank's directory 100 times, so even a 1-rank cell has
+# the 100 ops that p99 needs, and a listing whose entries its client can serve
+# from its cache still makes a phase long enough that the ranks' start skew
+# stays a small part of it.
+targets:
+  scratch: /mnt/scratch/prism
+defaults:
+  repeat: 3
+jobs:
+  - name: create
+    scenario: metadata.create
+    target: scratch
+    params: {files_per_rank: 10000, file_size: 0, layout: per_rank, duration_s: null, fsync_dir: false, api: posix, durability: close}
+    matrix:
+      ranks: [1, 8, 64]
+  - name: stat
+    scenario: metadata.stat
+    target: scratch
+    params: {files_per_rank: 10000, file_size: 0, layout: per_rank, duration_s: null, hot: false, stat_peer: 0, names: existing, revisit_s: null}
+    matrix:
+      ranks: [1, 8, 64]
+  - name: list
+    scenario: metadata.list
+    target: scratch
+    params: {files_per_rank: 10000, file_size: 0, layout: per_rank, duration_s: null, listings: 100, stat_entries: false, tree_depth: 0, fanout: 4, api: posix, scan_rate: null, entries_per_dir: null, dirs: null, fresh: false, dataset_dir: null}
+    matrix:
+      ranks: [1, 8, 64]
+  - name: delete
+    scenario: metadata.delete
+    target: scratch
+    params: {files_per_rank: 10000, file_size: 0, layout: per_rank, duration_s: null, fsync_dir: false, api: posix}
+    matrix:
+      ranks: [1, 8, 64]
+  - name: write
+    scenario: data.write
+    target: scratch
+    params: {file_size: [256MiB], files_per_rank: 64, block_size: 1MiB, io_mode: buffered, durability: fsync, seed: 0, pool_bytes: 64MiB, layout: per_rank, dir_files: null, keep: false, dataset_dir: null, duration_s: 10, node_sweep: null, truncate: true}
+    matrix:
+      ranks: [1, 8, 64]
+  - name: read
+    scenario: data.read
+    target: scratch
+    params: {file_size: [256MiB], files_per_rank: 16, block_size: 1MiB, io_mode: buffered, durability: fsync, seed: 0, pool_bytes: 64MiB, layout: per_rank, dir_files: null, keep: false, dataset_dir: null, duration_s: 10, node_sweep: null, cache: cold, assign: global, read_peer: 0, order: index, hot: false, api: posix, verify: sample, list: false, read_fraction: 1.0, access: sequential, range_bytes: null}
+    matrix:
+      ranks: [1, 8, 64]
+  - name: untar
+    scenario: workflow.untar
+    target: scratch
+    params: {num_files: 1000, total_bytes: 64MiB, files_per_dir: 1000, size_distribution: lognormal, seed: 0, events: 5, cache: as-is, durability: close, keep: false, source_dir: null}
+    matrix:
+      ranks: [1, 8, 64]
+  # Rank 0 alone builds the repo that every rank clones, so under as-is the pack
+  # is warm on its node only, and on many nodes the pooled p50 would mix one warm
+  # node with cold ones. cold drops it on every node before the phase.
+  - name: git_clone
+    scenario: workflow.git_clone
+    target: scratch
+    params: {num_files: 1000, total_bytes: 64MiB, files_per_dir: 1000, size_distribution: lognormal, seed: 0, events: 5, cache: cold, durability: close, keep: false, source_dir: null, mode: clone, index: fresh, checkout_workers: 1, repo_url: null}
+    matrix:
+      ranks: [1, 8, 64]
+  # With python: null and module: json, the interpreter and the stdlib come from
+  # PRISM's own install, so the target serves only the bytecode under the
+  # pycache prefix and the lookups in each rank's empty directory. This is a weak
+  # signal of the target. Point python or search_path at an env on the target to
+  # time imports read from it, as a separate job, so the rows stay comparable.
+  - name: python_import
+    scenario: workflow.python_import
+    target: scratch
+    params: {events: 5, keep: false, seed: 0, cache: as-is, module: json, python: null, search_path: null, pycache: prefix, env_profile: none, extra_path_entries: 0, herd: false}
+    matrix:
+      ranks: [1, 8, 64]
+  - name: claim
+    scenario: coord.claim
+    target: scratch
+    params: {tasks_per_rank: 100, shards: 1, duration_s: null}
+    matrix:
+      ranks: [8, 64]
+  - name: lock
+    scenario: coord.lock
+    target: scratch
+    params: {lock_files: 1, ops_per_rank: 200, durability: close, duration_s: null, timeout_s: 90.0, hold_ms: 0.0, procs_per_rank: 1}
+    matrix:
+      lock_kind: [fcntl, flock, excl_file]
+      ranks: [8, 64]
+  - name: replace
+    scenario: coord.replace
+    target: scratch
+    params: {writers: 1, files: 1, file_size: 64KiB, replaces: 200, duration_s: null, timeout_s: 30.0, read_interval_ms: 0.0, replace_interval_ms: 0.0, placement: same_node, unit: file, mutate: swap, tree_files: 16, keep_versions: null, lookup: read, holder: none, writers_at: first, seed: 0}
+    matrix:
+      ranks: [8, 64]
+  - name: pingpong
+    scenario: coord.pingpong
+    target: scratch
+    params: {rounds: 200, duration_s: null, payload_size: 64KiB, durability: close, timeout_s: 30.0, pairing: cross_node}
+    matrix:
+      ranks: [64]

@@ -1,0 +1,718 @@
+{
+ "name": "workflow.untar",
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0, which also builds the shared source tree, and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls on their own archive and directories at the same time.",
+  "notes": [
+   {
+    "text": "Every caller is a CPU process: each rank extracts with Python's tarfile inside its own process. There is no tar child process, no thread, and no GPU.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "In this example each of the 8 ranks extracts its own archive 5 times (events=5, per rank), so the timed phase creates 8 x 5 x 1,000 = 40,000 files.",
+    "src": [
+     "computed:8 ranks * events 5 * num_files 1000 = 40000"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "alt": "System map of workflow.untar with an example of 8 ranks on 2 nodes, 4 ranks per node. Left: rank 0 (followed, with a stopwatch) to rank 3 on node 0, ranks 4 (followed) to 7 on node 1, each one PRISM process. Middle: the shared mount that every node sees (NFS or Lustre). Right: the run directory <target>/prism-workflow/<run_id>/ with the source tree src/d0000/ of 1,000 files that rank 0 builds, its manifest, and one directory rank<r>/ per rank with its archive.tar and the extract0/ to extract4/ directories that its ops make. Setup (untimed): rank 0 builds the tree, then every rank reads the shared tree and writes its own archive, fsync, close. Each rank then judges its archive against the manifest. Prepare (untimed, cache=as-is): nothing is dropped, residency is measured. Timed phase untar: each op opens the archive, makes extract<i>/d0000/, and for each of the 1,000 files looks up the path, creates the file, writes it, closes it, and sets its mode and time. The archive reads may come from the node's page cache. Verify first judges the archive against the manifest. Verify rereads every file and compares blake2b digests, and teardown removes the directories.",
+ "title": {
+  "text": "workflow.untar: every rank unpacks a small-file archive",
+  "cite": [
+   "facts:title"
+  ]
+ },
+ "nodes": [
+  {
+   "node": 0,
+   "note": {
+    "text": "ranks 1-3 too"
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "stopwatch": true,
+     "note": {
+      "text": "also builds src/"
+     }
+    }
+   ]
+  },
+  {
+   "node": 1,
+   "note": {
+    "text": "ranks 5-7 too"
+   },
+   "callers": [
+    {
+     "caller": "r4"
+    }
+   ]
+  }
+ ],
+ "nodesNote": {
+  "text": "Ranks do not wait for each other between ops.",
+  "cite": [
+   "facts:measures.details[7]"
+  ]
+ },
+ "windowText": {
+  "text": "phase window open"
+ },
+ "mount": {
+  "lines": [
+   "shared mount",
+   "seen by every node",
+   "(NFS or Lustre)",
+   "at <target>"
+  ],
+  "cite": [
+   "facts:runs_on.requirements[4]"
+  ]
+ },
+ "storage": {
+  "title": "shared FS (NFS/Lustre)",
+  "root": [
+   "<target>/",
+   "  prism-workflow/<run_id>/"
+  ],
+  "rows": [
+   {
+    "id": "src",
+    "depth": 0,
+    "kind": "dir",
+    "text": "src/",
+    "note": "rank 0 builds, all read",
+    "cite": [
+     "facts:runs_on.requirements[4]"
+    ]
+   },
+   {
+    "id": "srcd",
+    "depth": 1,
+    "kind": "dir",
+    "text": "d0000/",
+    "note": "files_per_dir=1000"
+   },
+   {
+    "id": "srcf",
+    "depth": 2,
+    "text": "f00000000…999",
+    "note": "1,000, 64 MiB"
+   },
+   {
+    "id": "man",
+    "depth": 0,
+    "text": "src.manifest.json",
+    "note": "blake2b"
+   },
+   {
+    "id": "rk0",
+    "depth": 0,
+    "kind": "dir",
+    "text": "rank0/",
+    "note": "rank 0's own"
+   },
+   {
+    "id": "a0",
+    "depth": 1,
+    "text": "archive.tar",
+    "note": "made in step 2",
+    "cite": [
+     "facts:measures.details[5]"
+    ],
+    "kind": "temp"
+   },
+   {
+    "id": "x00",
+    "depth": 1,
+    "kind": "temp",
+    "text": "extract0/d0000/",
+    "note": "made by op 0"
+   },
+   {
+    "id": "x01",
+    "depth": 1,
+    "kind": "temp",
+    "text": "extract1/d0000/",
+    "note": "made by op 1"
+   },
+   {
+    "id": "x0r",
+    "depth": 1,
+    "kind": "temp",
+    "text": "extract2/…4/",
+    "note": "by ops 2 to 4"
+   },
+   {
+    "id": "rk1",
+    "depth": 0,
+    "kind": "dir",
+    "text": "rank1/…rank3/",
+    "note": "the same"
+   },
+   {
+    "id": "rk4",
+    "depth": 0,
+    "kind": "dir",
+    "text": "rank4/",
+    "note": "rank 4's own"
+   },
+   {
+    "id": "a4",
+    "depth": 1,
+    "text": "archive.tar",
+    "note": "made in step 2",
+    "cite": [
+     "facts:measures.details[5]"
+    ],
+    "kind": "temp"
+   },
+   {
+    "id": "x40",
+    "depth": 1,
+    "kind": "temp",
+    "text": "extract0/d0000/",
+    "note": "made by op 0"
+   },
+   {
+    "id": "x41",
+    "depth": 1,
+    "kind": "temp",
+    "text": "extract1/d0000/",
+    "note": "made by op 1"
+   },
+   {
+    "id": "x4r",
+    "depth": 1,
+    "kind": "temp",
+    "text": "extract2/…4/",
+    "note": "by ops 2 to 4"
+   },
+   {
+    "id": "rk5",
+    "depth": 0,
+    "kind": "dir",
+    "text": "rank5/…rank7/",
+    "note": "the same"
+   }
+  ]
+ },
+ "phases": [
+  {
+   "id": "setup",
+   "label": "setup",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[0]"
+   ]
+  },
+  {
+   "id": "prepare",
+   "label": "prepare",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[1]"
+   ]
+  },
+  {
+   "id": "untar",
+   "label": "untar",
+   "note": "timed",
+   "timed": true,
+   "cite": [
+    "facts:phases[2]"
+   ]
+  },
+  {
+   "id": "verify",
+   "label": "verify",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[3]"
+   ]
+  },
+  {
+   "id": "teardown",
+   "label": "teardown",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[4]"
+   ]
+  },
+  {
+   "id": "record",
+   "label": "record",
+   "note": "the numbers",
+   "cite": [
+    "facts:metrics"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "phase": "setup",
+   "dur": 4,
+   "timed": false,
+   "list": "rank 0 builds the tree",
+   "caption": "Untimed. Rank 0 makes src/ (os.makedirs also makes prism-workflow/ and <run_id>/) and d0000/, then writes 1,000 files of seeded bytes, 64 MiB in all (num_files=1000, total_bytes=64 MiB, lognormal sizes, seed=0), each buffered and closed, then src.manifest.json. The other ranks wait at a barrier.",
+   "timer": "Setup is never timed.",
+   "cite": [
+    "facts:phases[0].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "src",
+      "srcd",
+      "srcf",
+      "man"
+     ],
+     "dir": "out",
+     "label": [
+      "mkdir -p src/d0000/",
+      "1,000 x open(O_CREAT)",
+      "write+close; manifest"
+     ],
+     "reps": 2
+    }
+   ]
+  },
+  {
+   "phase": "setup",
+   "dur": 4,
+   "timed": false,
+   "list": "each rank writes and judges its archive",
+   "caption": "Untimed. After the barrier every rank makes its own rank<r>/ and writes a plain tar there, rank<r>/archive.tar, 67,880,960 B, one entry at a time: a 512 B header, then sendfile copies the tree file into the archive inside the kernel, then zero padding. Then fsync and close. Judge against the manifest. Rank 4 on node 1 copies the files that rank 0 wrote on node 0.",
+   "timer": "Setup is never timed.",
+   "cite": [
+    "facts:phases[0].span",
+    "facts:measures.details[5]"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "rk0",
+      "a0"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.25
+     ],
+     "label": [
+      "mkdir rank0/,",
+      "create archive.tar"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "srcf",
+      "a0"
+     ],
+     "dir": "out",
+     "at": [
+      0.2,
+      0.85
+     ],
+     "label": [
+      "per entry: header,",
+      "sendfile tree file,",
+      "padding"
+     ],
+     "reps": 2
+    },
+    {
+     "from": "r0",
+     "to": [
+      "a0"
+     ],
+     "dir": "out",
+     "at": [
+      0.8,
+      1
+     ],
+     "label": [
+      "fsync, close"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "rk4",
+      "a4"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.25
+     ],
+     "faint": true
+    },
+    {
+     "from": "r4",
+     "to": [
+      "srcf",
+      "a4"
+     ],
+     "dir": "out",
+     "at": [
+      0.2,
+      1
+     ],
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 3,
+   "timed": false,
+   "list": "as-is: stat, residency, t0",
+   "caption": "Untimed. cache=as-is (default): nothing is dropped or read in. The ranks of a node split the stats of its archives, here one each. Each node's lowest rank records with mincore, over every page here, how much of the node's archives (plus any workdir files) is in the page cache. Barrier, agreement, then each rank reads its clock: t0.",
+   "timer": "Waiting for t0.",
+   "cite": [
+    "facts:phases[1].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "a0"
+     ],
+     "dir": "out",
+     "label": [
+      "stat archive.tar,",
+      "mincore: residency",
+      "no drop (as-is)"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "untar",
+   "dur": 6,
+   "timed": true,
+   "list": "op 0: extract into extract0/",
+   "caption": "Op span: open archive.tar once, read as plain tar, then for the first member mkdir extract0/ and d0000/, then per file: lstat each path part, stat d0000/, create, read the member, write, close, chmod 0644, utimensat (as root also chown). After the 1,000 files, utimensat d0000/ and close the archive.",
+   "timer": "Span: one whole extraction.",
+   "cite": [
+    "facts:measures.details[0]",
+    "facts:measures.details[1]",
+    "facts:measures.details[3]"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "a0",
+      "x00"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.2
+     ],
+     "label": [
+      "open archive.tar",
+      "mkdir extract0/d0000/"
+     ],
+     "cite": [
+      "facts:measures.details[1]",
+      "facts:measures.details[3]"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "a0"
+     ],
+     "dir": "in",
+     "at": [
+      0.2,
+      0.9
+     ],
+     "label": [
+      "reads archive.tar:",
+      "may be node 0's",
+      "page cache"
+     ],
+     "reps": 3,
+     "cite": [
+      "facts:measures.details[6]"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "x00"
+     ],
+     "dir": "out",
+     "at": [
+      0.2,
+      1
+     ],
+     "label": [
+      "per file: lstat,",
+      "create, write, close,",
+      "chmod, utimensat"
+     ],
+     "reps": 4,
+     "cite": [
+      "facts:measures.details[3]"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "x40"
+     ],
+     "dir": "out",
+     "faint": true
+    },
+    {
+     "from": "r4",
+     "to": [
+      "a4"
+     ],
+     "dir": "in",
+     "at": [
+      0.2,
+      0.9
+     ],
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "untar",
+   "dur": 5,
+   "timed": true,
+   "list": "ops 1-4: extract1/ to 4/",
+   "caption": "Ops 1 to 4, one span each, back to back: the same calls into extract1/ to extract4/, each a new directory of 1,000 new files. At cache=as-is every op reads the same archive.tar. Each op is one latency sample of 64 MiB written.",
+   "timer": "Span: one whole extraction.",
+   "cite": [
+    "facts:measures.details[4]"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "a0"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      1
+     ],
+     "label": [
+      "each op reads",
+      "archive.tar again"
+     ],
+     "reps": 3,
+     "cite": [
+      "facts:measures.details[6]"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "x01",
+      "x0r"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      1
+     ],
+     "label": [
+      "ops 1 to 4:",
+      "extract1/ to 4/"
+     ],
+     "reps": 3
+    },
+    {
+     "from": "r4",
+     "to": [
+      "x41"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.35
+     ],
+     "faint": true
+    },
+    {
+     "from": "r4",
+     "to": [
+      "x4r"
+     ],
+     "dir": "out",
+     "at": [
+      0.33,
+      1
+     ],
+     "faint": true
+    },
+    {
+     "from": "r4",
+     "to": [
+      "a4"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      1
+     ],
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "untar",
+   "dur": 2,
+   "timed": false,
+   "window": true,
+   "list": "5 ops done, t1",
+   "caption": "After its 5th op (events=5) each rank reads its clock: t1, its own end. Loop work between spans counts in the window, not in latency. Only under durability=none would the left-open files close here, after t1.",
+   "timer": "Between spans: not in latency.",
+   "cite": [
+    "facts:phases[2].span",
+    "facts:phases[2].outside"
+   ]
+  },
+  {
+   "phase": "verify",
+   "dur": 3,
+   "timed": false,
+   "list": "check archive first, reread, check blake2b",
+   "caption": "Untimed. Each rank first judges its archive against the manifest. Each rank rereads all 5,000 files of its 5 extractions and compares each blake2b with the manifest, then walks for extra files. The op just wrote these pages, so the reread may come from the node's page cache.",
+   "timer": "Verify is never timed.",
+   "cite": [
+    "facts:phases[3].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "x00",
+      "x01",
+      "x0r"
+     ],
+     "dir": "in",
+     "label": [
+      "reread + blake2b",
+      "may hit page cache"
+     ],
+     "reps": 2,
+     "cite": [
+      "facts:phases[3].span"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "teardown",
+   "dur": 2,
+   "timed": false,
+   "list": "remove directories",
+   "caption": "Untimed. Unless keep=true, each rank removes its own rank<r>/ directory, and rank 0 also removes src/ and src.manifest.json.",
+   "timer": "Teardown is never timed.",
+   "cite": [
+    "facts:phases[4].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "rk0",
+      "a0",
+      "x00",
+      "x01",
+      "x0r",
+      "src",
+      "man"
+     ],
+     "dir": "out",
+     "label": [
+      "rmtree rank0/,",
+      "src/, manifest"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "rk4",
+      "a4",
+      "x40",
+      "x41",
+      "x4r"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "record",
+   "dur": 4,
+   "timed": false,
+   "list": "what is reported",
+   "caption": "The record holds one timed phase, untar. Each sample is one whole extraction, archive open to archive close. Setup, cache preparation, verify and teardown are never inside a sample or the window.",
+   "timer": "Latency: each span. Throughput: t0 to t1.",
+   "cite": [
+    "facts:phases[2].span",
+    "facts:metrics[0]"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "text": "latency.p50_ns, the headline: one sample is one whole extraction of 1,000 files, pooled over ranks. p99 needs 100 ops: 20 ranks at events=5, so null in this 8-rank example.",
+   "cite": [
+    "facts:metrics[0]",
+    "facts:metrics[1]"
+   ]
+  },
+  {
+   "text": "throughput_bps = file payload bytes written by all ranks / the longest rank window (t0 to t1). Archive reads, headers and metadata calls are not counted.",
+   "cite": [
+    "facts:metrics[2]"
+   ]
+  },
+  {
+   "text": "ops_per_s: whole extractions per second over all ranks, not files per second.",
+   "cite": [
+    "facts:metrics[3]"
+   ]
+  },
+  {
+   "text": "cache.residency_before_pct: percent of the first node's archive bytes (plus any files under the job workdir) in its page cache before t0, from mincore over every page here (a sample above 4,096 files). At as-is a high value means the archive reads may have come from there. residency_min_pct and residency_max_pct give the lowest and highest node.",
+   "cite": [
+    "facts:metrics[6]"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1407 @@
+{
+ "name": "workflow.copy_tree",
+ "period": 29,
+ "title": {
+  "t": "workflow.copy_tree: what one run does, panel by panel",
+  "c": [
+   "facts:title"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0, which built the tree, and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 copy the same tree into their own directories at the same time.",
+  "notes": [
+   {
+    "text": "Every caller is a CPU process: the rank itself makes each mkdir, open, readv, write, and close from Python. workflow.copy_tree requires nothing, has no GPU or torch code, and starts no thread or child process.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "The tree sits on the shared mount that every node sees: rank 0 builds it once, and each of the 8 ranks copies it 5 times (events=5), 40 tree copies in this example.",
+    "src": [
+     "computed:8 ranks x 5 events = 40 ops; p90 needs 10, p99 needs 100"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r1",
+    "kind": "cpu",
+    "rank": 1
+   },
+   {
+    "id": "r2",
+    "kind": "cpu",
+    "rank": 2
+   },
+   {
+    "id": "r3",
+    "kind": "cpu",
+    "rank": 3
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   },
+   {
+    "id": "r5",
+    "kind": "cpu",
+    "rank": 5
+   },
+   {
+    "id": "r6",
+    "kind": "cpu",
+    "rank": 6
+   },
+   {
+    "id": "r7",
+    "kind": "cpu",
+    "rank": 7
+   }
+  ]
+ },
+ "subtitle": {
+  "t": "Every rank copies one shared tree of 1000 small files, file by file, 5 times. Panels play in order. The blue bar says what is happening now. All values are defaults.",
+  "c": [
+   "facts:one_liner"
+  ]
+ },
+ "mount": "one mount, shared by all nodes",
+ "staticCaption": "All panels at once (motion reduced). Read them in order: 1 setup, 2 cache prepare, 3 timed copies, 4 verify, 5 teardown, 6 the numbers.",
+ "md": {
+  "t": "The figure is a storyboard of one workflow.copy_tree run at its defaults, drawn for 8 ranks on 2 nodes, 4 ranks per node. Each numbered panel is one phase. On the left are the callers it follows, rank 0 on node 0 (blue) and rank 4 on node 1 (purple), each one PRISM process making system calls. On the right is the shared mount under test, which every node sees, with the run directory's real names: src/d0000/ holds the tree's 1000 files f00000000 to f00000999, and rank r copies it into rank<r>/copy0/ to copy4/. A call or a write points at the mount, and a read points back at the rank. Panel 1 is setup (untimed): rank 0 alone builds the tree, 1000 files in 1063 writes. cache=as-is drops nothing, so node 0's page cache keeps it, and every rank makes its directory rank<r>/. No copy exists yet. Panel 2 is cache preparation (untimed): with cache=as-is nothing is dropped. Each node's ranks stat the tree's names, and the node's lowest rank opens a sample of it to measure residency. Panel 3 is the timed phase copy: each rank copies the whole tree 5 times, each file with two opens, readv calls into one 1 MiB buffer, one write, and two closes. Each green box on the timeline is one timed span, one whole-tree copy. Rank 0's reads may come from node 0's page cache, and rank 4's first copy reads as node 1's cache stands. Both ranks read every source file and write their own copy in every op. Panel 4 is verify (untimed): read back every copy and compare blake2b digests, possibly from the page cache. Panel 5 is teardown (untimed): each rank removes its directory and rank 0 the tree, so no file drawn is left. The last panel says how latency and throughput come from those spans.",
+  "c": [
+   "facts:phases[0].span",
+   "facts:phases[1].span",
+   "facts:phases[2].span",
+   "facts:phases[3].span",
+   "facts:measures.details[6]",
+   "facts:phases[4].span",
+   "computed:replaying write_tree's loop over tree_sizes(1000, 67108864, 'lognormal', 0) with SEED_CHUNK=2**20 gives 1063 write_full calls; 63 files cross a 1 MiB seed-chunk boundary and take 2"
+  ]
+ },
+ "footer": {
+  "t": "Drawn at defaults: method=copy, num_files=1000, total_bytes=64 MiB, files_per_dir=1000, size_distribution=lognormal, seed=0, durability=close, cache=as-is, events=5. Not drawn: copy_file_range, reflink, hardlink, and the event copies of cache=cold.",
+  "c": [
+   "facts:measures.details[3]"
+  ]
+ },
+ "beats": [
+  {
+   "id": "s1",
+   "t0": 0,
+   "t1": 3,
+   "caption": {
+    "t": "1 Setup, untimed. Rank 0 alone builds src/d0000/: 1000 files, 64 MiB, each open(O_CREAT|O_TRUNC), write, close, 1063 writes in all. No fsync.",
+    "c": [
+     "facts:phases[0].span",
+     "computed:replaying write_tree's loop over tree_sizes(1000, 67108864, 'lognormal', 0) with SEED_CHUNK=2**20 gives 1063 write_full calls; 63 files cross a 1 MiB seed-chunk boundary and take 2"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "t0": 3,
+   "t1": 5,
+   "caption": "1 Setup, untimed. Rank 0 writes src.manifest.json. After a barrier every rank makes rank<r>/ and names the tree files for cache preparation."
+  },
+  {
+   "id": "p1",
+   "t0": 5,
+   "t1": 8,
+   "caption": {
+    "t": "2 Prepare, untimed. cache=as-is (default) drops nothing: each node's 4 ranks stat 250 tree files each, so names and attributes are cached on both nodes.",
+    "c": [
+     "facts:phases[1].span"
+    ]
+   }
+  },
+  {
+   "id": "p2",
+   "t0": 8,
+   "t1": 10,
+   "caption": "2 Prepare, untimed. Each node's lowest rank opens a sample of the tree and measures residency with mincore. Barriers, an agreement, then each rank reads its clock: t0."
+  },
+  {
+   "id": "c1",
+   "t0": 10,
+   "t1": 13,
+   "caption": {
+    "t": "3 copy, op 1 of 5, timed: rank 0 copies src/ into rank0/copy0/, 1000 files in sorted order. Rank 4 copies the same src/ into rank4/copy0/.",
+    "c": [
+     "facts:measures.details[0]"
+    ]
+   }
+  },
+  {
+   "id": "c2",
+   "t0": 13,
+   "t1": 15,
+   "caption": {
+    "t": "3 copy, op 2 of 5, timed: the same src/ into copy1/. Per file: 2 opens, 3 readv into one 1 MiB buffer, 1 write, 2 closes.",
+    "c": [
+     "facts:measures.details[2]",
+     "computed:tree_sizes(1000, 67108864, 'lognormal', 0) gives sizes[0] = 33577, min 1993, max 637843 at index 557, so every file is under the 1 MiB buffer"
+    ]
+   }
+  },
+  {
+   "id": "c3",
+   "t0": 15,
+   "t1": 17,
+   "caption": {
+    "t": "3 copy, op 3 of 5, timed: node 0 wrote the tree, so rank 0's reads may come from node 0's page cache.",
+    "c": [
+     "facts:measures.details[6]"
+    ]
+   }
+  },
+  {
+   "id": "c4",
+   "t0": 17,
+   "t1": 19,
+   "caption": {
+    "t": "3 copy, op 4 of 5, timed: node 1 read the tree on rank 4's first copy, so these reads may come from node 1's page cache.",
+    "c": [
+     "facts:measures.details[6]"
+    ]
+   }
+  },
+  {
+   "id": "c5",
+   "t0": 19,
+   "t1": 21,
+   "caption": {
+    "t": "3 copy, op 5 of 5, timed: copy4/. No rank waits for another between ops. Each op is one 64 MiB latency sample.",
+    "c": [
+     "facts:measures.details[7]"
+    ]
+   }
+  },
+  {
+   "id": "c6",
+   "t0": 21,
+   "t1": 22.5,
+   "caption": {
+    "t": "3 copy: after its 5th op each rank reads its clock: t1, its own end of the window.",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   }
+  },
+  {
+   "id": "v1",
+   "t0": 22.5,
+   "t1": 24.5,
+   "caption": {
+    "t": "4 Verify, untimed. Each rank reads back every file of its 5 copies and compares each blake2b with the manifest.",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   }
+  },
+  {
+   "id": "td",
+   "t0": 24.5,
+   "t1": 26.5,
+   "caption": {
+    "t": "5 Teardown, untimed. Each rank removes rank<r>/ with its copies. Rank 0 also removes src/ and its manifest, and the last rank removes the run directory.",
+    "c": [
+     "facts:phases[4].span"
+    ]
+   }
+  },
+  {
+   "id": "m",
+   "t0": 26.5,
+   "t1": 29,
+   "caption": {
+    "t": "6 What the numbers mean: latency = one whole-tree copy, and throughput = all payload bytes / the longest rank window.",
+    "c": [
+     "facts:metrics[0].formula",
+     "facts:metrics[1].formula"
+    ]
+   }
+  }
+ ],
+ "panels": [
+  {
+   "num": 1,
+   "phase": 0,
+   "timed": false,
+   "beats": [
+    "s1",
+    "s2"
+   ],
+   "title": {
+    "t": "Setup",
+    "c": [
+     "facts:phases[0].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-workflow/<run_id>/",
+    "rows": [
+     {
+      "id": "src",
+      "text": "src/d0000/  rank 0 built it"
+     },
+     {
+      "id": "f0",
+      "indent": 1,
+      "text": {
+       "t": "f00000000  33,577 B",
+       "c": [
+        "computed:tree_sizes(1000, 67108864, 'lognormal', 0) gives sizes[0] = 33577, min 1993, max 637843 at index 557, so every file is under the 1 MiB buffer"
+       ]
+      }
+     },
+     {
+      "id": "fall",
+      "indent": 1,
+      "text": "f00000001 … f00000999"
+     },
+     {
+      "id": "man",
+      "text": "src.manifest.json"
+     },
+     {
+      "id": "r0",
+      "text": "rank0/  made after the barrier"
+     },
+     {
+      "id": "r0c",
+      "indent": 1,
+      "dim": true,
+      "text": "copy0/ … copy4/  not yet"
+     },
+     {
+      "id": "r4",
+      "text": "rank4/  made after the barrier"
+     },
+     {
+      "id": "r4c",
+      "indent": 1,
+      "dim": true,
+      "text": "copy0/ … copy4/  not yet"
+     },
+     {
+      "id": "rest",
+      "text": "rank1/ … rank3/, rank5/ … rank7/",
+      "dim": true
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lines": [
+      "builds the tree for all 8 ranks"
+     ],
+     "lanes": [
+      {
+       "op": "open(O_CREAT|O_TRUNC), write, close",
+       "sub": {
+        "t": "×1000 files, 1063 writes, 64 MiB, no fsync",
+        "c": [
+         "computed:replaying write_tree's loop over tree_sizes(1000, 67108864, 'lognormal', 0) with SEED_CHUNK=2**20 gives 1063 write_full calls; 63 files cross a 1 MiB seed-chunk boundary and take 2"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "rows": [
+          "src",
+          "f0",
+          "fall"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "write src.manifest.json",
+       "sub": "path, size, blake2b of each file",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s2",
+         "from": 0,
+         "to": 0.5,
+         "rows": [
+          "man"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "barrier, then mkdir rank0/",
+       "sub": "every rank makes its own",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s2",
+         "from": 0.5,
+         "to": 1,
+         "rows": [
+          "r0"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "barrier, then mkdir rank4/",
+       "sub": "reads the manifest, writes no tree file",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s2",
+         "from": 0.5,
+         "to": 1,
+         "rows": [
+          "r4"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "cache=as-is drops nothing, so node 0's page cache keeps the pages it wrote. Setup fsyncs only under cold, so the drop can evict them. Each rank also names all 1000 tree files for the runner's cache preparation."
+  },
+  {
+   "num": 2,
+   "phase": 1,
+   "timed": false,
+   "beats": [
+    "p1",
+    "p2"
+   ],
+   "title": {
+    "t": "Prepare the cache: as-is",
+    "c": [
+     "facts:phases[1].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[1].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[1].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-workflow/<run_id>/",
+    "rows": [
+     {
+      "id": "src",
+      "text": "src/d0000/  rank 0 built it"
+     },
+     {
+      "id": "f0",
+      "indent": 1,
+      "text": {
+       "t": "f00000000  33,577 B",
+       "c": [
+        "computed:tree_sizes(1000, 67108864, 'lognormal', 0) gives sizes[0] = 33577, min 1993, max 637843 at index 557, so every file is under the 1 MiB buffer"
+       ]
+      }
+     },
+     {
+      "id": "fall",
+      "indent": 1,
+      "text": "f00000001 … f00000999"
+     },
+     {
+      "id": "man",
+      "text": "src.manifest.json"
+     },
+     {
+      "id": "r0",
+      "text": "rank0/  made after the barrier"
+     },
+     {
+      "id": "r0c",
+      "indent": 1,
+      "dim": true,
+      "text": "copy0/ … copy4/  not yet"
+     },
+     {
+      "id": "r4",
+      "text": "rank4/  made after the barrier"
+     },
+     {
+      "id": "r4c",
+      "indent": 1,
+      "dim": true,
+      "text": "copy0/ … copy4/  not yet"
+     },
+     {
+      "id": "rest",
+      "text": "rank1/ … rank3/, rank5/ … rank7/",
+      "dim": true
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "stat ×250, + workdir files",
+       "sub": "its share of node 0's 1000 tree names",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "rows": [
+          "f0",
+          "fall"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "open a sample, mincore",
+       "sub": "node 0's residency, nothing dropped",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p2",
+         "rows": [
+          "f0",
+          "fall"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "the same: stat, mincore",
+       "sub": "node 1: names now cached, data as it stands",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "rows": [
+          "f0",
+          "fall"
+         ]
+        },
+        {
+         "beat": "p2",
+         "rows": [
+          "f0",
+          "fall"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "as-is stats each file of a share instead of opening it, and evicts nothing. The node's lowest rank opens only the sampled files for mincore. Ranks 1 to 3 and 5 to 7 stat the rest of their node's names. Barriers and an agreement come right before t0."
+  },
+  {
+   "num": 3,
+   "phase": 2,
+   "timed": true,
+   "beats": [
+    "c1",
+    "c2",
+    "c3",
+    "c4",
+    "c5",
+    "c6"
+   ],
+   "title": {
+    "t": "Timed copies: phase copy",
+    "c": [
+     "facts:phases[2].name"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: one span per tree copy",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "inside one op's span",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lines": [
+      "5 ops: copy0/ to copy4/ in rank0/"
+     ],
+     "lanes": [
+      {
+       "op": "mkdir copy<i>/, d0000/; scandir ×2",
+       "sub": "names sorted, as in the manifest",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "c1",
+         "from": 0,
+         "to": 0.12,
+         "rows": [
+          "src",
+          "r0c0"
+         ]
+        },
+        {
+         "beat": "c2",
+         "from": 0,
+         "to": 0.12,
+         "rows": [
+          "src",
+          "r0c14"
+         ]
+        },
+        {
+         "beat": "c3",
+         "from": 0,
+         "to": 0.12,
+         "rows": [
+          "src",
+          "r0c14"
+         ]
+        },
+        {
+         "beat": "c4",
+         "from": 0,
+         "to": 0.12,
+         "rows": [
+          "src",
+          "r0c14"
+         ]
+        },
+        {
+         "beat": "c5",
+         "from": 0,
+         "to": 0.12,
+         "rows": [
+          "src",
+          "r0c14"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "open(O_RDONLY), open(O_CREAT|O_TRUNC)",
+       "sub": "source, then its copy, 1000 per op",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "c1",
+         "from": 0.12,
+         "to": 0.24,
+         "rows": [
+          "f0",
+          "fall",
+          "r0c0"
+         ]
+        },
+        {
+         "beat": "c2",
+         "from": 0.12,
+         "to": 0.24,
+         "rows": [
+          "f0",
+          "fall",
+          "r0c14"
+         ]
+        },
+        {
+         "beat": "c3",
+         "from": 0.12,
+         "to": 0.24,
+         "rows": [
+          "f0",
+          "fall",
+          "r0c14"
+         ]
+        },
+        {
+         "beat": "c4",
+         "from": 0.12,
+         "to": 0.24,
+         "rows": [
+          "f0",
+          "fall",
+          "r0c14"
+         ]
+        },
+        {
+         "beat": "c5",
+         "from": 0.12,
+         "to": 0.24,
+         "rows": [
+          "f0",
+          "fall",
+          "r0c14"
+         ]
+        }
+       ]
+      },
+      {
+       "op": {
+        "t": "readv ×3 into one 1 MiB buffer",
+        "c": [
+         "computed:tree_sizes(1000, 67108864, 'lognormal', 0) gives sizes[0] = 33577, min 1993, max 637843 at index 557, so every file is under the 1 MiB buffer"
+        ]
+       },
+       "sub": "file data, may come from node 0's page cache",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "c1",
+         "from": 0.24,
+         "to": 0.38,
+         "rows": [
+          "f0",
+          "fall"
+         ]
+        },
+        {
+         "beat": "c2",
+         "from": 0.24,
+         "to": 0.38,
+         "rows": [
+          "f0",
+          "fall"
+         ]
+        },
+        {
+         "beat": "c3",
+         "from": 0.24,
+         "to": 0.38,
+         "rows": [
+          "f0",
+          "fall"
+         ]
+        },
+        {
+         "beat": "c4",
+         "from": 0.24,
+         "to": 0.38,
+         "rows": [
+          "f0",
+          "fall"
+         ]
+        },
+        {
+         "beat": "c5",
+         "from": 0.24,
+         "to": 0.38,
+         "rows": [
+          "f0",
+          "fall"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "write, close src, close dst",
+       "sub": "durability=close: no fsync",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "c1",
+         "from": 0.38,
+         "to": 0.5,
+         "rows": [
+          "r0c0"
+         ]
+        },
+        {
+         "beat": "c2",
+         "from": 0.38,
+         "to": 0.5,
+         "rows": [
+          "r0c14"
+         ]
+        },
+        {
+         "beat": "c3",
+         "from": 0.38,
+         "to": 0.5,
+         "rows": [
+          "r0c14"
+         ]
+        },
+        {
+         "beat": "c4",
+         "from": 0.38,
+         "to": 0.5,
+         "rows": [
+          "r0c14"
+         ]
+        },
+        {
+         "beat": "c5",
+         "from": 0.38,
+         "to": 0.5,
+         "rows": [
+          "r0c14"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lines": [
+      "own clock, alongside rank 0"
+     ],
+     "lanes": [
+      {
+       "op": "mkdir ×2, open(O_CREAT), write, close",
+       "sub": "into rank4/copy<i>/, 1000 files per op",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "c1",
+         "from": 0.5,
+         "to": 1,
+         "rows": [
+          "r4c0"
+         ]
+        },
+        {
+         "beat": "c2",
+         "from": 0.5,
+         "to": 1,
+         "rows": [
+          "r4c14"
+         ]
+        },
+        {
+         "beat": "c3",
+         "from": 0.5,
+         "to": 1,
+         "rows": [
+          "r4c14"
+         ]
+        },
+        {
+         "beat": "c4",
+         "from": 0.5,
+         "to": 1,
+         "rows": [
+          "r4c14"
+         ]
+        },
+        {
+         "beat": "c5",
+         "from": 0.5,
+         "to": 1,
+         "rows": [
+          "r4c14"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "scandir, open(O_RDONLY), readv ×3",
+       "sub": "every src/ file, as node 1's cache stands",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "c1",
+         "from": 0.55,
+         "to": 0.95,
+         "rows": [
+          "src",
+          "f0",
+          "fall"
+         ]
+        },
+        {
+         "beat": "c2",
+         "from": 0.55,
+         "to": 0.95,
+         "rows": [
+          "src",
+          "f0",
+          "fall"
+         ]
+        },
+        {
+         "beat": "c3",
+         "from": 0.55,
+         "to": 0.95,
+         "rows": [
+          "src",
+          "f0",
+          "fall"
+         ]
+        },
+        {
+         "beat": "c4",
+         "from": 0.55,
+         "to": 0.95,
+         "rows": [
+          "src",
+          "f0",
+          "fall"
+         ]
+        },
+        {
+         "beat": "c5",
+         "from": 0.55,
+         "to": 0.95,
+         "rows": [
+          "src",
+          "f0",
+          "fall"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "strip": {
+    "leadW": 70,
+    "rows": [
+     {
+      "color": 0,
+      "lead": {
+       "t": "rank 0:",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "copy0",
+        "mono": true,
+        "w": 104,
+        "beats": [
+         "c1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "copy1",
+        "mono": true,
+        "w": 92,
+        "beats": [
+         "c2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "copy2",
+        "mono": true,
+        "w": 96,
+        "beats": [
+         "c3"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "copy3",
+        "mono": true,
+        "w": 88,
+        "beats": [
+         "c4"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "copy4",
+        "mono": true,
+        "w": 100,
+        "beats": [
+         "c5"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t1: rank 0's own",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       }
+      ]
+     },
+     {
+      "color": 1,
+      "lead": {
+       "t": "rank 4:",
+       "c": [
+        "facts:phases[2].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "copy0",
+        "mono": true,
+        "w": 124,
+        "beats": [
+         "c1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "copy1",
+        "mono": true,
+        "w": 96,
+        "beats": [
+         "c2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "copy2",
+        "mono": true,
+        "w": 84,
+        "beats": [
+         "c3"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "copy3",
+        "mono": true,
+        "w": 100,
+        "beats": [
+         "c4"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "copy4",
+        "mono": true,
+        "w": 90,
+        "beats": [
+         "c5"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t1: rank 4's own",
+        "c": [
+         "facts:phases[2].span"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "note": {
+    "t": "Each green box is one timed span, one whole-tree copy. Box widths only show that spans differ. Each rank ends at its own t1. The gaps are loop work: in the window, so in throughput, but in no latency sample. Ranks 0 and 4 run at the same time. Their calls light up in turn.",
+    "c": [
+     "facts:phases[2].span",
+     "facts:phases[2].outside"
+    ]
+   }
+  },
+  {
+   "num": 4,
+   "phase": 3,
+   "timed": false,
+   "beats": [
+    "v1"
+   ],
+   "title": {
+    "t": "Verify",
+    "c": [
+     "facts:phases[3].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: checks, not in rate",
+    "c": [
+     "facts:phases[3].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[3].timed"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "read every file, blake2b",
+       "sub": "5 copies × 1000 files vs the manifest",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "from": 0,
+         "to": 0.5,
+         "rows": [
+          "r0c0",
+          "r0c14"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "the same for rank4/copy0/ … copy4/",
+       "sub": "plus a walk for files the manifest lacks",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "from": 0.5,
+         "to": 1,
+         "rows": [
+          "r4c0",
+          "r4c14"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "Each rank just wrote these copies, so verify may read them from its node's page cache, not storage. A mismatch fails the run (verify_mismatch, exit 4).",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   }
+  },
+  {
+   "num": 5,
+   "phase": 4,
+   "timed": false,
+   "beats": [
+    "td"
+   ],
+   "title": {
+    "t": "Teardown",
+    "c": [
+     "facts:phases[4].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[4].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[4].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-workflow/<run_id>/",
+    "rows": [
+     {
+      "id": "xsrc",
+      "text": "src/d0000/  rank 0 removes it",
+      "dim": true
+     },
+     {
+      "id": "xman",
+      "text": "src.manifest.json  removed",
+      "dim": true
+     },
+     {
+      "id": "xr0",
+      "text": "rank0/  copy0/ … copy4/  removed",
+      "dim": true
+     },
+     {
+      "id": "xr4",
+      "text": "rank4/  copy0/ … copy4/  removed",
+      "dim": true
+     },
+     {
+      "id": "xrest",
+      "text": "rank1/ … rank3/, rank5/ … rank7/  removed",
+      "dim": true
+     },
+     {
+      "id": "xroot",
+      "text": "the run directory: rmdir by the last rank",
+      "dim": true
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "rmtree rank0/",
+       "sub": "its 5 copies, 5000 files",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "td",
+         "from": 0,
+         "to": 0.4,
+         "rows": [
+          "xr0"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "rmtree src/, unlink src.manifest.json",
+       "sub": "rank 0 alone, then rmdir if empty",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "td",
+         "from": 0.4,
+         "to": 1,
+         "rows": [
+          "xsrc",
+          "xman",
+          "xroot"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "rmtree rank4/",
+       "sub": "then rmdir of the run directory if empty",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "td",
+         "from": 0.2,
+         "to": 0.8,
+         "rows": [
+          "xr4",
+          "xroot"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "keep=false (default). No rank waits for another: each tries the run directory and prism-workflow/, and the last one finds them empty.",
+    "c": [
+     "facts:phases[4].span"
+    ]
+   }
+  },
+  {
+   "num": 6,
+   "kind": "meaning",
+   "beats": [
+    "m"
+   ],
+   "title": "What the reported numbers mean",
+   "rows": [
+    {
+     "lead": {
+      "t": "latency p50 / p90",
+      "c": [
+       "facts:metrics[0].name"
+      ]
+     },
+     "text": {
+      "t": "nearest-rank percentiles of the spans (green boxes) of all ranks, one whole-tree copy each. The dashboard headline is p50 at method=copy. 40 samples here: p99 needs 100, so it is null.",
+      "c": [
+       "facts:metrics[0].formula",
+       "facts:metrics[0].read",
+       "computed:8 ranks x 5 events = 40 ops; p90 needs 10, p99 needs 100"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "throughput_bps",
+      "c": [
+       "facts:metrics[1].name"
+      ]
+     },
+     "text": {
+      "t": "payload bytes copied by all ranks / the longest rank window (t1 − t0): 2.5 GiB here. Under reflink and copy_file_range these are logical bytes.",
+      "c": [
+       "facts:metrics[1].formula",
+       "facts:metrics[1].read",
+       "computed:8 ranks x 5 ops x 67108864 B = 2684354560 B = 2.5 GiB"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "ops_per_s",
+      "c": [
+       "facts:metrics[2].name"
+      ]
+     },
+     "text": {
+      "t": "whole-tree copies per second over all ranks.",
+      "c": [
+       "facts:metrics[2].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "cache.residency_*",
+      "c": [
+       "facts:metrics[3].name"
+      ]
+     },
+     "text": {
+      "t": "page-cache residency of the tree (and the workdir files) before t0, per node: min and max show the warm node 0 against node 1.",
+      "c": [
+       "facts:metrics[3].formula",
+       "facts:metrics[3].read"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "root": "<target>/prism-workflow/<run_id>/",
+  "rows": [
+   {
+    "id": "src",
+    "text": "src/d0000/  rank 0 built it"
+   },
+   {
+    "id": "f0",
+    "indent": 1,
+    "text": {
+     "t": "f00000000  33,577 B",
+     "c": [
+      "computed:tree_sizes(1000, 67108864, 'lognormal', 0) gives sizes[0] = 33577, min 1993, max 637843 at index 557, so every file is under the 1 MiB buffer"
+     ]
+    }
+   },
+   {
+    "id": "fall",
+    "indent": 1,
+    "text": "f00000001 … f00000999"
+   },
+   {
+    "id": "man",
+    "text": "src.manifest.json"
+   },
+   {
+    "id": "r0",
+    "text": "rank0/  rank 0's own"
+   },
+   {
+    "id": "r0c0",
+    "indent": 1,
+    "text": "copy0/d0000/  op 1"
+   },
+   {
+    "id": "r0c14",
+    "indent": 1,
+    "text": "copy1/ … copy4/  ops 2-5"
+   },
+   {
+    "id": "r4",
+    "text": "rank4/  rank 4's own"
+   },
+   {
+    "id": "r4c0",
+    "indent": 1,
+    "text": "copy0/d0000/  op 1"
+   },
+   {
+    "id": "r4c14",
+    "indent": 1,
+    "text": "copy1/ … copy4/  ops 2-5"
+   },
+   {
+    "id": "rest",
+    "text": "rank1/ … rank3/, rank5/ … rank7/",
+    "dim": true
+   }
+  ]
+ }
+}

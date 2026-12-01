@@ -1,0 +1,1224 @@
+{
+ "name": "swarm.checkout",
+ "style": "map",
+ "inputs_sha256": "f1dc55c5c8a7e861744fd971a085a512450ef49a15bb8c9bdadf98769e3001b3",
+ "loop_s": 36.5,
+ "checkpoints": [
+  1.5,
+  4,
+  6.3,
+  9,
+  11.8,
+  14.5,
+  17.3,
+  19.5,
+  22.3,
+  25.5,
+  28,
+  30.5,
+  32.8,
+  35
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 3,
+   "phase": "setup",
+   "step": "1/14"
+  },
+  {
+   "t0": 3,
+   "t1": 5,
+   "phase": "setup",
+   "step": "2/14"
+  },
+  {
+   "t0": 5,
+   "t1": 7.5,
+   "phase": "fork",
+   "step": "3/14"
+  },
+  {
+   "t0": 7.5,
+   "t1": 10.5,
+   "phase": "fork",
+   "step": "4/14"
+  },
+  {
+   "t0": 10.5,
+   "t1": 13,
+   "phase": "fork",
+   "step": "5/14"
+  },
+  {
+   "t0": 13,
+   "t1": 16,
+   "phase": "commit",
+   "step": "6/14"
+  },
+  {
+   "t0": 16,
+   "t1": 18.5,
+   "phase": "commit",
+   "step": "7/14"
+  },
+  {
+   "t0": 18.5,
+   "t1": 20.5,
+   "phase": "commit",
+   "step": "8/14"
+  },
+  {
+   "t0": 20.5,
+   "t1": 24,
+   "phase": "read",
+   "step": "9/14"
+  },
+  {
+   "t0": 24,
+   "t1": 27,
+   "phase": "remove",
+   "step": "10/14"
+  },
+  {
+   "t0": 27,
+   "t1": 29,
+   "phase": "remove",
+   "step": "11/14"
+  },
+  {
+   "t0": 29,
+   "t1": 32,
+   "phase": "verify",
+   "step": "12/14"
+  },
+  {
+   "t0": 32,
+   "t1": 33.5,
+   "phase": "teardown",
+   "step": "13/14"
+  },
+  {
+   "t0": 33.5,
+   "t1": 36.5,
+   "phase": "record",
+   "step": "14/14"
+  }
+ ],
+ "labels": [
+  {
+   "text": "swarm.checkout: who touches the hub, and where",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    }
+   ]
+  },
+  {
+   "text": "animation 36.5 s · defaults",
+   "where": "title"
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows agent 0 (rank 0) on node 0 with the git processes it starts, and the reader, rank 7, on node 1. Agents 1 to 6 run the same steps on their own experiments at the same time and queue on the same hub.lock.",
+   "where": "who strip"
+  },
+  {
+   "text": "Ranks 0 to 6 are experimenters: each runs 1 simulated coding agent in the rank's own process, with no fork or thread. Rank 7, the last rank, is the reader (readers=1, default), a CPU process that stands in for a training job.",
+   "where": "who strip"
+  },
+  {
+   "text": "Each op's git commands run as git child processes that its rank starts and waits for inside the op: 1 per fork (worktree add), 2 or 3 per commit (reset from the 2nd experiment, add, commit), 1 per read (rev-parse), 1 per remove. Setup, the commit id sharing after t1, and verify also run git, untimed.",
+   "where": "who strip"
+  },
+  {
+   "text": "No GPU or torch: plain file calls and git. placement=cross_node (default): rank 7 checks only experimenters on node 0, ranks 0 to 3. Ranks 4 to 6 share its node, so in this example no reader checks them.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    },
+    {
+     "src": "computed:2 nodes x 4 ranks, readers=1: experimenters 0..6, reader 7 on node 1; cross_readers under cross_node keeps experimenters 0..3 (node 0); assign_attempts deals all 4 x 4 = 16 experiments of ranks 0..3 to rank 7"
+    }
+   ]
+  },
+  {
+   "text": "AI coding agent: replays a coding agent's file calls, no model runs",
+   "where": "who strip legend"
+  },
+  {
+   "text": "child process that a rank starts and waits for",
+   "where": "who strip legend"
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "Step 1 of 14, setup: rank 0 seeds the hub",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Rank 0 writes the seeded source tree src/d0000/ (1000 files, 64 MiB, lognormal sizes; defaults). Its git children then create the bare hub repo.git and commit the tree as branch main: git init --bare, git add --all, git commit.",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 2 of 14, setup: open hub.lock",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "After a barrier, every experimenter opens hub.lock (O_RDWR|O_CREAT, 0644) and keeps the fd until teardown, and makes all its commit payloads in memory. The reader, rank 7, opens no lock.",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 3 of 14, fork, op 1: wait for lock",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "The op span starts, then agent 0 asks for flock(LOCK_EX) on its fd of hub.lock and blocks while another agent holds it. All 7 experimenters queue on this one lock, so the wait is inside every fork op. It has no bound, and duration_s does not end it.",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "Step 4 of 14, fork, op 1: git worktree add",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "Holding the lock, rank 0 starts a git child and waits for it: git worktree add --quiet -b exp/r0-0 <workdir>/exp/r0-0 main. Git makes the branch and admin entry, then checks out all 1000 files (64 MiB). The op reports 0 bytes for it.",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "Step 5 of 14, fork, ops 1 to 4: unlock; ops 2-4",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:7 experimenters x experiments_per_rank=4 = 28 adds"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:7 experimenters x experiments_per_rank=4 = 28 adds"
+    }
+   ]
+  },
+  {
+   "text": "flock(LOCK_UN) ends op 1 and hands the lock to the next agent. Ops 2 to 4 repeat it for exp/r0-1 to r0-3, each forked from the experiment before. 28 adds in this example, one at a time.",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:7 experimenters x experiments_per_rank=4 = 28 adds"
+    }
+   ]
+  },
+  {
+   "text": "Step 6 of 14, commit, op 1: reset, write 2 files",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "No lock. A new op span per experiment. From op 2 on, a git child first runs git reset --soft <parent>. Then for each of 2 files: open agents/.l<j>.tmp (O_WRONLY|O_CREAT|O_EXCL), write 4096 seeded bytes, close without fsync (durability=close), rename to agents/l<j>. The pages also stay cached on node 0.",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "Step 7 of 14, commit, op 1: git add, commit",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "Two git children store the files in the hub: git add agents, then git commit --quiet --message=exp/r0-0, which moves the branch. The op counts 2 x 4096 bytes.",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "Step 8 of 14, commit: after t1: share ids",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "After the phase window closes, untimed: each experimenter runs git rev-parse HEAD per committed experiment, and rank 0 gathers every commit id and broadcasts them, so read holds only its ops.",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Step 9 of 14, read, agent 0 has no op: rank 7 checks, each timed",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    },
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    },
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "The stopwatch follows agent 0, which has no read op: its window opens and closes at once. Rank 7's checks are timed, one span each: its git child runs git rev-parse exp/r0-0, then rank 7 reads agents/l0 and l1 whole. Node 1 never read them, so the bytes come from the server.",
+   "where": "caption step 9",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    },
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 10 of 14, remove, ops 1 to 4: lock, remove",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Each op takes flock(LOCK_EX) again, waits its turn, runs git worktree remove --force exp/r0-0, which deletes the worktree and its admin entry, then flock(LOCK_UN). The branch stays in repo.git.",
+   "where": "caption step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 11 of 14, remove, fallback: only if left: rmtree",
+   "where": "caption step 11",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 11",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "Only when git said Directory not empty: after the unlock, still inside the op, rank 0 notes leftovers and holders (first 10 such removes) and deletes the directory itself: one rmtree, then up to 5 retries 1 s apart.",
+   "where": "caption step 11",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "Step 12 of 14, verify: check the hub",
+   "where": "caption step 12",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    },
+    {
+     "src": "computed:experiments_per_rank=4 x files_per_commit=2 = 8 files"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 12",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    },
+    {
+     "src": "computed:experiments_per_rank=4 x files_per_commit=2 = 8 files"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Rank 0's git child reads its 8 committed files back with git cat-file --batch, possibly from node 0's page cache. Rank 0 runs git fsck and checks every branch tip.",
+   "where": "caption step 12",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    },
+    {
+     "src": "computed:experiments_per_rank=4 x files_per_commit=2 = 8 files"
+    }
+   ]
+  },
+  {
+   "text": "Step 13 of 14, teardown: close hub.lock",
+   "where": "caption step 13",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 13",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Each experimenter closes its fd of hub.lock. After a passing run the runner removes the run directory with any worktree that remove did not reach.",
+   "where": "caption step 13",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 14 of 14, record: what is reported",
+   "where": "caption step 14",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 14",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Four timed phases at defaults: fork, commit, read, remove. Fork and remove samples include the lock wait. Setup, the commit id sharing after commit, verify and teardown are never inside a sample.",
+   "where": "caption step 14",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "node 0",
+   "where": "node"
+  },
+  {
+   "text": "agents 1-3 too",
+   "where": "node note"
+  },
+  {
+   "text": "agent 0 (rank 0) · AI coding agent · node 0",
+   "where": "caller"
+  },
+  {
+   "text": "git (child of rank 0) · child process · node 0",
+   "where": "caller"
+  },
+  {
+   "text": "node 1",
+   "where": "node"
+  },
+  {
+   "text": "agents 4-6 too",
+   "where": "node note"
+  },
+  {
+   "text": "rank 7 · CPU process · node 1",
+   "where": "caller",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "git (child of rank 7) · child process · node 1",
+   "where": "caller"
+  },
+  {
+   "text": "stopwatch",
+   "where": "stopwatch"
+  },
+  {
+   "text": "Setup is never timed.",
+   "where": "stopwatch step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Setup is never timed.",
+   "where": "stopwatch step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "Span: lock wait, add, unlock.",
+   "where": "stopwatch step 3",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "Span: lock wait, add, unlock.",
+   "where": "stopwatch step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "Each op: own wait and add.",
+   "where": "stopwatch step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:7 experimenters x experiments_per_rank=4 = 28 adds"
+    }
+   ]
+  },
+  {
+   "text": "Span: one whole commit.",
+   "where": "stopwatch step 6",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "Span: one whole commit.",
+   "where": "stopwatch step 7",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "After t1: not in any span.",
+   "where": "stopwatch step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Agent 0 idle; rank 7's op spans run.",
+   "where": "stopwatch step 9",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    },
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Span: lock wait, remove.",
+   "where": "stopwatch step 10",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Still in the op span.",
+   "where": "stopwatch step 11",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "Verify is never timed.",
+   "where": "stopwatch step 12",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    },
+    {
+     "src": "computed:experiments_per_rank=4 x files_per_commit=2 = 8 files"
+    }
+   ]
+  },
+  {
+   "text": "Teardown is never timed.",
+   "where": "stopwatch step 13",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "Timed: only the ops of these 4 phases.",
+   "where": "stopwatch step 14",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "phase window open",
+   "where": "stopwatch",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "phase window closed",
+   "where": "stopwatch",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "shared mount / seen by every node / (NFS or Lustre) / at <target>",
+   "where": "mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "syscall",
+   "where": "mount legend"
+  },
+  {
+   "text": "data to caller",
+   "where": "mount legend"
+  },
+  {
+   "text": "shared FS (NFS, Lustre, other)",
+   "where": "storage"
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "storage root"
+  },
+  {
+   "text": "hub.lock  flock, opened after barrier",
+   "where": "storage tree"
+  },
+  {
+   "text": "src/d0000/  1000 files, 64 MiB",
+   "where": "storage tree"
+  },
+  {
+   "text": "repo.git/  the hub, bare",
+   "where": "storage tree"
+  },
+  {
+   "text": "refs/heads/  main, exp/r<r>-<n>",
+   "where": "storage tree"
+  },
+  {
+   "text": "objects/  commits, files",
+   "where": "storage tree"
+  },
+  {
+   "text": "worktrees/r0-0  admin, add→remove",
+   "where": "storage tree"
+  },
+  {
+   "text": "exp/r0-0/  worktree, fork to remove",
+   "where": "storage tree"
+  },
+  {
+   "text": "d0000/f… ×1000  files, fork→remove",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "agents/.l0.tmp  temp, then l0",
+   "where": "storage tree"
+  },
+  {
+   "text": "agents/l0 l1  commit to remove",
+   "where": "storage tree"
+  },
+  {
+   "text": "exp/r0-1 … r0-3/  same, fork→remove",
+   "where": "storage tree"
+  },
+  {
+   "text": "exp/r1-0 … r6-3/  24 more",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "computed:6 other experimenters (ranks 1 to 6) x experiments_per_rank=4 = 24 worktrees"
+    }
+   ]
+  },
+  {
+   "text": "write ×1000 files | 64 MiB in src/",
+   "where": "packet in step 1"
+  },
+  {
+   "text": "git init, add, | commit: branch main",
+   "where": "packet in step 1"
+  },
+  {
+   "text": "open(hub.lock, | O_RDWR|O_CREAT)",
+   "where": "packet in step 2"
+  },
+  {
+   "text": "flock(LOCK_EX) | waits its turn",
+   "where": "packet in step 3"
+  },
+  {
+   "text": "worktree add -b | new branch, admin",
+   "where": "packet in step 4"
+  },
+  {
+   "text": "checkout ×1000 | 64 MiB, 0 counted",
+   "where": "packet in step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "flock(LOCK_UN) | next agent's turn",
+   "where": "packet in step 5"
+  },
+  {
+   "text": "ops 2 to 4 | exp/r0-1 … r0-3",
+   "where": "packet in step 5"
+  },
+  {
+   "text": "ops 2-4 first: | git reset --soft",
+   "where": "packet in step 6"
+  },
+  {
+   "text": "open(O_EXCL), write | 4096 B, close",
+   "where": "packet in step 6"
+  },
+  {
+   "text": "rename tmp → l<j> | ×2 files",
+   "where": "packet in step 6"
+  },
+  {
+   "text": "git add; git commit | 8192 B counted",
+   "where": "packet in step 7"
+  },
+  {
+   "text": "rev-parse HEAD | untimed",
+   "where": "packet in step 8"
+  },
+  {
+   "text": "read l0, l1 whole | from the server",
+   "where": "packet in step 9",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "flock(LOCK_EX) | then LOCK_UN",
+   "where": "packet in step 10"
+  },
+  {
+   "text": "worktree remove | --force, ×4 ops",
+   "where": "packet in step 10"
+  },
+  {
+   "text": "rmtree, up to 5 | retries, no lock",
+   "where": "packet in step 11"
+  },
+  {
+   "text": "cat-file --batch | 8 files, may be | page cache",
+   "where": "packet in step 12"
+  },
+  {
+   "text": "fsck, for-each-ref | rank 0 only",
+   "where": "packet in step 12"
+  },
+  {
+   "text": "close(hub.lock fd)",
+   "where": "packet in step 13"
+  },
+  {
+   "text": "1. rank 0 seeds the hub",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "2. open hub.lock",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "3. wait for lock",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "4. git worktree add",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "5. unlock; ops 2-4",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:7 experimenters x experiments_per_rank=4 = 28 adds"
+    }
+   ]
+  },
+  {
+   "text": "6. reset, write 2 files",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "7. git add, commit",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "8. after t1: share ids",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "9. rank 7 checks, each timed",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    },
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "10. lock, remove",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "11. only if left: rmtree",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "12. check the hub",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    },
+    {
+     "src": "computed:experiments_per_rank=4 x files_per_commit=2 = 8 files"
+    }
+   ]
+  },
+  {
+   "text": "13. close hub.lock",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "14. what is reported",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "setup: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[0]"
+    }
+   ]
+  },
+  {
+   "text": "fork: timed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[1]"
+    }
+   ]
+  },
+  {
+   "text": "commit: timed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[2]"
+    }
+   ]
+  },
+  {
+   "text": "read: timed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[3]"
+    }
+   ]
+  },
+  {
+   "text": "remove: timed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[4]"
+    }
+   ]
+  },
+  {
+   "text": "verify: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[5]"
+    }
+   ]
+  },
+  {
+   "text": "teardown: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[6]"
+    }
+   ]
+  },
+  {
+   "text": "record: the numbers",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "fork latency p50_ns (the dashboard headline), and p99_ns: per phase, over every rank's op spans. A fork sample is one add attempt, one that git failed on another git included. Fork and remove include the wait for hub.lock, so they grow with the experimenter count. p99 needs 100 samples, so with 28 forks here it is null.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s: ops of all ranks / the longest rank window. In fork and remove the adds and removes run one at a time behind the lock. throughput_bps is 0 there; commit and read count only the agent files, 8 KiB per op.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "explain.json:metrics[2]"
+    }
+   ]
+  },
+  {
+   "text": "semantics: close_to_open counts reads that saw another tip or a short or changed file (16 checked here). flock_exclusion counts adds that failed on another git's lock file or half-made worktree (28 checked).",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4]"
+    },
+    {
+     "src": "explain.json:metrics[5]"
+    }
+   ]
+  }
+ ]
+}

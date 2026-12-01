@@ -1,0 +1,484 @@
+{
+  "$defs": {
+    "Count": {
+      "additionalProperties": false,
+      "description": "`k` outcomes, such as lost appends, in `n` checks.",
+      "properties": {
+        "k": {
+          "title": "K",
+          "type": "integer"
+        },
+        "n": {
+          "title": "N",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "k",
+        "n"
+      ],
+      "title": "Count",
+      "type": "object"
+    },
+    "OutcomeResult": {
+      "additionalProperties": false,
+      "description": "A judged outcome comparison: each side's pooled count and the exact 95%\ninterval of its share, both None when the counts could not be judged.",
+      "properties": {
+        "prism": {
+          "$ref": "#/$defs/Count"
+        },
+        "prism_bounds": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Prism Bounds"
+        },
+        "reference": {
+          "$ref": "#/$defs/Count"
+        },
+        "reference_bounds": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reference Bounds"
+        }
+      },
+      "required": [
+        "prism",
+        "reference",
+        "prism_bounds",
+        "reference_bounds"
+      ],
+      "title": "OutcomeResult",
+      "type": "object"
+    },
+    "RatioResult": {
+      "additionalProperties": false,
+      "description": "A judged timing comparison: the median of the per-round ratios of PRISM's\nsample over the tool's, its `order_interval`, and the band it was judged by.",
+      "properties": {
+        "band": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Band",
+          "type": "array"
+        },
+        "interval": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Interval",
+          "type": "array"
+        },
+        "median_ratio": {
+          "title": "Median Ratio",
+          "type": "number"
+        }
+      },
+      "required": [
+        "median_ratio",
+        "interval",
+        "band"
+      ],
+      "title": "RatioResult",
+      "type": "object"
+    },
+    "XcheckSample": {
+      "additionalProperties": false,
+      "description": "One run of one side of a cross-check: its round, its side, its start in\nseconds after the document's `started_at`, its wall time in seconds as the\ndriver timed it, which no verdict reads, and `value`, what the side measured,\na time in ns or a `Count`.",
+      "properties": {
+        "round": {
+          "title": "Round",
+          "type": "integer"
+        },
+        "side": {
+          "enum": [
+            "prism",
+            "reference"
+          ],
+          "title": "Side",
+          "type": "string"
+        },
+        "t_start_s": {
+          "title": "T Start S",
+          "type": "number"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/Count"
+            }
+          ],
+          "title": "Value"
+        },
+        "wall_s": {
+          "title": "Wall S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "round",
+        "side",
+        "t_start_s",
+        "wall_s",
+        "value"
+      ],
+      "title": "XcheckSample",
+      "type": "object"
+    },
+    "XcheckTool": {
+      "additionalProperties": false,
+      "description": "The independent tool of a cross-check, as `tools/xcheck` found it. `path` is\nwhere the tools directory or `PATH` led, `real` that path with every symlink\nresolved, `version` the first line `--version` printed, `sha256` the hash of the\nfile at `real`, `fs_type` the type of the mount holding it, and `origin`\n`pinned` when the tools directory's `tools.json` lists that hash, as\n`tools/xcheck/fetch_tools.sh` writes it, else `host`. A fact that could not be\nread is None, and `error` says why, such as `not found in --tools-dir or on\nPATH`.",
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "fs_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fs Type"
+        },
+        "license": {
+          "title": "License",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "enum": [
+                "pinned",
+                "host"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Origin"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Path"
+        },
+        "real": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Real"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "name",
+        "license"
+      ],
+      "title": "XcheckTool",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One cross-check of one case on one target, as `tools/xcheck/kit.py run`\nwrites it. `params` are every param of PRISM's runs, defaults included, in the\nform a record holds them, such as 4096 for `4KiB`, `export` an anonymized name\nof the target's export, and `world_size`, `num_nodes`, `source_digest`,\n`bundle_digest`, and `run_ids` come from PRISM's records, null and empty when\nno PRISM run finished. Every PRISM run of one document ran on the same ranks\nand nodes, and a document written before the kit recorded them has none.\n`result` holds the judged numbers, null on `not_run`, and `reason` says why the\nverdict is not decided by them, or which outcome count above its checks was\njudged as all of them, null otherwise.",
+  "properties": {
+    "bundle_digest": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Bundle Digest"
+    },
+    "case": {
+      "title": "Case",
+      "type": "string"
+    },
+    "export": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Export"
+    },
+    "fs_type": {
+      "title": "Fs Type",
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "compare",
+        "aa",
+        "control"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "num_nodes": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Num Nodes"
+    },
+    "params": {
+      "additionalProperties": true,
+      "title": "Params",
+      "type": "object"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Reason"
+    },
+    "result": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RatioResult"
+        },
+        {
+          "$ref": "#/$defs/OutcomeResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Result"
+    },
+    "row": {
+      "title": "Row",
+      "type": "string"
+    },
+    "run_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Run Ids",
+      "type": "array"
+    },
+    "samples": {
+      "items": {
+        "$ref": "#/$defs/XcheckSample"
+      },
+      "title": "Samples",
+      "type": "array"
+    },
+    "scenario": {
+      "title": "Scenario",
+      "type": "string"
+    },
+    "scenario_version": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Scenario Version"
+    },
+    "schema": {
+      "const": "prism.xcheck/v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "source_digest": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Source Digest"
+    },
+    "started_at": {
+      "title": "Started At",
+      "type": "string"
+    },
+    "statistic": {
+      "title": "Statistic",
+      "type": "string"
+    },
+    "tool": {
+      "$ref": "#/$defs/XcheckTool"
+    },
+    "verdict": {
+      "enum": [
+        "pass",
+        "below_floor",
+        "not_run",
+        "inconclusive",
+        "out_of_band"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    },
+    "world_size": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "World Size"
+    }
+  },
+  "required": [
+    "schema",
+    "case",
+    "scenario",
+    "scenario_version",
+    "mode",
+    "row",
+    "statistic",
+    "params",
+    "fs_type",
+    "export",
+    "source_digest",
+    "bundle_digest",
+    "run_ids",
+    "tool",
+    "started_at",
+    "samples",
+    "notes",
+    "verdict",
+    "reason",
+    "result"
+  ],
+  "title": "XcheckDocument",
+  "type": "object"
+}

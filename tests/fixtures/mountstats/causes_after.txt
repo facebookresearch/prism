@@ -1,0 +1,16 @@
+device srv:/export mounted on /mnt/nfs with fstype nfs4 statvers=1.1
+	opts:	rw,vers=4.1,rsize=1048576,wsize=1048576,hard,proto=tcp,nconnect=2,sec=sys
+	age:	3602
+	events:	71 1593 2 5 126 534 1707 0 0 3 0 0 40 0 0 0 0 100 0 0 0 7 0 0 0 0 0
+	bytes:	0 0 0 0 0 0 0 0
+	RPC iostats version: 1.1  p/v: 100003/4 (nfs)
+	xprt:	tcp 805 1 1 0 0 1070 1070 0 3070 500 9 1000 200
+	xprt:	tcp 806 1 2 0 0 530 529 1 1530 0 4 500 0
+	per-op statistics
+	        NULL: 1 1 0 44 24 0 0 0 0
+	        READ: 60 60 0 7200 245760 0 35 46 0
+	        OPEN: 1100 1100 0 220000 330000 0 1530 2040 0
+	     GETATTR: 1200 1200 0 144000 288000 0 520 1030 0
+	    SEQUENCE: 160 160 0 24320 16640 0 160 190 0
+	 DELEGRETURN: 3 3 0 456 312 0 1 1 0
+

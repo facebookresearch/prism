@@ -1,0 +1,885 @@
+{
+ "name": "coord.lock",
+ "style": "seq",
+ "inputs_sha256": "8e29861c2812c2a9b8d1d20a9f37f8eed0cf88d2955a38ae037c4eae2cd6edb7",
+ "loop_s": 41.5,
+ "checkpoints": [
+  4.8,
+  7.9,
+  22.5,
+  33.3,
+  36.5,
+  39.3
+ ],
+ "timeline": [
+  {
+   "t0": 0.6,
+   "t1": 1.9,
+   "phase": "setup",
+   "step": "intro"
+  },
+  {
+   "t0": 1.9,
+   "t1": 3.8,
+   "phase": "setup",
+   "step": "1/2"
+  },
+  {
+   "t0": 3.8,
+   "t1": 5.7,
+   "phase": "setup",
+   "step": "2/2"
+  },
+  {
+   "t0": 5.7,
+   "t1": 7,
+   "phase": "cache prep",
+   "step": "intro"
+  },
+  {
+   "t0": 7,
+   "t1": 8.9,
+   "phase": "cache prep",
+   "step": "1/1"
+  },
+  {
+   "t0": 8.9,
+   "t1": 10.2,
+   "phase": "lock",
+   "step": "intro"
+  },
+  {
+   "t0": 10.2,
+   "t1": 12.1,
+   "phase": "lock",
+   "step": "1/7"
+  },
+  {
+   "t0": 12.1,
+   "t1": 14,
+   "phase": "lock",
+   "step": "2/7"
+  },
+  {
+   "t0": 14,
+   "t1": 15.9,
+   "phase": "lock",
+   "step": "3/7"
+  },
+  {
+   "t0": 15.9,
+   "t1": 17.8,
+   "phase": "lock",
+   "step": "4/7"
+  },
+  {
+   "t0": 17.8,
+   "t1": 19.7,
+   "phase": "lock",
+   "step": "5/7"
+  },
+  {
+   "t0": 19.7,
+   "t1": 21.6,
+   "phase": "lock",
+   "step": "6/7"
+  },
+  {
+   "t0": 21.6,
+   "t1": 23.5,
+   "phase": "lock",
+   "step": "7/7"
+  },
+  {
+   "t0": 23.5,
+   "t1": 24.8,
+   "phase": "verify",
+   "step": "intro"
+  },
+  {
+   "t0": 24.8,
+   "t1": 26.7,
+   "phase": "verify",
+   "step": "1/5"
+  },
+  {
+   "t0": 26.7,
+   "t1": 28.6,
+   "phase": "verify",
+   "step": "2/5"
+  },
+  {
+   "t0": 28.6,
+   "t1": 30.5,
+   "phase": "verify",
+   "step": "3/5"
+  },
+  {
+   "t0": 30.5,
+   "t1": 32.4,
+   "phase": "verify",
+   "step": "4/5"
+  },
+  {
+   "t0": 32.4,
+   "t1": 34.3,
+   "phase": "verify",
+   "step": "5/5"
+  },
+  {
+   "t0": 34.3,
+   "t1": 35.6,
+   "phase": "teardown",
+   "step": "intro"
+  },
+  {
+   "t0": 35.6,
+   "t1": 37.5,
+   "phase": "teardown",
+   "step": "1/1"
+  }
+ ],
+ "labels": [
+  {
+   "text": "coord.lock: lost updates under a file lock",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls on the same file, counter-0, at the same time, and wait for the same lock.",
+   "where": "who strip"
+  },
+  {
+   "text": "Every caller is a CPU process: the rank makes its lock calls, preads, and pwrites itself. coord.lock has no GPU or torch code, starts no threads, forks no process at the default procs_per_rank=1, and requires nothing.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "In this example all 8 ranks share one counter file (lock_files=1, the default), so every op of every rank waits for the one lock. An fcntl lock belongs to a process, so each rank excludes the others on its node and across nodes.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[2]"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "One counter file, <target>/prism-<run_id>/counter-0 (lock_files=1, default): bytes 0 to 7 hold the counter, bytes 8 to 15 the owner slot.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "a node-local mount fails a multi-node job.",
+   "where": "caption setup step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "each rank opens counter-0 and keeps the fd open until teardown.",
+   "where": "caption setup step 2"
+  },
+  {
+   "text": "nothing is evicted or read. Each node's lowest rank measures residency, then a barrier and each rank's t0.",
+   "where": "caption cache prep step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 0's stopwatch starts and it takes the lock on counter-0. Rank 4's request blocks, and that wait counts in rank 4's op.",
+   "where": "caption lock step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 reads the owner slot. It must hold 0, or another rank holds the lock too.",
+   "where": "caption lock step 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "it writes its mark into the slot: its rank and op number.",
+   "where": "caption lock step 3",
+   "sources": [
+    {
+     "src": "computed:owner_mark(w, n) = 1 << 63 | n << 32 | 2 * w + 1, with contender w the rank at procs_per_rank=1, so rank 0 op 0 gives 0x8000000000000001 and rank 4 op 0 gives 0x8000000000000009"
+    }
+   ]
+  },
+  {
+   "text": "it reads the 8-byte counter n.",
+   "where": "caption lock step 4"
+  },
+  {
+   "text": "it writes n + 1 back, then 8 zero bytes to clear the slot.",
+   "where": "caption lock step 5"
+  },
+  {
+   "text": "rank 0 releases and its span ends. Rank 4's lockf now returns, after a wait that its span holds.",
+   "where": "caption lock step 6",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5].formula"
+    }
+   ]
+  },
+  {
+   "text": "the ranks take turns, and each stops after 300 s on its own clock (the stonewall), tested before each op.",
+   "where": "caption lock step 7",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "each rank shares the counts and fault evidence needed for the reread.",
+   "where": "caption verify step 1"
+  },
+  {
+   "text": "rank 0 opens counter-0 again and takes a shared lock on it.",
+   "where": "caption verify step 2"
+  },
+  {
+   "text": "rank 0 reads the counter and the owner slot under the shared lock.",
+   "where": "caption verify step 3"
+  },
+  {
+   "text": "rank 0 closes the fd, which drops the lock.",
+   "where": "caption verify step 4"
+  },
+  {
+   "text": "any lost update, overlap, or marked slot is a violation, which fails the run when every mount promises fcntl locks.",
+   "where": "caption verify step 5",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:measures.details[10]"
+    }
+   ]
+  },
+  {
+   "text": "each rank closes its fd. After a barrier rank 0 unlinks counter-0.",
+   "where": "caption teardown step 1"
+  },
+  {
+   "text": "All stages shown. One timed op = one locked update of counter-0, the wait for the lock included. Setup, cache prep, verify, and teardown are untimed.",
+   "where": "caption final",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "now",
+   "where": "legend"
+  },
+  {
+   "text": "lock or metadata call",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "write",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "read: may come from the node's page cache",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "lane r0 caller"
+  },
+  {
+   "text": "page cache of node 0",
+   "where": "lane pc"
+  },
+  {
+   "text": "ranks 1 to 3 too",
+   "where": "node 0 note"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "lane r4 caller"
+  },
+  {
+   "text": "ranks 5 to 7 too",
+   "where": "node 1 note"
+  },
+  {
+   "text": "node 0",
+   "where": "node box"
+  },
+  {
+   "text": "node 1",
+   "where": "node box"
+  },
+  {
+   "text": "shared filesystem server: one counter file",
+   "where": "server box"
+  },
+  {
+   "text": "NFS, Lustre, or other shared FS at --target",
+   "where": "server box"
+  },
+  {
+   "text": "SETUP · untimed · check the mounts, open the shared counter",
+   "where": "phase band setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "before any clock runs, every rank checks the mounts and opens counter-0.",
+   "where": "caption setup intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "A job across nodes on a local mount stops here: context_conflict, exit 2.",
+   "where": "row setup 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "each rank keeps its fd until teardown: closing any fd of the file drops the rank's locks on it",
+   "where": "row note setup 2"
+  },
+  {
+   "text": "open(counter-0, O_RDWR|O_CREAT, 0644)",
+   "where": "row setup 2"
+  },
+  {
+   "text": "rank 4: same open",
+   "where": "row setup 2 (concurrent)"
+  },
+  {
+   "text": "CACHE PREP · untimed · cache=as-is: nothing is evicted",
+   "where": "phase band cache prep",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "the runner measures the page cache and starts the clocks.",
+   "where": "caption cache prep intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "The lowest rank of each node, rank 0 and rank 4, stats counter-0 and measures how much of it sits in its page cache, for the record. Barrier, agreement, then each rank reads its own clock: t0.",
+   "where": "row cache prep 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "LOCK · timed · 1 op = lock, read, write back plus 1, release",
+   "where": "phase band lock",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "every rank updates counter-0 under the lock, over and over. One locked update is one timed op.",
+   "where": "caption lock intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "fcntl.lockf: a POSIX record lock. Rank 0 gets it first in this example. Rank 4 waits inside its own op span",
+   "where": "row note lock 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "lockf(fd, LOCK_EX)",
+   "where": "row lock 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 4: lockf blocks",
+   "where": "row lock 1 (concurrent)",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "0 means no other holder, and any other value counts one violation",
+   "where": "row note lock 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "pread(fd, 8, offset 8): owner slot",
+   "where": "row lock 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "the mark holds the top bit, the op number, and 2 x w + 1, where contender w is the rank at procs_per_rank=1. Rank 0, op 0 writes 0x8000000000000001. Buffered into node 0's page cache",
+   "where": "row note lock 3",
+   "sources": [
+    {
+     "src": "computed:owner_mark(w, n) = 1 << 63 | n << 32 | 2 * w + 1, with contender w the rank at procs_per_rank=1, so rank 0 op 0 gives 0x8000000000000001 and rank 4 op 0 gives 0x8000000000000009"
+    }
+   ]
+  },
+  {
+   "text": "pwrite(fd, mark, offset 8)",
+   "where": "row lock 3",
+   "sources": [
+    {
+     "src": "computed:owner_mark(w, n) = 1 << 63 | n << 32 | 2 * w + 1, with contender w the rank at procs_per_rank=1, so rank 0 op 0 gives 0x8000000000000001 and rank 4 op 0 gives 0x8000000000000009"
+    }
+   ]
+  },
+  {
+   "text": "on NFS, taking the lock revalidated the client's cache of the file (inferred)",
+   "where": "row note lock 4"
+  },
+  {
+   "text": "pread(fd, 8, offset 0): the counter n",
+   "where": "row lock 4"
+  },
+  {
+   "text": "durability=close: no fsync between (fsync only under durability=fsync). Each pread and pwrite goes on until all 8 bytes moved",
+   "where": "row note lock 5"
+  },
+  {
+   "text": "pwrite(fd, n + 1, offset 0), pwrite(fd, 0, offset 8)",
+   "where": "row lock 5"
+  },
+  {
+   "text": "rank 0's span ends: 32 bytes moved, since this first update of the new file read an empty slot. Later updates move 40. On NFS the client writes the counter back here (inferred)",
+   "where": "row note lock 6",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5].formula"
+    }
+   ]
+  },
+  {
+   "text": "lockf(fd, LOCK_UN)",
+   "where": "row lock 6",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5].formula"
+    }
+   ]
+  },
+  {
+   "text": "rank 4: lockf returns",
+   "where": "row lock 6 (concurrent)",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5].formula"
+    }
+   ]
+  },
+  {
+   "text": "Rank 4 makes the same calls through node 1's page cache while rank 0's op 1 waits for the lock. Each rank repeats ops, each in its own span, until duration_s=300 s pass on its own clock, then reads t1.",
+   "where": "row lock 7",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "VERIFY · untimed · count the updates",
+   "where": "phase band verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "after the clocks stop, rank 0 reads the counter and compares it with every rank's count.",
+   "where": "caption verify intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Before the reread, each rank shares completed and unsure updates, what failed clears may have left, and which counter writes tore.",
+   "where": "row verify 1"
+  },
+  {
+   "text": "a new read-only fd, opened by path, under a shared lock of the kind the ops took",
+   "where": "row note verify 2"
+  },
+  {
+   "text": "open(O_RDONLY), lockf(fd, LOCK_SH)",
+   "where": "row verify 2"
+  },
+  {
+   "text": "the counter, the owner slot, and one byte more, which only a longer file has. A storage error leaves the counter unread",
+   "where": "row note verify 3"
+  },
+  {
+   "text": "pread(fd, 17, offset 0): counter and slot",
+   "where": "row verify 3"
+  },
+  {
+   "text": "close(fd)",
+   "where": "row verify 4"
+  },
+  {
+   "text": "Rank 0 gets the full reports for judge after the reread. The counter must equal all completed updates, plus up to the unsure ones. Each missing update, each overlap, and an owner slot still marked is one violation, unless a failed clear may have left that value. On a promised mount one fails the run: verify_mismatch, exit 4.",
+   "where": "row verify 5",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:measures.details[10]"
+    }
+   ]
+  },
+  {
+   "text": "TEARDOWN · untimed · close and remove",
+   "where": "phase band teardown",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "every rank closes its fd, and rank 0 removes the file.",
+   "where": "caption teardown intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 alone unlinks, lock-0.held too, when it exists",
+   "where": "row note teardown 1"
+  },
+  {
+   "text": "close(fd), then after a barrier: unlink(counter-0)",
+   "where": "row teardown 1"
+  },
+  {
+   "text": "rank 4: close(fd)",
+   "where": "row teardown 1 (concurrent)"
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "server tree"
+  },
+  {
+   "text": "├ counter-0",
+   "where": "server tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "16 bytes after the first op",
+   "where": "server tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "│ ├ bytes 0-7",
+   "where": "server tree"
+  },
+  {
+   "text": "the counter",
+   "where": "server tree"
+  },
+  {
+   "text": "│ └ bytes 8-15",
+   "where": "server tree"
+  },
+  {
+   "text": "the owner slot",
+   "where": "server tree"
+  },
+  {
+   "text": "└ lock-0.held",
+   "where": "server tree"
+  },
+  {
+   "text": "excl_file only: not at default",
+   "where": "server tree"
+  },
+  {
+   "text": "untimed",
+   "where": "bracket setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket cache prep",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED",
+   "where": "stopwatch lock",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "1 op = 1 locked update, wait included",
+   "where": "stopwatch lock",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket teardown",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "semantics[] fcntl_exclusion",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "explain.json:metrics[2]"
+    },
+    {
+     "src": "explain.json:metrics[8]"
+    }
+   ]
+  },
+  {
+   "text": "checked = updates the ranks completed, less unjudged ones. violations = lost updates + overlaps found in the owner slot + slots left marked. Must be 0. promised when every rank's mount promises fcntl locks.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "explain.json:metrics[2]"
+    },
+    {
+     "src": "explain.json:metrics[8]"
+    }
+   ]
+  },
+  {
+   "text": "latency p50_ns, p99_ns",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "one sample = one locked update, the lock wait included, pooled over ranks.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  },
+  {
+   "text": "completed updates of all ranks / the longest rank window: the lock's hand-off rate.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  },
+  {
+   "text": "bytes",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5]"
+    }
+   ]
+  },
+  {
+   "text": "40 per completed update, 32 for the first on the new counter. A failed op adds none.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5]"
+    }
+   ]
+  },
+  {
+   "text": "Drawn at defaults: lock_kind=fcntl, lock_files=1, durability=close, duration_s=300, ops_per_rank=1,000,000,000 (a cap). Not drawn: lock_kind=flock (fcntl.flock in place of lockf) and lock_kind=excl_file (an O_EXCL lock file, lock-0.held).",
+   "where": "footer",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  }
+ ]
+}

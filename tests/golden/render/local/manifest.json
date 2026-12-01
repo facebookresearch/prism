@@ -1,0 +1,16 @@
+{
+  "jobs": [
+    {
+      "job": "sleep",
+      "job_file": "/out/jobs/475554858914/job.json",
+      "job_id": "475554858914",
+      "launch": "/out/jobs/475554858914/launch.sh",
+      "nodes": 1,
+      "ranks": 16,
+      "submit": "bash /out/jobs/475554858914/launch.sh"
+    }
+  ],
+  "plan": "render",
+  "scheduler": "local",
+  "site": "local"
+}

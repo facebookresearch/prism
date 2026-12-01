@@ -1,0 +1,78 @@
+name: release
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version in src/prism_bench/__init__.py, for example 0.1.0
+        required: true
+
+# Builds the sdist and wheel, scans them with make scan-dist, records their sha256 in
+# SHA256SUMS, and uploads them as a workflow artifact kept 90 days. The install job then
+# installs that uploaded wheel on each supported Python. Never publishes to an index.
+#
+# Each job names a runner label with an OS version, never a -latest label, so the OS
+# release changes only when this file does. GitHub still updates the image behind a
+# versioned label, with new tool versions (github.com/actions/runner-images), so a
+# commit that passed can fail on a later image. The "Set up job" step of each job's
+# log prints the image version that ran.
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install build
+      - run: python -m build
+      - name: wheel version equals the input
+        env:
+          VERSION: ${{ inputs.version }}
+        run: test -f "dist/prism_storage_bench-${VERSION}-py3-none-any.whl"
+      - run: make scan-dist BIN="$(dirname "$(command -v python)")"
+      - run: cd dist && sha256sum -- * > SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prism-storage-bench-${{ inputs.version }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 90
+
+  install:
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: prism-storage-bench-${{ inputs.version }}
+          path: dist
+      - name: uploaded files match SHA256SUMS
+        run: cd dist && sha256sum -c SHA256SUMS
+      - name: uploaded wheel installs in a fresh venv and runs prism
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install "dist/prism_storage_bench-${VERSION}-py3-none-any.whl"
+          test "$("$RUNNER_TEMP/venv/bin/prism" --version)" = "prism ${VERSION}"
+          "$RUNNER_TEMP/venv/bin/prism" list
+          "$RUNNER_TEMP/venv/bin/prism" plan validate examples/plans/local-smoke.yaml --json
+          "$RUNNER_TEMP/venv/bin/pip" freeze > "freeze-${{ matrix.python }}.txt"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prism-storage-bench-${{ inputs.version }}-install-${{ matrix.python }}
+          path: freeze-${{ matrix.python }}.txt
+          if-no-files-found: error
+          retention-days: 90

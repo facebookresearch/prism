@@ -1,0 +1,476 @@
+{
+ "name": "checkpoint.torch_save",
+ "title": "checkpoint.torch_save: rank 0 saves whole checkpoints",
+ "titleSrc": [
+  "facts:title"
+ ],
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0, the only rank that saves at writer=rank0 (default). Ranks 1 to 7 finish setup, then make no file call in the save phase, so their windows hold no ops. Rank 4 is drawn where it calls: in prepare and teardown.",
+  "notes": [
+   {
+    "text": "device=cuda (default): every rank makes cuda:<local rank % GPUs torch sees> current in setup, so rank 0 uses cuda:0 and holds the state dict there. torch.save copies each tensor to host memory inside the timed op. A rank that sees no GPU fails the run (exit 3), saver or not.",
+    "src": [
+     "computed:device_for(0, n) gives \"cuda:0\" for any n >= 1, and rank 0 is local rank 0 of node 0"
+    ]
+   },
+   {
+    "text": "In the save phase, rank 0 makes every file call itself, from its one calling thread: no child process, no forked process, and no torch.distributed group.",
+    "src": [
+     "facts:phases[2].span"
+    ]
+   },
+   {
+    "text": "Prepare: rank 4, node 1's lead rank, also lists and stats the files of the shared workdir <target>/prism-<run_id>/, as rank 0 does for node 0. Teardown: ranks 1 to 7 save no file, but each still tries rmdir of <run_id>/ and prism-checkpoint/."
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "gpu",
+    "rank": 0,
+    "device": "cuda:0",
+    "follow": true,
+    "src": [
+     "computed:device_for(0, n) gives \"cuda:0\" for any n >= 1, and rank 0 is local rank 0 of node 0"
+    ]
+   },
+   {
+    "id": "r4",
+    "kind": "gpu",
+    "rank": 4,
+    "device": "cuda:0",
+    "src": [
+     "computed:device_for(0, n) gives \"cuda:0\" for any n >= 1, and rank 4 is local rank 0 of node 1"
+    ]
+   }
+  ]
+ },
+ "desc": "Sequence diagram of checkpoint.torch_save at its defaults, drawn for 8 ranks on 2 nodes. Rank 0 on node 0, a GPU process on cuda:0, is the only rank that saves; ranks 1 to 7 are idle in the save phase. In prepare rank 0 and rank 4, each node's lead rank, list and stat the workdir. Setup makes ckpt-0/ to ckpt-4/ and builds 57 bfloat16 tensors on cuda:0. In the timed phase each of 5 ops opens ckpt-<i>/rank0.pt with O_CREAT and O_TRUNC, torch.save copies each tensor to the host and writes about 1 GiB through a buffered file into node 0's page cache, fsync sends the remaining dirty pages to the server, then close and stat. Verify loads each file back to the CPU, possibly from node 0's page cache, and compares digests; teardown removes the files, and every rank, drawn as rank 4, tries rmdir of the run directory and prism-checkpoint/.",
+ "example": "Paths are under <target>/prism-checkpoint/<run_id>/. Sizes and counts are defaults: target_bytes=1 GiB, events=5, writer=rank0, device=cuda.",
+ "legend": [
+  [
+   "meta",
+   "metadata call"
+  ],
+  [
+   "write",
+   "write"
+  ],
+  [
+   "cread",
+   "read: may come from node 0's page cache"
+  ]
+ ],
+ "legendSrc": [
+  "facts:measures.details[0]",
+  "facts:phases[3].outside"
+ ],
+ "timing": {
+  "row": 1.9,
+  "head": 1.3,
+  "hold": 4
+ },
+ "lanes": [
+  {
+   "id": "r0",
+   "x": 190,
+   "caller": "r0",
+   "w": 126
+  },
+  {
+   "id": "pc",
+   "x": 322,
+   "cache": true,
+   "node": 0,
+   "label": "page cache of node 0",
+   "w": 110,
+   "src": [
+    "facts:phases[3].outside"
+   ]
+  },
+  {
+   "id": "r4",
+   "x": 464,
+   "caller": "r4",
+   "w": 120
+  }
+ ],
+ "nodes": [
+  {
+   "node": 0,
+   "x0": 126,
+   "x1": 390,
+   "note": {
+    "text": "ranks 1-3 save nothing"
+   }
+  },
+  {
+   "node": 1,
+   "x0": 400,
+   "x1": 528,
+   "note": {
+    "text": "ranks 4-7 save nothing"
+   }
+  }
+ ],
+ "server": {
+  "x": 742,
+  "x0": 540,
+  "title": "storage under test",
+  "sub": "the --target mount, such as NFS or Lustre",
+  "tree": [
+   {
+    "id": "wd",
+    "path": "<target>/prism-<run_id>/",
+    "note": "workdir",
+    "noteX": 790
+   },
+   {
+    "id": "root",
+    "path": "<target>/prism-checkpoint/"
+   },
+   {
+    "id": "run",
+    "path": "└ <run_id>/"
+   },
+   {
+    "id": "c0",
+    "path": "  ├ ckpt-0/rank0.pt",
+    "note": "save 1",
+    "noteX": 790
+   },
+   {
+    "id": "c1",
+    "path": "  ├ ckpt-1/rank0.pt",
+    "note": "save 2",
+    "noteX": 790
+   },
+   {
+    "id": "c2",
+    "path": "  ├ ckpt-2/rank0.pt",
+    "note": "save 3",
+    "noteX": 790
+   },
+   {
+    "id": "c3",
+    "path": "  ├ ckpt-3/rank0.pt",
+    "note": "save 4",
+    "noteX": 790
+   },
+   {
+    "id": "c4",
+    "path": "  └ ckpt-4/rank0.pt",
+    "note": "save 5",
+    "noteX": 790
+   },
+   {
+    "id": "size",
+    "path": "each about 1 GiB",
+    "note": "same bytes in all 5",
+    "noteX": 720,
+    "src": [
+     "facts:measures.details[3]"
+    ]
+   }
+  ]
+ },
+ "phases": [
+  {
+   "name": "setup",
+   "timed": false,
+   "band": "SETUP · untimed · only rank 0 builds the state dict",
+   "intro": "before any clock runs, rank 0 makes the event directories and builds the state dict on its GPU.",
+   "src": [
+    "facts:phases[0].span"
+   ],
+   "rows": [
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Every rank: torch thread counts set to its share of the node's CPUs; cuda:<local rank % GPUs> made current (device=cuda). Ranks 1 to 7 stop here.",
+     "caption": "every rank bounds its torch threads and selects its GPU; only rank 0 goes on (writer=rank0)."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "c0",
+      "c1",
+      "c2",
+      "c3",
+      "c4"
+     ],
+     "label": "mkdir ckpt-0/ ... ckpt-4/  (os.makedirs, exist_ok=True)",
+     "note": "one directory per event (events=5)",
+     "caption": "rank 0 makes one directory per event under the run directory."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Build 57 bfloat16 tensors, 1 GiB in all, on the CPU; blake2b of each; copy all to cuda:0.",
+     "caption": "rank 0 builds the seeded state dict, keeps a digest per tensor, and moves it to cuda:0.",
+     "src": [
+      "computed:synthetic_model.sizes(1073741824, torch.bfloat16, \"lognormal\", 0, 0.05) gives 57 element counts summing to 536870912 (1 GiB of bfloat16), the largest 26843545 elements = 53687090 bytes"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "prepare",
+   "timed": false,
+   "band": "PREPARE · untimed · cache=as-is touches no checkpoint file",
+   "intro": "each node's lead rank walks the workdir, then all ranks start the phase together.",
+   "src": [
+    "facts:phases[1].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "wd"
+     ],
+     "label": "scandir + stat: <target>/prism-<run_id>/",
+     "note": "cache=as-is (default): each node's lead rank walks the workdir; the checkpoints sit outside it",
+     "caption": "rank 0 and rank 4 list and stat the workdir; no checkpoint file is touched.",
+     "src": [
+      "facts:phases[1].span",
+      "facts:phases[1].outside"
+     ],
+     "also": {
+      "from": "r4",
+      "label": "same walk, node 1",
+      "src": []
+     }
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "Barrier, agreement across all 8 ranks, then each rank reads its clock: t0.",
+     "caption": "after a barrier each rank reads its clock (t0)."
+    }
+   ]
+  },
+  {
+   "name": "save",
+   "timed": true,
+   "band": "SAVE · timed · 1 op = open, torch.save, fsync, close, stat",
+   "intro": "rank 0 saves the state dict once per event into a new file; one whole save is one timed op.",
+   "timer": [
+    "1 op =",
+    "1 whole",
+    "save"
+   ],
+   "timerSrc": [
+    "facts:measures.op"
+   ],
+   "src": [
+    "facts:phases[2].span",
+    "facts:measures.op"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "c0"
+     ],
+     "label": "open(ckpt-0/rank0.pt, O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC)",
+     "note": "the stopwatch starts just before; creates the file",
+     "caption": "op 1: rank 0 creates event 0's file; the stopwatch starts before the open."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "timed": true,
+     "label": "torch.save: copy each tensor cuda:0 to host, pickle, zip records with a CRC-32 each, on rank 0's calling thread.",
+     "caption": "torch.save does CPU and GPU work inside the span: the device-to-host copy and a CRC-32 of every record.",
+     "src": [
+      "facts:phases[2].span"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": "pc",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "c0"
+     ],
+     "label": "write(fd, ...) x many, via a buffered file; flush",
+     "note": "about 1 GiB of file bytes, buffered: dirty pages in node 0's page cache",
+     "caption": "the archive goes out in many write calls through Python's buffered file and lands in node 0's page cache.",
+     "src": [
+      "facts:measures.details[0]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "c0"
+     ],
+     "label": "fsync(fd): remaining dirty pages to the server; close(fd)",
+     "note": "durability=fsync (default), inside the span; rank 0 calls it, node 0's page cache sends what is still dirty",
+     "caption": "rank 0 calls fsync: node 0's page cache sends the file's remaining dirty pages to the server, and fsync waits for the commit; then the fd is closed."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "c0"
+     ],
+     "label": "stat(ckpt-0/rank0.pt): st_size = the op's bytes",
+     "note": "the stopwatch stops after the stat",
+     "caption": "stat reads the file size, which the op counts as its bytes; the stopwatch stops here.",
+     "src": [
+      "facts:metrics[1].formula"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "c1",
+      "c2",
+      "c3",
+      "c4"
+     ],
+     "label": "same for ckpt-1 ... ckpt-4  (ops 2-5)",
+     "note": "each: open, torch.save, fsync to the server, close, stat; back to back, no barrier; same bytes",
+     "caption": "ops 2 to 5 repeat it on the next event's file; the loop work between ops is in the window but in no span.",
+     "src": [
+      "facts:measures.details[4]"
+     ]
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "After op 5: logical bytes = 5 x the tensor bytes, then t1. Ranks 1 to 7 ran no op.",
+     "caption": "rank 0 records the tensor bytes and reads its clock (t1); the idle ranks' windows hold no op."
+    }
+   ]
+  },
+  {
+   "name": "verify",
+   "timed": false,
+   "band": "VERIFY · untimed · load back and compare digests",
+   "intro": "after the clocks stop, rank 0 loads each file and compares it with the state dict it built.",
+   "src": [
+    "facts:phases[3].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "cread",
+     "tree": [
+      "c0",
+      "c1",
+      "c2",
+      "c3",
+      "c4"
+     ],
+     "label": "open, torch.load(f, map_location='cpu'), close: ckpt-<i>/rank0.pt x5",
+     "note": "weights_only=True, through an fd verify opens and closes; blake2b of each tensor must match; the bytes may come from node 0's page cache",
+     "caption": "each file is loaded to the CPU and checked; the pages may still be in node 0's page cache, so this mostly checks what the client wrote.",
+     "src": [
+      "facts:phases[3].span",
+      "facts:phases[3].outside"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "c0"
+     ],
+     "label": "stat(ckpt-0/rank0.pt): data_pattern distinct<=st_size",
+     "note": "rank 0 only",
+     "caption": "rank 0 stats its first file to bound the distinct bytes the record reports."
+    }
+   ]
+  },
+  {
+   "name": "teardown",
+   "timed": false,
+   "band": "TEARDOWN · untimed · remove the checkpoints",
+   "intro": "rank 0 removes its files; every rank tries the empty directories.",
+   "src": [
+    "facts:phases[4].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "c0",
+      "c1",
+      "c2",
+      "c3",
+      "c4",
+      "run",
+      "root"
+     ],
+     "label": "unlink ckpt-<i>/rank0.pt x5; rmdir empty dirs",
+     "note": "keep=false (default); rank 0 removes ckpt-<i>/; ranks 1 to 7 (rank 4 drawn) each try <run_id>/ and prism-checkpoint/; ENOENT and ENOTEMPTY are ignored",
+     "caption": "rank 0 unlinks its 5 files and removes the ckpt-<i>/ directories; ranks 1 to 7 (rank 4 drawn) each try rmdir of <run_id>/ and prism-checkpoint/, and the last rank there removes them.",
+     "also": {
+      "from": "r4",
+      "kind": "meta",
+      "label": "rmdir <run_id>/ and its parent",
+      "src": []
+     }
+    }
+   ]
+  }
+ ],
+ "finalCaption": "All stages shown. One timed op = one whole save: open, torch.save, fsync, close, stat. Setup, prepare, verify, and teardown are untimed.",
+ "finalCaptionSrc": [
+  "facts:phases[2].span",
+  "facts:measures.op"
+ ],
+ "numbersTitle": "What the reported numbers mean",
+ "numbersSrc": [
+  "facts:metrics"
+ ],
+ "numbers": [
+  {
+   "name": "latency p50_ns, max_ns",
+   "text": "one sample = one whole save, commit included. 5 saves give p50 and max only.",
+   "src": [
+    "facts:metrics[0]"
+   ]
+  },
+  {
+   "name": "throughput_bps",
+   "text": "file bytes (st_size) of all saves / the longest rank window (t0 to t1). At writer=rank0, one rank's rate.",
+   "src": [
+    "facts:metrics[1]"
+   ]
+  },
+  {
+   "name": "logical_bytes",
+   "text": "tensor bytes saved, 5 x 1 GiB in this example; bytes minus logical_bytes is the format's overhead.",
+   "src": [
+    "facts:metrics[4]"
+   ]
+  },
+  {
+   "name": "data_pattern",
+   "text": "seeded:0; distinct<=n, with n the size of rank 0's first file: every save writes the same bytes.",
+   "src": [
+    "facts:metrics[7]"
+   ]
+  }
+ ],
+ "footer": "The graphs page headline reads latency_max_ns at writer=all_ranks and device=cpu; this figure shows the defaults, writer=rank0 and device=cuda. Not shown: durability=close or none.",
+ "footerSrc": [
+  "facts:metrics[0].read"
+ ]
+}

@@ -1,0 +1,223 @@
+{
+ "schema_version": 2,
+ "name": "agent.session",
+ "title": "A swarm of coding agents starting workspaces and working in them",
+ "one_liner": "Experimental: the params, metrics, and record fields of `agent.session` may change in a later release. Every agent builds a workspace from one seeded source tree at the same moment (startup), then repeats seeded steps that stat every file, read 20 files, rewrite 2 by temp-file-and-rename, append a note, and read 4 peers' last notes (steady), with optional single-op herd probes and a timed workspace removal; verify replays every step and checks each file's digest.",
+ "measures": {
+  "summary": "How a shared filesystem handles many coding agents at once: a startup herd where every agent makes and reads a whole workspace at the same moment, then a closed loop of metadata-heavy steps (a lookup of every file, small whole-file reads, rename-based rewrites, O_APPEND notes, peer note reads). The steady step p50 and p99 are the main numbers, and the graphs page reads the benchmark by the steady step's p50 difference from a node-local control; startup's slowest agent is the herd number. Verify replays every step to check the data, and under share=tree/file three POSIX properties are judged.",
+  "op": "Phase-dependent: one agent's workspace start (startup), one agent's steady step that met no storage error (steady), one probe call (op-<class>), or one agent's workspace removal (cleanup).",
+  "details": [
+   "Defaults: 1 agent per rank, release=sequential, start_method=copy, share=private, setup_rank=0, a flat tree (tree_profile=flat, content=binary) of num_files=1000 files and total_bytes=64 MiB (lognormal sizes, files_per_dir=1000, so one directory), search_files=20, edit_files=2, edit_mode=rename, peer_reads=4, note_size=256, zipf_s=0, walk=paths, think_ms=0 (think_dist=exponential, think_scale=1), duration_s=300, iterations=30000, durability=close, cache=as-is, no probes, cleanup=false (cleanup_errors=fail), episodes=1.",
+   "A step's picks are drawn per agent and step from `random.Random(f\"{seed}:{g}:{s}\")`: distinct uniform files at zipf_s=0, with replacement by 1/(k+1)^s weights above 0, all to file 0 under share=file. Each edit picks one of 16 payload slices of one seeded stream; each note is (g, step) + seeded filler + a 16-byte blake2b.",
+   "Setup makes the edit payloads, probe targets and each agent's step environment before any fork. Each agent's `episodes * iterations` step plans and think gaps are drawn in setup too: by the rank for 1 agent per rank, else by each forked agent before it reports ready, so the agents of a rank plan at once and the rank keeps no plans. No seeding or payload generation happens in a timed window, and setup time and memory scale with iterations, not duration_s.",
+   "Cross-field rules reject inconsistent params at validation (exit 2), for example: git_status/commit need git_worktree, share=tree/file need copy, zipf_s>0 forbids share=file, search_files+edit_files <= num_files, rename/unlink probes need create, episodes>1 needs cleanup, cleanup needs share=private, probes need episodes=1, think_dist=lognormal needs think_sigma, think_dist=profile needs think_profile and think_ms 0, edit_mode=inplace with hardlink needs scratch_target, walk other than paths needs git_status=false, a tree_profile other than flat leaves num_files, total_bytes, files_per_dir and size_distribution at their defaults, and content=text needs a tree_profile.",
+   "Params that change how agents start and step: release=deadline has every agent of a rank wait, outside every op, for one shared start time 2 ms + 20 us x agents_per_rank after t0 in startup, steady and cleanup; edit_mode=inplace rewrites a file with O_TRUNC and no rename; walk=readdir or readdir_shuffled lists each directory before the lstats; think_dist, think_profile, think_scale and think_max_ms shape the pause before each step; tree_profile builds the tree of a public repository profile; setup_rank picks the rank that builds the shared inputs; cleanup_errors=count counts removal errors instead of failing."
+  ]
+ },
+ "runs_on": {
+  "kind": "cpu",
+  "summary": "Pure CPU and POSIX syscalls from Python, plus `git` subprocesses under start_method=git_worktree, git_status or commit. There is no GPU or torch code path.",
+  "requirements": [
+   "`requires` is empty: no GPU, torch, fio, root, or direct IO. IO is buffered.",
+   "agents_per_rank > 1 forks one process per agent and needs Linux, else `missing_dependency` (exit 3).",
+   "start_method=git_worktree needs `git` on every rank, and untar needs a Python whose tarfile has the `data` filter. For copy_file_range, reflink and hardlink every rank checks in setup the route from the source tree into its workspace directory (`probe_route`), so a filesystem or route that cannot do the method, such as a link or clone between two filesystems, fails every rank with `missing_dependency` (exit 3) before startup. copy needs no check.",
+   "A role that agents share must be one directory on every rank. That covers the workspace under share!=private or git_worktree, and the memory when peer_reads>0, when memory_scan=true, or when probes act on it (probe_root=memory) under share=tree/file. The setup rank writes a `.shared` marker, and a rank that cannot see it stops the run with `context_conflict` (exit 2). With probes under share=private and probe_root=workspace, each rank also writes a per-rank marker beside its workspace root, and a rank that cannot see the marker of rank (rank + local_world_size) % world_size, whose agents' files its probes act on, also stops with `context_conflict`.",
+   "Under share=tree/file each agent keeps one step's reads in memory (search_files x largest file, or the whole tree under search=scan, plus 1 MiB), and the node check below counts it in the memory need.",
+   "Before it makes any file, each rank checks that its node can hold the agents of every rank on it: processes against the cgroup's pids.max, the user's threads against the hard RLIMIT_NPROC, one process's open files against the hard RLIMIT_NOFILE, the node's open files against fs.file-max, and memory against the least of physical memory, MemAvailable and the cgroup's memory.max, each over the ranks per node. The first check that fails, or a soft limit that setrlimit will not raise, fails every rank with `context_conflict` (exit 2). So does a setup_rank at or above the rank count."
+  ]
+ },
+ "phases": [
+  {
+   "name": "setup",
+   "timed": false,
+   "span": "Untimed. Each rank checks that its node can hold its agents, reads its CPU affinity and cgroup quotas, and arms an inotify watch on its cgroup's limit files. The setup rank (setup_rank, default 0) makes the run directory and markers and builds the seeded source tree (or reuses source_dir), plus source.tar (untar), a bare repo.git with one worktree per agent (git_worktree), or the shared tree(s) (share=tree/file). Under durability=none every rank raises its soft open-file limit. Every rank checks the start method's route, makes its agent dirs and an empty notes file `notes/r<g:05d>.log` per agent, and makes the payloads and probe plans. With 1 agent per rank the rank then plans the agent's steps; with more it forks one process per agent, and each agent plans its own steps and prefaults its kept-read buffer before it reports ready."
+  },
+  {
+   "name": "prepare (runner, before each phase)",
+   "timed": false,
+   "span": "Untimed. For startup and each probe phase the `cache` param is applied to the files that phase reads (source tree files, source.tar, repo.git files, or the shared tree; the probed files). At the default cache=as-is this drops nothing: the ranks of each node split the union of the files they name into one share each and stat their share, and the lowest of them measures the residency of the whole union. Steady and cleanup always use as-is. Then a barrier, /proc/stat and counter reads, and an agreement collective. Startup and probe phases set aligned_start, so every rank also waits for one shared release instant before it reads t0; steady and cleanup start as the agreement reaches each rank."
+  },
+  {
+   "name": "startup (startup-<e> with episodes)",
+   "timed": true,
+   "span": "Rank window t0..t1 around run_phase, with every rank's t0 at one instant (aligned start). Under release=deadline each agent first waits for the shared start time, outside every span. One op span per agent: make the workspace by start_method (copy_tree / copy_file_range / reflink / hardlink of the whole tree, extract source.tar, or `git reset --hard` in the agent's worktree, `git read-tree --reset -u main` in a later episode under commit=true; nothing under share=tree/file; per-file tagged copies under share=dir), then lstat and read whole every file of the agent's view. The op's bytes are set to the tree's total bytes up front.",
+   "outside": "Building the source, worktree creation, and the cache drop are in setup/prepare. With durability=none the written fds are closed after t1. The raw doc (release lag, mounts, CPU doc, startup_moved_bytes, and in the first startup the harness costs) is built after t1. Right after its op span each agent compares the bytes each read-back returned with the manifest sizes. After every node has read the phase's closing counters, before steady, under share=private/dir the setup rank rereads the source and each rank its agents' workspace files, and under share=tree/file rank 0 rereads each shared tree, all against the tree manifest, except git's object files under git_worktree, which are judged against the digests setup read (deferred_ns).",
+   "op": "copy: one 1 MiB anonymous buffer mmap per start, then per directory mkdir + scandir of the source directory, and per file open+read source, open(O_CREAT|O_TRUNC)+write dest, close (+fsync under durability=fsync; fd deferred under none). Then per file lstat, open, read to EOF, close."
+  },
+  {
+   "name": "steady (steady-<e> with episodes)",
+   "timed": true,
+   "span": "Per agent: under release=deadline first wait for the shared start time. Before each step read the clock, compute due = now + the planned think gap, and stop if due >= own start + duration_s; sleep the gap (outside any span). One op span per step: lstat every file by path (walk=paths; the readdir walks list each directory first), or `git status --porcelain`; read search_files files whole (or scan the whole tree under search=scan); rewrite edit_files files via `<path>.tmp.<g>` + durability + os.replace, or in place with O_TRUNC under edit_mode=inplace; open(O_APPEND)+write one note + durability; an optional memory scan of notes/; read the last note of up to peer_reads peers (open, fstat, pread, close; no pread while a peer's log is still empty); an optional git add+commit. Under share=tree/file the step's reads are hashed and judged right after the span, inside the window (part `read_check`).",
+   "outside": "Step planning and payloads (setup). Think gaps are inside the window but outside spans. getrusage reads bracket the loop outside spans. Deferred fd closes, the raw doc, per-episode workspace verify (with cleanup), and op-grep cache list happen after t1.",
+   "op": "1000 lstat + 20 x (open, read..., close) + 2 x (open O_CREAT|O_TRUNC, write, close, rename) + (open O_APPEND, write, close) + 4 x (open, fstat, pread, close) at defaults."
+  },
+  {
+   "name": "op-<class> probes (only if probes is set)",
+   "timed": true,
+   "span": "One phase per listed class, in OpClass order. Every agent targets op 0 at t0 + 2 ms + 20 us x agents_per_rank, and the phase sets aligned_start, so that moment is one instant on every rank up to the start calibration's clock error; each agent sleeps to it with ctx.sleep, which spins its last 200 us, then one op span wraps exactly one call: stat, stat of a missing name (lookup), scandir (readdir), utime (setattr), open(O_CREAT|O_EXCL)+close (create), rename, unlink, mkdir, rmdir, whole-file read, writev of one prebuilt note to an O_APPEND file (append), writev to a temp + rename (edit), or a full tree scan (grep). Under share=private/dir with probe_root=workspace, agent g acts on the files of agent (g + agents per node) % agents, which runs on the same local rank of the next node, so on 2 or more nodes the probed attributes and pages were never cached on the prober's node. Under tree/file it acts on the group's shared tree. Under probe_root=memory every op acts in notes/ on the agent's own notes file (agent 0's under share=file). File index i is (g + i) % num_files at zipf_s=0. probe_gap_ms spaces later ops into bursts; at 0, ops after the first run back to back. duration_s does not stop a probe phase.",
+   "outside": "Targets and records are prebuilt in setup; the sleep and spin before each due op sit outside the span but inside the window, so ops_per_s is mostly idle time in a herd phase."
+  },
+  {
+   "name": "cleanup (only if cleanup=true)",
+   "timed": true,
+   "span": "One op span per agent wrapping the removal of its workspace (0 bytes): `shutil.rmtree`, whose first error is `io_error` (exit 4), or under cleanup_errors=count a removal that counts each storage error by syscall and errno and goes on. A counted cleanup that leaves an entry before another episode fails the run with `io_error` after the phase.",
+   "outside": "The workspace was verified against the replayed edits after t1 of the previous phase, before cleanup starts."
+  },
+  {
+   "name": "verify",
+   "timed": false,
+   "span": "Untimed. Under share=private/dir the setup rank first reads the source each startup copied: the tree against its manifest, source.tar under untar, or git's object files against the digests setup read under git_worktree; a hardlink edit that wrote through a link shows here. Then every step that ran is replayed, by the rank for 1 agent per rank, else by each agent in its own process, at most one per allowed CPU at once; it checks each workspace file (blake2b of manifest or last planned edit), scratch edits, each notes file (exact sequence of planned notes), the commit count with commit=true, and with cleanup that the workspace is gone (unless cleanup_errors=count). Under share=private with walk=readdir, a listing that left out or repeated one of an agent's files is `verify_mismatch`. An agent that dies before it answers is `rank_lost`, unless the files of an agent that answered differ, which stays `verify_mismatch` with the death in its message. Under share=tree/file rank 0 also reads every shared file once and records atomic_replace (inplace_atomic under edit_mode=inplace), no_estale, and append_atomic (if append is probed). Under edit_mode=rename a shared file that holds no whole version is `verify_mismatch`, under durability close or fsync on every mount and under durability none where every mount promises close_to_open. Under edit_mode=inplace a shared file whose length differs from its manifest size is `verify_mismatch` where every mount promises close_to_open."
+  },
+  {
+   "name": "teardown",
+   "timed": false,
+   "span": "Untimed. SIGKILL any live agent and close the watch; then, unless keep=true, remove each rank's agent dirs, unlink own files from shared dirs, and rank 0 removes source, archive, repo.git and markers. Under cleanup_errors=count, what it cannot remove stays and it prints a line on stderr."
+  }
+ ],
+ "metrics": [
+  {
+   "name": "startup phases[].latency.max_ns",
+   "formula": "Max of the per-agent startup op spans pooled across ranks; p50/p90/p99 are nearest-rank and null with fewer than 2/10/100 agents.",
+   "unit": "ns",
+   "read": "Lower is better. The slowest agent's time to make and fully read its workspace in the herd. Compare across agent counts at fixed start_method and share."
+  },
+  {
+   "name": "steady phases[].latency.p50_ns / p99_ns (dashboard headline as a difference from node-local)",
+   "formula": "Nearest-rank percentile of every steady step span pooled over all agents; exact up to 1,000,000 samples, log histogram above.",
+   "unit": "ns",
+   "read": "Lower is better. One sample is one whole step (all its lookups, reads, edits, note, peer reads); think time and, under share=tree/file, the read hashing are excluded. A p99 many times p50 signals stalls. The graphs page reads the benchmark by `cost_p50_ns` at share=private: the shared cell's steady p50 median minus that of a node-local cell with the same params and agents per node, from `prism report`'s agent_cost table."
+  },
+  {
+   "name": "phases[].ops_per_s (steps/s, starts/s, removals/s, MD ops/s)",
+   "formula": "sum(ops over ranks) * 1e9 / wall_ns, wall_ns = max over ranks of (t1 - t0). Each rank's ops are the sum of its agents' ops.",
+   "unit": "ops/s",
+   "read": "Higher is better. Steady: agent steps per second, including think gaps and read_check time in the denominator, so it falls with think_ms and under share=tree/file. Probe herds: mostly idle waiting, read latency instead. `prism report` labels it by phase."
+  },
+  {
+   "name": "phases[].throughput_bps",
+   "formula": "sum(bytes) * 1e9 / wall_ns. Startup bytes = tree bytes per agent (its read-back only); steady bytes = search/scan reads + edit writes + note + memory-scan + peer bytes; lstat and git add nothing.",
+   "unit": "B/s",
+   "read": "Not a storage bandwidth: startup undercounts a copy start (source read and workspace write are not counted), and steady reads mostly hit the page cache. Each rank's raw `startup_moved_bytes` gives the bytes each start moved, three times the tree for copy and untar when each read returns the file's size. The dashboard leaves startup GB/s out."
+  },
+  {
+   "name": "steady exhausted_ranks / straggler_ratio",
+   "formula": "Only when duration_s is set (a stonewall): exhausted = ranks with ops > 0 (or indexed) whose last op ended before the stonewall. When a rank worked to the stonewall, straggler = max over ranks of (lower median of the working ranks' ops) / rank ops, where a rank with 0 ops gets 1.0. When the phase wall is below the stonewall or every rank is exhausted, straggler_ratio is the duration ratio instead: max over ranks of duration / lower-median duration. With duration_s=null, exhausted_ranks is null and straggler_ratio is that duration ratio.",
+   "unit": "count / ratio",
+   "read": "exhausted_ranks between 0 and world_size means some ranks ran out of iterations before duration_s (below full load); equal to world_size means fixed work. Both compare ranks, not agents: a rank counts as exhausted only when all its agents finished. Use raw `agent_ops` per agent."
+  },
+  {
+   "name": "raw r<rank>-<phase>.json and r<rank>-verify.json",
+   "formula": "Per rank, after t1, unless the phase kept only its counts (docs/metrics.md, Agent side files): agent_ops per agent; summaries (n, p50, p99, max) of release lag and step lag or probe go-miss; per probe burst the slowest agent's end minus due; per step part n/ops/ns; per-agent getrusage deltas, pause time (agent_think_ns) and a think_ns summary over steady; CPU busy share, cgroup quota and limit-change counters. Startup adds mounts, startup_moved_bytes and startup_offloaded_bytes, and in the first startup harness, the costs of planning and starting the agents. release=deadline adds release_margin_ns and release_go_miss_ns, more than 1 agent per rank adds coordinator, walk=readdir adds walk_unlisted, and cleanup_errors=count adds cleanup_faults and cleanup_left. A passed verify writes r<rank>-verify.json with each agent's replay time.",
+   "unit": "mixed",
+   "read": "step_part_ns splits step time by part: walk, lstat_pass or git_status, search or scan, edit, note, memory_scan, peer, commit, plus read_check (share=tree/file only), which runs outside the step span. A part's ns/ops is its mean per file op (per git command for git_status and commit). burst_ns appears in a probe raw doc only when probe_gap_ms > 0 or probe_ops == 1. lost_edits appears only in the steady doc under share=tree/file."
+  },
+  {
+   "name": "semantics[atomic_replace] (share=tree/file; inplace_atomic under edit_mode=inplace)",
+   "formula": "checked = shared files read by rank 0 + agents' judged lstats and reads of tree files; violations = missing shared files + lookups that got ENOENT + reads with no whole version (wrong length or blake2b not among manifest/planned edit digests; on NFS only under durability=none or edit_mode=inplace) + shared files with no whole version under durability=none or edit_mode=inplace, less those that are wrong data where every mount promises close_to_open (any such file under edit_mode=rename, and one whose length differs from its manifest size under edit_mode=inplace).",
+   "unit": "count",
+   "read": "0 violations required only where the property is promised: atomic_replace is promised when every rank's workspace is on a local filesystem (ext4, xfs, btrfs, tmpfs, zfs) or on Lustre, and no mount option removes it there. It is never promised when any rank's workspace is on NFS, or on any filesystem type outside that table (mount class `other`), where it is recorded as a measurement only. Under edit_mode=inplace the same count is recorded as inplace_atomic, which no filesystem promises, so its violations never fail the run. Under edit_mode=rename with durability close or fsync, a shared file with no whole version is wrong data on every mount, and so is a steady read with no whole version on NFS: verify_mismatch, exit 4. Where every mount promises close_to_open, so is a shared file with no whole version under durability none, and under edit_mode=inplace so is a shared file whose length differs from its manifest size."
+  },
+  {
+   "name": "semantics[no_estale] and semantics[append_atomic] (share=tree/file)",
+   "formula": "no_estale: checked = judged lstats/reads + temp-file reads, violations = ESTALE. append_atomic (append probed): checked = agents * probe_ops records, violations = multiset difference of sent vs found records + a non-multiple size.",
+   "unit": "count",
+   "read": "Both promised only on local mounts; on NFS, Lustre and `other` filesystems violations are recorded with promised=false and do not fail the run."
+  }
+ ],
+ "caveats": [
+  "A green `status` does not mean the shared tree behaved. Under `share=tree` or `share=file`, no shared-tree check can fail the run on NFS or on a filesystem type outside the known classes, and on Lustre only the atomic-replace check can, so read `semantics[].violations` too.",
+  "Under `share=tree` or `share=file`, steady `ops_per_s` and `throughput_bps` include the hashing of each search and scan read, which runs after the step span but inside the phase window and which `private` and `dir` runs skip, so compare steps per second only between runs with the same `share`. `step_part_ns` shows the hashing as part `read_check`."
+ ],
+ "workloads": [
+  {
+   "name": "Swarms of coding agents in repo checkouts on shared storage",
+   "why": "The benchmark page names this: a startup herd where every agent makes and reads its workspace, then a loop of scan, read, edit, and notes that other agents read."
+  },
+  {
+   "name": "Sizing agents per node",
+   "why": "`examples/plans/agents-per-node.yaml` sweeps agents_per_rank 1 to 128 on one rank per node, on shared storage and on node-local disk as a control. `prism report` pairs the two in its agent_cost table and judges each sweep in its agent_scaling table."
+  },
+  {
+   "name": "Workspace fan-out: copy, reflink, hardlink fork, untar, git worktree",
+   "why": "start_method compares ways to materialize many working copies of one tree at once. `examples/plans/agent-swarm-1-64.yaml` sweeps copy against git_worktree at 1, 8, and 64 ranks and judges only the startup phase."
+  },
+  {
+   "name": "Many jobs importing one shared environment (share=tree)",
+   "why": "The benchmark page likens share=tree startup to many jobs importing one environment, because every agent of a group reads one tree at the same moment."
+  },
+  {
+   "name": "Shared agent memory / team notes (memory_target, memory_scan)",
+   "why": "Notes are append-only per-agent logs that peers read; memory_target can put them on a home directory mount separate from the workspace."
+  },
+  {
+   "name": "IDE indexers, language servers, build tools re-statting a tree (inferred)",
+   "why": "Every steady step lstats every file of the workspace, the same metadata pattern; the code does not name these."
+  }
+ ],
+ "at_32_nodes": {
+  "inferred": true,
+  "assumptions": [
+   "8 ranks per node, as in several one-node launch examples of the benchmark page, and agents_per_rank=1 (the default), so 256 agents. This is a site choice (inferred).",
+   "All other params at defaults: copy start, share=private, 1000 files / 64 MiB in one directory, 20 search + 2 edit files, 256-B notes, 4 peers, think_ms=0, duration_s=300, iterations=30000, durability=close, no probes, no cleanup.",
+   "Ranks sit on nodes in blocks (rank = node_rank * local_world_size + local_rank), so agent g's peers g+1..g+4 are mostly on its own node."
+  ],
+  "rows": [
+   {
+    "quantity": "Agents",
+    "expression": "32 nodes * 8 ranks * 1",
+    "value": "256"
+   },
+   {
+    "quantity": "Startup ops and latency samples",
+    "expression": "one per agent",
+    "value": "256; p50 = 128th, p99 = 254th smallest, max = headline"
+   },
+   {
+    "quantity": "Startup reported bytes",
+    "expression": "256 * 67,108,864",
+    "value": "17,179,869,184 B (16 GiB)"
+   },
+   {
+    "quantity": "Startup bytes passed through read and write calls by copy",
+    "expression": "read source + write workspace + read back, 3 * 16 GiB",
+    "value": "about 48 GiB (16 GiB source reads + 16 GiB workspace writes + 16 GiB read-back), 256,000 files created; each rank's raw startup_moved_bytes reports it per agent. Logical bytes, not storage traffic: how much the page cache serves is not known from arithmetic"
+   },
+   {
+    "quantity": "Syscalls per steady step",
+    "expression": "1000 lstat + 20 whole reads + 2 temp-write-rename + 1 append + 4 peer reads",
+    "value": "1000 lstats plus about 27 open/close pairs, 2 renames"
+   },
+   {
+    "quantity": "Expected bytes per steady step",
+    "expression": "22 * 67,108.864 (mean file) + 256 + 4 * 256",
+    "value": "about 1,477,675 B"
+   },
+   {
+    "quantity": "Step time at which the cap, not the stonewall, ends steady",
+    "expression": "300 s / 30,000 steps",
+    "value": "10 ms per step or faster as a mean, not a median: the sum of the step spans plus the loop's clock reads (and think gaps or read_check when present) must stay under 300 s"
+   },
+   {
+    "quantity": "Steady steps at the cap",
+    "expression": "256 * 30,000",
+    "value": "7,680,000 steps, 7.68e9 lstats, about 11.3 TB reported bytes"
+   },
+   {
+    "quantity": "Steps per agent above which percentiles use the log histogram",
+    "expression": "1,000,000 / 256",
+    "value": "3,907 steps (13 steps/s over 300 s)"
+   },
+   {
+    "quantity": "Notes written at the cap",
+    "expression": "256 * 30,000 * 256 B",
+    "value": "1,966,080,000 B (7.68 MB per agent)"
+   },
+   {
+    "quantity": "Peer reads that cross a node",
+    "expression": "8 agents/node: pairs crossing = 1+2+3+4 of 8 * 4",
+    "value": "10 of 32 (about 31%)"
+   }
+  ],
+  "reading": "Startup is one 256-agent herd on one source tree, and its max is the slowest agent. It reports 16 GiB, but a copy start passes about three times that through read and write calls. Each step issues the same work at every scale: 1000 lstats, about 27 open/close pairs, 2 renames, and about 1.48 MB of reads and writes. So the offered work grows linearly with agents. The workspaces are private, but all 256 notes files sit in one shared notes/ directory, and every step appends to one of them and reads 4 others. The arithmetic does not say which part takes most of the step time; read step_part_ns for that. At defaults (think_ms=0, share=private) steady ends at the 30,000-step cap only if the mean step time is 10 ms or less. These are arithmetic only, not measurements."
+ }
+}

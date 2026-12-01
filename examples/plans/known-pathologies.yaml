@@ -1,0 +1,98 @@
+# site: launch.ranks_per_node=4
+# scenarios: coord.append, coord.replace, swarm.sqlite, workflow.git_clone
+# node-hours per system: at most 9.10 at limits.max_job_minutes=10, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: known-pathologies
+intent: >-
+  Whether this mount shows four storage pathologies that agent and developer
+  workloads on shared storage meet, each beside a control where its mechanism is
+  absent: appends from two clients that overwrite each other, ESTALE on a file
+  that another client renamed a new file over, SQLite WAL commits that wait on
+  the server, and a git status that rereads every file of a stale index. Pass
+  means every pathology showed and every control stayed clean.
+# A criterion on a -cross job, or a ratio over local, passes when the pathology
+# shows. A criterion on a -one-client or -local job passes when it does not. A
+# fail on a pathology criterion means not reproduced on this mount, which is the
+# expected answer on some mount classes, as docs/pathologies.md says. The 8-rank
+# jobs run on 2 nodes and the 4-rank jobs on 1 node, one client. A count does not
+# depend on start skew, so the count criteria judge every run (timing: any).
+targets:
+  fs: /mnt/shared/prism
+  local: /tmp/prism-local
+jobs:
+  # Lost appends: O_APPEND from two clients at once (open(2), NOTES).
+  - name: append-cross
+    scenario: coord.append
+    target: fs
+    ranks: 8
+    repeat: 5
+    params: {record_size: 512, records_per_rank: 10000, duration_s: null}
+  - name: append-one-client
+    scenario: coord.append
+    target: fs
+    ranks: 4
+    repeat: 5
+    params: {record_size: 512, records_per_rank: 10000, duration_s: null}
+  - name: append-local
+    scenario: coord.append
+    target: local
+    ranks: 4
+    repeat: 3
+    params: {record_size: 512, records_per_rank: 10000, duration_s: null}
+  # ESTALE: readers on one client reread a file by name while another client
+  # renames a new file over it (nfs(5)).
+  - name: replace-cross
+    scenario: coord.replace
+    target: fs
+    ranks: 8
+    repeat: 5
+    params: {writers: 1, files: 1, replaces: 1000, placement: cross_node}
+  - name: replace-one-client
+    scenario: coord.replace
+    target: fs
+    ranks: 4
+    repeat: 5
+    params: {writers: 1, files: 1, replaces: 1000, placement: same_node}
+  # SQLite WAL commits, each with an fsync of the log under synchronous=full.
+  # duration_s null runs the same 5,000 transactions on both targets, so both
+  # sides stop on fixed work and the comparison has no stop confound.
+  - name: wal-private
+    scenario: swarm.sqlite
+    target: fs
+    ranks: 1
+    repeat: 3
+    params: {share: private, journal: wal, synchronous: full, busy_timeout_ms: 30000, txns_per_rank: 5000, duration_s: null}
+  # git status in a 20,000-file worktree whose index matches no file's times, so
+  # git reads and hashes every file from a cold cache (git's racy-git notes).
+  # git-fresh, whose index matches every file, is reported beside it.
+  - name: git-stale
+    scenario: workflow.git_clone
+    target: fs
+    ranks: 1
+    repeat: 3
+    params: {mode: status, index: stale, num_files: 20000, files_per_dir: 100, total_bytes: 80MiB, events: 5, cache: cold}
+  - name: git-fresh
+    scenario: workflow.git_clone
+    target: fs
+    ranks: 1
+    repeat: 3
+    params: {mode: status, index: fresh, num_files: 20000, files_per_dir: 100, total_bytes: 80MiB, events: 5, cache: cold}
+# Lost appends need a loss in every repeat (min), both as an append_atomic
+# violation and as a record that no intact chunk of the log holds. ESTALE needs a
+# reader to meet the rename, so it needs one in most repeats (median). A control
+# allows none in any repeat (max).
+criteria:
+  - {job: append-cross, phase: append, metric: semantics.append_atomic.violations, op: ">=", value: 1, unit: count, aggregate: min, timing: any}
+  - {job: append-cross, phase: append, metric: hazards.append.lost, op: ">=", value: 1, unit: count, aggregate: min, timing: any}
+  - {job: append-one-client, phase: append, metric: semantics.append_atomic.violations, op: "<=", value: 0, unit: count, aggregate: max, timing: any}
+  - {job: append-local, phase: append, metric: semantics.append_atomic.violations, op: "<=", value: 0, unit: count, aggregate: max, timing: any}
+  - {job: replace-cross, phase: replace, metric: semantics.no_estale.violations, op: ">=", value: 1, unit: count, aggregate: median, timing: any}
+  - {job: replace-one-client, phase: replace, metric: semantics.no_estale.violations, op: "<=", value: 0, unit: count, aggregate: max, timing: any}
+  # The bar of 2 comes from the mechanism, not from a measurement: a commit on a
+  # network mount waits on server round trips, a commit on local disk on one
+  # device flush.
+  - {job: wal-private, phase: txn, metric: latency.p50_ns, op: ">=", value: 2, unit: ratio, aggregate: median, baseline_target: local, vary: ["*", clients]}
+  # The bar of 5 comes from the mechanism, not from a measurement: a cold read of
+  # a file waits on at least one server round trip on a network mount, and on one
+  # device read on local disk.
+  - {job: git-stale, phase: status, metric: latency.p50_ns, op: ">=", value: 5, unit: ratio, aggregate: median, baseline_target: local, vary: ["*", clients]}

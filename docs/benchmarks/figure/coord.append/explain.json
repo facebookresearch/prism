@@ -1,0 +1,189 @@
+{
+  "schema_version": 2,
+  "name": "coord.append",
+  "title": "Many writers append records to one shared O_APPEND log",
+  "one_liner": "Every rank appends fixed-size, self-checking records to one shared file opened with O_APPEND. Each append is timed. Afterwards rank 0 reads the whole file and counts every record that is torn, lost, repeated or foreign.",
+  "measures": {
+    "summary": "Whether concurrent appends from many clients to one shared file each land whole, exactly once, with no record lost, overwritten or interleaved. This is the `append_atomic` property, and its check is the result to read. As a side number, the benchmark times each buffered append write.",
+    "op": "one record append: one `os.write` of one `record_size`-byte record to the shared `log` fd opened with `O_WRONLY|O_APPEND` (`one record append` is the declared op_unit). After a storage error the next op first opens `log` again with the same flags, inside its span.",
+    "details": [
+      "Each record is a 32-byte stamp (writer index and sequence number as two little-endian u64, the writer index being the rank at the default `procs_per_rank=1`, then a 16-byte blake2b digest of the counters and the body), followed by a body that repeats the writer index and sequence to fill `record_size`.",
+      "`check_append` judges the whole log, which rank 0 reads in one pass: one `open`, then `os.read` calls of 1 MiB until end of file, joined into one bytes object and cut into `record_size` chunks.",
+      "The record sets `io_mode` buffered and `durability` none: no fsync, no O_DIRECT, and the close of the log fd comes after the timed window.",
+      "Every rank opens the same file, `<target>/prism-<run_id>/log`: the workdir is named by the run id, which all ranks share, so one file holds every rank's records.",
+      "Ranks append free-running: the workload declares `synchronized=False`, and the loop has no barrier between ops.",
+      "With `procs_per_rank` (default 1, at most 64) above 1, each rank forks that many processes during setup and runs no op itself. Process k is writer w = rank x `procs_per_rank` + k: it appends every `procs_per_rank`-th record of the rank from record k, stamped with its own writer index and sequence, through its own `O_APPEND` fd of `log`, and messages name it `rank <r> proc <k>`. Processes of one rank share one client."
+    ]
+  },
+  "runs_on": {
+    "kind": "cpu",
+    "summary": "CPU only. Each rank is one PRISM process that makes plain POSIX open, write, close and read calls from Python. The code has no GPU path and starts no thread. At the default `procs_per_rank=1` it starts no child process, and above 1 each rank forks that many writer processes. The scenario declares no requirements.",
+    "requirements": [
+      "`requires` is the empty set: no torch, GPU, fio, git, conda, root or direct I/O.",
+      "Linux, as for every `prism run`. `require_mountinfo(\"run\")` exits 3 with kind `missing_dependency` before any rank connects unless the host is Linux and can read `/proc/self/mountinfo`.",
+      "A multi-node job needs a target that every node shares. If any rank's mount is local (ext4, xfs, btrfs, tmpfs, zfs) and the job spans more than one node, setup raises `context_conflict` (exit 2).",
+      "Memory: each rank holds all its records (records_per_rank x record_size), and rank 0 holds the whole log in verify, about twice that while `read_whole_and_close` joins its chunks."
+    ]
+  },
+  "phases": [
+    {
+      "name": "setup",
+      "timed": false,
+      "span": "Every rank reads its own mount (`target_info`), and a job across nodes on a `local` mount stops there (context_conflict, exit 2). Each rank then builds its `records_per_rank` sealed records in memory and opens `<workdir>/log` with `O_WRONLY|O_APPEND|O_CREAT`, mode 0644, and keeps the fd. With `procs_per_rank` above 1 the rank instead forks that many processes, and each builds its share of the records and opens `log` itself.",
+      "outside": "All of it is outside any timed span."
+    },
+    {
+      "name": "prepare and start agreement",
+      "timed": false,
+      "span": "Cache policy is `as-is`, so nothing is dropped from or loaded into the page cache. A barrier, then the client, statfs, and node snapshots and the /proc/stat, counter, and /proc/self/io reads, then a failure agreement, come before the phase starts.",
+      "outside": "All of it is outside any timed span."
+    },
+    {
+      "name": "append",
+      "timed": true,
+      "span": "Per op, between two `perf_counter_ns` reads: get the held fd (an `open` of `log` with `O_WRONLY|O_APPEND`, only when an earlier op dropped the fd after a storage error), then one `os.write` of the record. A short write raises `IoError` inside the span, naming the log's path and both lengths, so the op is not recorded and the run fails (`io_error`, exit 4). No second write sends the rest of the record. A write or reopen that meets a storage error fails the op: it counts in `errno_counts` under its errno and in neither `ops` nor the latency.",
+      "outside": "The record bytes were built in setup. The window runs from `t0` (read before `run_phase`) to `t1` (read when it returns). Between ops but inside the window are the `op_range` stonewall clock read (only with `duration_s`), the fault bookkeeping, and, after a faulted write, `held.drop()`, which closes the dead fd. These lengthen the window, so they lower ops_per_s, but they add no op latency. The deferred close of the log fd runs after `t1`, then the post-phase barrier. There is no per-op barrier: ranks append free-running (`synchronized=False`). With `duration_s` set, `op_range` stops a rank once `duration_s` has passed since its own start. With `procs_per_rank` above 1 each process times its own ops, and the rank's window also holds the processes' wakeup and the merge of their op timings.",
+      "op": "one record append"
+    },
+    {
+      "name": "deferred close",
+      "timed": false,
+      "span": "After `t1` the runner calls `_close_last`, which closes the log fd that the phase left open. On NFS a close is where the error of a buffered write shows, so a failed close counts one `close <ERRNO>` fault and marks every record written through that fd as unsure, and the check does not judge them. With `procs_per_rank` above 1 each process closes its own fd the same way when the runner ends the phase."
+    },
+    {
+      "name": "verify",
+      "timed": false,
+      "span": "Each rank's `exchange` returns the state of each of its writers, each rank or with `procs_per_rank` above 1 each of its processes: (appended count, unsure seqs, unwritten seqs, fault doc), and the runner gives every rank's share to every rank's `verify`. Rank 0's `verify` reads the whole `log` once, runs `check_append`, records its judgments in an `append_atomic` check, and sorts the violations by kind and node with `append_outcomes`. Rank 0's static `judge` then keeps the rest of the check's tally and records the sort as the phase's `hazards.append`. When the read of `log` fails, rank 0 still judges the records read before the failure, and records the check only when they hold a violation. A promised check with violations fails the run with `verify_mismatch`, and a storage error of the read of `log` otherwise fails it with `scenario_error` (`verdict.outcome`)."
+    },
+    {
+      "name": "teardown",
+      "timed": false,
+      "span": "With `procs_per_rank` above 1 stop the processes first. Close any fd still held, meet at a barrier, then rank 0 unlinks `log`. After a passing run the runner then removes the workdir."
+    }
+  ],
+  "metrics": [
+    {
+      "name": "semantics[].append_atomic.violations",
+      "formula": "count of: chunks shorter than record_size + chunks that fail the digest + intact chunks that hold a record no writer appended (or an unwritten one) + chunks that repeat an earlier record + appended records (not unsure, not unwritten) that no chunk holds",
+      "unit": "count",
+      "read": "Any value above 0 means append atomicity broke. Chunks are judged at fixed offsets, so a record torn across two chunks counts both chunks and itself, and violations can exceed checked. The order of a writer's own records is not judged, but `hazards.append.out_of_order` counts it. Rank 0 judges once per run, and across repeats each record stands alone."
+    },
+    {
+      "name": "semantics[].append_atomic.checked",
+      "formula": "sum over writers of records appended - |unsure| - |unwritten|",
+      "unit": "records",
+      "read": "How many records were judged. Unsure records (a failed write, or a failed close of the fd they went through) and unwritten records (a failed reopen) are left out."
+    },
+    {
+      "name": "semantics[].append_atomic.promised",
+      "formula": "append_atomic in common_promises(every rank's (fs_type, mount_options)): true only when every rank's mount is in the local class (ext4, xfs, btrfs, tmpfs, zfs), and false for nfs, nfs4, lustre and every other type",
+      "unit": "bool",
+      "read": "true: a violation fails the run (exit 4, verify_mismatch). false: violations are reported but the run still passes, so the number is a measurement, not a verdict. A held check from a run on one host reads `held on one host` in `prism report` and on the evidence page, since ranks on one host share one client."
+    },
+    {
+      "name": "phases[].ops_per_s",
+      "formula": "sum of ops over ranks x 1e9 / wall_ns, where wall_ns = max over ranks of (t1 - t0)",
+      "unit": "appends/s (aggregate)",
+      "read": "The job-wide rate of buffered append writes that the client accepted, not of records reaching the server, because the close and any flush are outside the window. Failed ops do not count. No dashboard leads coord.append with it: the `append` phase has no headline metric. Across repeats a plan reports the lower median, the min and the max."
+    },
+    {
+      "name": "phases[].latency.p50_ns / p99_ns",
+      "formula": "percentiles of the pooled per-op spans (op_t1 - op_t0) of every rank's recorded ops, exact up to 1,000,000 samples, a log histogram above that",
+      "unit": "ns",
+      "read": "Neither lower nor higher is better. A buffered append returns once the client holds the record, so the graphs page shows this p99 with no fill or ratio. A p99 of X is the nearest-rank 99th percentile: at least 99% of single append calls, as the client sees them with buffering, returned within X. A reopen after a fault adds its open time to the op that makes it."
+    },
+    {
+      "name": "phases[].throughput_bps",
+      "formula": "sum of the bytes the writes returned x 1e9 / wall_ns",
+      "unit": "bytes/s",
+      "read": "Equals ops_per_s x record_size, since every recorded op wrote its whole record. The CLI line prints it as GB/s, but it is a buffered-write rate, not a storage bandwidth figure."
+    },
+    {
+      "name": "phases[].errno_counts",
+      "formula": "count of failed ops by errno name: a write or a reopen of `log` that met a storage error",
+      "unit": "ops",
+      "read": "Any entry means the storage failed calls during the phase."
+    },
+    {
+      "name": "phases[].exhausted_ranks / stonewall_ns",
+      "formula": "stonewall_ns = round(duration_s x 1e9), or null when duration_s is null. exhausted_ranks is null when stonewall_ns is null. Otherwise it is the count of ranks that had work (ops > 0 or indexed) whose ops ended (`ops_end_ns`, else `t1`) less than stonewall_ns after their `t0`.",
+      "unit": "ranks",
+      "read": "Null at the default. A value between 0 and world_size means part of the window ran below full load (`work exhausted`). Compare such runs only at equal records_per_rank."
+    },
+    {
+      "name": "phases[].hazards.append",
+      "formula": "the check's violations sorted by kind: lost, torn, duplicated, foreign, which sum to the violations, plus out_of_order, a writer's record found after a later one of its own, with appended, lost_share = lost / appended, and a witness of each kind",
+      "unit": "records",
+      "read": "Never fails a run. It says what kind of breakage the violations were and on which node the writers sat, so a run on NFS can show lost appends across clients but none within one."
+    }
+  ],
+  "workloads": [
+    {
+      "name": "Shared job or results logs",
+      "why": "Many jobs or processes append lines to one log or results file and trust each write to land whole at the end."
+    },
+    {
+      "name": "Agent swarms with a shared journal",
+      "why": "`swarm.board` (publish: append) and `agent.session` (the append probe) rely on the same append_atomic property for shared boards and session logs."
+    },
+    {
+      "name": "Training metrics or JSONL writers across nodes (inferred)",
+      "why": "Distributed training or evaluation ranks that append metric records to one file on shared storage, where a torn record breaks later parsing. Inferred: the code names no training workload."
+    },
+    {
+      "name": "Job-array result collection (inferred)",
+      "why": "Array tasks that each append one result line to a common file, where a lost or merged line means a missing result. Inferred."
+    }
+  ],
+  "at_32_nodes": {
+    "inferred": true,
+    "assumptions": [
+      "Defaults: record_size 512 B, records_per_rank 1000, duration_s null (fixed work), procs_per_rank 1.",
+      "8 ranks per node, the site interview's default when a partition does not list exactly one GPU count, so 256 ranks (inferred). Three shipped plans run coord.append: `examples/plans/known-pathologies.yaml` in jobs of 8, 4, and 4 ranks with 10,000 records per rank, `examples/plans/posix-semantics.yaml` in jobs of 16 and 8 ranks with 10,000, and `examples/plans/research-loop.yaml` in a job of 2 ranks with 20,000. None of them fixes a 32-node shape, so this example keeps the defaults.",
+      "The target is one shared mount that every node sees, such as NFS or Lustre, so `promised` is false and violations are reported, not fatal."
+    ],
+    "rows": [
+      {
+        "quantity": "Ranks",
+        "expression": "32 nodes x 8",
+        "value": "256"
+      },
+      {
+        "quantity": "Files",
+        "expression": "one shared `log`",
+        "value": "1"
+      },
+      {
+        "quantity": "Appends (ops) in total",
+        "expression": "256 x 1000",
+        "value": "256,000"
+      },
+      {
+        "quantity": "Appends per node",
+        "expression": "8 x 1000",
+        "value": "8,000"
+      },
+      {
+        "quantity": "Bytes appended = final log size",
+        "expression": "256,000 x 512 B",
+        "value": "131,072,000 B (125 MiB)"
+      },
+      {
+        "quantity": "Memory per rank for records",
+        "expression": "1000 x 512 B of payload, and as CPython bytes objects in a list, about 545 B each plus an 8 B list slot",
+        "value": "512,000 B of payload, about 553,000 B in memory (inferred)"
+      },
+      {
+        "quantity": "Rank 0 verify read",
+        "expression": "whole log into memory once, and the 1 MiB chunks and their joined copy exist together during the join",
+        "value": "125 MiB of log, a peak of about 250 MiB, plus a set of up to 256,000 (writer, seq) tuples in `check_append` (inferred)"
+      },
+      {
+        "quantity": "Records checked when no write, reopen or close fails",
+        "expression": "sum of appended",
+        "value": "256,000"
+      }
+    ],
+    "reading": "Everything scales with node count except the file count: 256 clients contend on one inode and its end-of-file offset. With 0 violations at promised=false, the mount kept appends whole at this load. Any violation means clients must not share one append-mode log. An aggregate ops_per_s of X means about X/32 appends/s per node and X/256 per rank, measured as buffered client writes, not as server commits. These are arithmetic from defaults, not measurements."
+  }
+}

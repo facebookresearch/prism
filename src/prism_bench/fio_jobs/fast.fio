@@ -1,0 +1,27 @@
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+# SPDX-License-Identifier: MIT
+[global]
+size=8G
+ioengine=io_uring
+numjobs=32
+# Each section runs 300 s, as long as IO500 requires of a write phase (IO500 rules, stonewall), so that write buffers fill, burst credit runs out, and the rate settles. Every section loops over the same 256 GiB per rank (fio HOWTO, "time_based"), so a cache larger than about 256 GiB times the ranks can still set the rate (server_cache_bytes in docs/site-profiles.md).
+# fio runs ramp_time before runtime and logs no performance numbers during it (fio HOWTO, "ramp_time"). 30 s is a guess at how long a cache takes to fill.
+ramp_time=30s
+runtime=300
+time_based=1
+filename_format=testfile.$jobnum.$filenum
+direct=1
+# fio otherwise reuses one buffer, which compressing or deduplicating storage writes faster than PRISM's incompressible payload (fio HOWTO, "refill_buffers").
+refill_buffers=1
+
+[read-throughput]
+bs=512K
+iodepth=64
+rw=read
+stonewall
+
+[write-throughput]
+bs=512K
+iodepth=64
+rw=write
+stonewall

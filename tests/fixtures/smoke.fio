@@ -1,0 +1,17 @@
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+# SPDX-License-Identifier: MIT
+# The fio job of the fio.job row in tests/fixtures/smoke_params.json. Each rank runs
+# one second of 64 KiB writes and then one second of 64 KiB reads, each section on its
+# own 4 MiB file.
+[global]
+size=4M
+bs=64K
+ioengine=psync
+runtime=1
+time_based=1
+
+[write]
+rw=write
+
+[read]
+rw=read

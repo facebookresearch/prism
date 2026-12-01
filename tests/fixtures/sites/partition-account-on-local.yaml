@@ -1,0 +1,11 @@
+schema: prism.site/v1
+name: local
+scheduler: local
+mounts:
+  scratch: /tmp/prism-smoke
+launch:
+  command: "{bin} launch --ranks {ranks} -- {prism}"
+  ranks_per_node: null
+  partition: p
+  account: a
+cache_drop: null

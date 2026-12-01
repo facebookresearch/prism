@@ -1,0 +1,397 @@
+{
+ "name": "metadata.mkdir",
+ "title": "metadata.mkdir: each rank times one mkdir per new directory",
+ "titleSrc": [
+  "facts:title",
+  "facts:measures.op"
+ ],
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls in their own parent directories at the same time.",
+  "notes": [
+   {
+    "text": "Each rank calls os.mkdir from Python in its own process: no thread, no child process, no GPU. metadata.mkdir requires nothing.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "The figure draws a mount every node shares. layout=per_rank also runs on a node-local target. Either way, preparation lists each node's own rank directories."
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true,
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true,
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   }
+  ]
+ },
+ "desc": "Sequence diagram of one metadata.mkdir run at its defaults, drawn for 8 ranks on 2 nodes. Rank 0 on node 0 and rank 4 on node 1 call the storage under test. Setup makes each rank's parent directory rank-<r:05d>/. Prepare leaves the cache as it is and lists each node's rank directories. In the timed phase each op is one mkdir(path, 0777) of d0000000 to d0099999 in the rank's own parent, 100,000 ops with no stonewall. Verify lists the parent once, and teardown removes every directory by name.",
+ "example": "8 ranks x 100,000 = 800,000 directories in this example (files_per_rank=100,000, default). <workdir> is <target>/prism-<run_id>/.",
+ "exampleSrc": [
+  "computed:8 x 100,000 = 800,000"
+ ],
+ "legend": [
+  [
+   "meta",
+   "metadata call to the storage (mkdir, scandir, rmdir)"
+  ]
+ ],
+ "legendSrc": [
+  "facts:measures.op",
+  "facts:phases[3].span",
+  "facts:phases[4].span"
+ ],
+ "timing": {
+  "row": 1.9,
+  "head": 1.3,
+  "hold": 4
+ },
+ "lanes": [
+  {
+   "id": "r0",
+   "x": 213,
+   "caller": "r0",
+   "w": 150
+  },
+  {
+   "id": "r4",
+   "x": 405,
+   "caller": "r4",
+   "w": 150
+  }
+ ],
+ "nodes": [
+  {
+   "node": 0,
+   "x0": 126,
+   "x1": 300,
+   "note": {
+    "text": "ranks 1-3 too"
+   }
+  },
+  {
+   "node": 1,
+   "x0": 310,
+   "x1": 500,
+   "note": {
+    "text": "ranks 5-7 too"
+   }
+  }
+ ],
+ "server": {
+  "x": 742,
+  "x0": 520,
+  "title": "storage under test: the workdir",
+  "sub": "the --target mount, drawn shared by every node",
+  "src": [
+   "facts:runs_on.requirements[1]"
+  ],
+  "tree": [
+   {
+    "id": "root",
+    "path": "<target>/prism-<run_id>/"
+   },
+   {
+    "id": "p0",
+    "path": "├ rank-00000/",
+    "note": "rank 0's parent, node 0",
+    "noteX": 668
+   },
+   {
+    "id": "d0",
+    "path": "│  d0000000 ... d0099999",
+    "note": "exist from mkdir to teardown",
+    "noteX": 730
+   },
+   {
+    "id": "q0",
+    "path": "├ rank-00001/ ... rank-00003/",
+    "note": "node 0",
+    "noteX": 800
+   },
+   {
+    "id": "p4",
+    "path": "├ rank-00004/",
+    "note": "rank 4's parent, node 1",
+    "noteX": 668
+   },
+   {
+    "id": "d4",
+    "path": "│  d0000000 ... d0099999",
+    "note": "exist from mkdir to teardown",
+    "noteX": 730
+   },
+   {
+    "id": "q4",
+    "path": "└ rank-00005/ ... rank-00007/",
+    "note": "node 1",
+    "noteX": 800
+   }
+  ]
+ },
+ "phases": [
+  {
+   "name": "setup",
+   "timed": false,
+   "band": "SETUP · untimed · each rank makes its own parent",
+   "intro": "before any clock runs, each rank makes the directory its ops will fill.",
+   "src": [
+    "facts:phases[0].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "p0",
+      "p4"
+     ],
+     "label": "mkdir(\"<workdir>/rank-00000\", 0777)",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: mkdir rank-00004"
+     },
+     "note": "EEXIST is ignored; setup is one agreed step",
+     "caption": "rank 0 makes its parent rank-00000/ and rank 4 makes rank-00004/; the lowest rank made the workdir before this.",
+     "src": [
+      "facts:phases[0].outside"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "prepare",
+   "timed": false,
+   "band": "PREPARE · untimed · cache=as-is: nothing is dropped",
+   "intro": "the runner leaves the page cache as it is; fadvise drops no dentries or inodes.",
+   "src": [
+    "facts:phases[1].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "p0",
+      "q0",
+      "p4",
+      "q4"
+     ],
+     "label": "scandir node 0's 4 parent dirs",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: node 1's 4 parent dirs"
+     },
+     "note": "each node's lowest rank looks for regular files to measure residency: none",
+     "caption": "rank 0 and rank 4 list the parent directories on their respective nodes and find no regular files."
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "A barrier and an agreement across all 8 ranks, then each rank reads its own clock: t0.",
+     "caption": "after a barrier and an agreement, each rank reads its own clock (t0)."
+    }
+   ]
+  },
+  {
+   "name": "mkdir",
+   "timed": true,
+   "band": "MKDIR · timed · 1 op = 1 mkdir(path, 0777)",
+   "intro": "each rank creates d0000000 to d0099999 in its own parent; one mkdir is one timed op.",
+   "timer": [
+    "1 op =",
+    "1 mkdir",
+    "call"
+   ],
+   "src": [
+    "facts:phases[2].span",
+    "facts:measures.op"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "p0",
+      "d0"
+     ],
+     "label": "mkdir(\"<workdir>/rank-00000/d0000000\", 0777)",
+     "note": "op 1: returns 0, records 0 bytes",
+     "caption": "op 1: rank 0 reads the clock, calls mkdir once, and reads the clock again; that span is one latency sample.",
+     "src": [
+      "facts:measures.details[3]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "d0",
+      "d4"
+     ],
+     "label": "mkdir(\".../d0000001\", 0777), then d0000002",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: same names, own clock"
+     },
+     "note": "ops 2 and 3, in index order",
+     "caption": "ops 2 and 3 follow in index order; rank 4 makes the same names in rank-00004/ at its own pace.",
+     "src": [
+      "facts:measures.details[2]"
+     ]
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "d0"
+     ],
+     "label": "... mkdir(\".../d0099999\", 0777)",
+     "note": "ops 4 to 100,000 (files_per_rank, default); the parent grows to 100,000 entries",
+     "caption": "the loop runs 100,000 times; path building and bookkeeping between spans count in the rate, not in latency.",
+     "src": [
+      "facts:phases[2].outside"
+     ]
+    },
+    {
+     "type": "local",
+     "from": "r0",
+     "label": "No stonewall (duration_s=null): after op 100,000 each rank reads its own t1. fsync_dir=false: no directory sync.",
+     "caption": "with no stonewall each rank stops after its last op and reads t1; the default makes no directory sync.",
+     "src": [
+      "facts:measures.details[4]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "verify",
+   "timed": false,
+   "band": "VERIFY · untimed · list the parent once",
+   "intro": "after the clocks stop, each rank checks that it holds exactly the directories it made.",
+   "src": [
+    "facts:phases[3].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "p0"
+     ],
+     "label": "scandir(\"<workdir>/rank-00000\")",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: scandir rank-00004"
+     },
+     "note": "100,000 names, each a directory and not a symlink, else verify_mismatch (exit 4); the client's directory cache may serve the listing's entries",
+     "caption": "each rank lists its own parent once and checks every name and type; a mismatch fails the run.",
+     "src": [
+      "facts:phases[3].outside"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "teardown",
+   "timed": false,
+   "band": "TEARDOWN · untimed · remove every directory by name",
+   "intro": "each rank removes what it made, without listing.",
+   "src": [
+    "facts:phases[4].span"
+   ],
+   "rows": [
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "d0"
+     ],
+     "label": "rmdir(\".../d0000000\") ... rmdir(\".../d0099999\")",
+     "note": "by name, no listing",
+     "caption": "rank 0 removes its 100,000 directories one rmdir at a time."
+    },
+    {
+     "from": "r0",
+     "kind": "meta",
+     "tree": [
+      "p0",
+      "p4"
+     ],
+     "label": "rmdir(\"<workdir>/rank-00000\")",
+     "also": {
+      "from": "r4",
+      "label": "rank 4: the same in rank-00004"
+     },
+     "note": "then the rank's parent",
+     "caption": "then each rank removes its parent; when all ranks have met, the rank that made the workdir removes it."
+    }
+   ]
+  }
+ ],
+ "finalCaption": "All stages shown. One timed op = one mkdir call. Setup, prepare, verify, and teardown are untimed.",
+ "finalCaptionSrc": [
+  "facts:phases[2].span",
+  "facts:measures.op"
+ ],
+ "numbersTitle": "What the reported numbers mean",
+ "numbersSrc": [
+  "facts:metrics"
+ ],
+ "numbers": [
+  {
+   "name": "ops_per_s (dirs/s)",
+   "text": "mkdirs of all ranks / the longest rank window (t0 to t1). In this example 800,000 directories; the slowest rank sets the window.",
+   "src": [
+    "facts:metrics[0]",
+    "computed:8 x 100,000 = 800,000"
+   ]
+  },
+  {
+   "name": "latency p50_ns, p99_ns",
+   "text": "one sample = one mkdir span, pooled over all ranks; exact here (800,000 samples), a log-histogram estimate from 11 ranks up.",
+   "src": [
+    "facts:metrics[1]",
+    "computed:8 x 100,000 = 800,000 <= 1,000,000; 11 x 100,000 > 1,000,000"
+   ]
+  },
+  {
+   "name": "straggler_ratio",
+   "text": "slowest rank duration / lower-median rank duration, since the default has no stonewall; exhausted_ranks is null.",
+   "src": [
+    "facts:metrics[4]",
+    "facts:metrics[2]"
+   ]
+  },
+  {
+   "name": "bytes, throughput_bps",
+   "text": "always 0: a mkdir moves no data.",
+   "src": [
+    "facts:metrics[7]"
+   ]
+  }
+ ],
+ "footer": "Not shown: layout=shared (every rank in one parent shared/, verify by lstat), fsync_dir=true (one parent fsync after the last op, in the window, outside every op), and duration_s (a stonewall).",
+ "footerSrc": [
+  "facts:phases[3].span"
+ ]
+}

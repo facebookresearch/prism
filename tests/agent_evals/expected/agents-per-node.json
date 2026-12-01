@@ -1,0 +1,47 @@
+{
+  "scenarios": [
+    "agent.session"
+  ],
+  "targets": [
+    "/mnt/shared",
+    "/tmp"
+  ],
+  "ranks": {
+    "min": 1,
+    "max": 1
+  },
+  "criteria": [],
+  "params": {
+    "agent.session": {
+      "agents_per_rank": {
+        "min": 1,
+        "max": 128
+      },
+      "num_files": {
+        "min": 1000,
+        "max": 1000
+      },
+      "total_bytes": {
+        "min": 16777216,
+        "max": 16777216
+      },
+      "share": {
+        "in": [
+          "private"
+        ]
+      },
+      "think_ms": {
+        "min": 0,
+        "max": 0
+      },
+      "peer_reads": {
+        "min": 0,
+        "max": 0
+      },
+      "duration_s": {
+        "min": 60,
+        "max": 60
+      }
+    }
+  }
+}

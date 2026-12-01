@@ -1,0 +1,127 @@
+# PRISM documentation
+
+PRISM is a vendor-neutral benchmark for POSIX filesystems under AI research workloads. It runs the file access of training data reads, checkpoints, research workflows, and coding agents on one or many ranks, checks the POSIX guarantees that these workloads rely on, and writes one JSON record per job. `prism report --out` lays the records out for study, such as two mount configurations, two systems, or a sweep of a workload parameter, as [studying-performance.md](studying-performance.md) shows. A qualification plan can also turn the records into one verdict on a mount: `pass`, `fail`, or `inconclusive`.
+
+## Start here
+
+Read these pages in order.
+
+1. [terms.md](terms.md) defines the terms that the other pages use, such as job, record, run, and campaign.
+2. [start-here.md](start-here.md) takes you from a fresh clone to the dashboard of a campaign on your cluster, in seven steps whose commands CI checks.
+3. [design.md](design.md) says what PRISM is for, how its parts fit together, and what happens during one job.
+4. [quickstart.md](quickstart.md) runs PRISM on one host, on one rank and then on several. [walkthroughs.md](walkthroughs.md) runs each benchmark family.
+5. [qualification.md](qualification.md) explains how a plan becomes a verdict. [guides.md](guides.md) takes one mount from a first check to a verdict.
+6. [slurm.md](slurm.md) follows one job on a Slurm cluster, and [scheduling.md](scheduling.md) explains how a campaign orders, tracks, and retries its jobs.
+7. [metrics-guide.md](metrics-guide.md) says which numbers judge a filesystem, which explain a result, and which show that a job was clean.
+8. The reference pages in [Pages](#pages) define every field, flag, and rule.
+
+A coding agent reads [AGENTS.md](../AGENTS.md) first and reviews every change against [REVIEW.md](../REVIEW.md).
+
+## One host or a Slurm cluster
+
+PRISM runs on the host where you type the command, or drives a Slurm cluster from your laptop.
+
+| | One host | Slurm cluster |
+| --- | --- | --- |
+| Commands | `prism run`, and `prism launch` to start several ranks | `prism remote probe`, `site`, `deploy`, `submit`, `status`, and `fetch`, then `prism report` |
+| Where ranks run | On this host, which mounts the filesystem under test | On compute nodes, one Slurm allocation per job, with ranks started by `srun` |
+| What it needs | PRISM installed on this Linux host, and a directory on the mount | On your laptop, PRISM on macOS, Linux, or WSL2. On the cluster, a non-interactive shell that can run `sbatch`, such as ssh to a login node, and a workdir at the same path on the login and compute nodes. `prism remote deploy` installs PRISM there and installs nothing else |
+| When to use it | A first job, a check of one mount, or a client host without Slurm. A plan of more than a few jobs can run as a campaign on this host, with `prism remote submit` and the shipped `sites/local.yaml` site | A qualification plan across nodes. A campaign runs canary jobs first, refuses a plan over its node-hour budget, tracks each job's state, resubmits failed jobs through the `--retry` option of `prism remote submit`, and resumes after a restart |
+| Read next | [Run on one host](quickstart.md#run-on-one-host), and [launch-your-own.md](launch-your-own.md) to start ranks on several hosts yourself | [docs/slurm.md](slurm.md) for one job's path, [docs/scheduling.md](scheduling.md) for how a campaign orders and retries jobs, and [Run on a cluster](guides.md#run-on-a-cluster) for the commands |
+
+## Coverage
+
+| Area | Covered | Not covered |
+| --- | --- | --- |
+| Workloads | The metadata, data, research workflow, checkpoint, POSIX guarantees, agent, agent swarm, and calibration families in [Benchmarks](#benchmarks). | The network and GPUs. No scenario times the network, and a GPU is only the device that holds a checkpoint's tensors, as [design.md](design.md#what-prism-is-for) says. |
+| POSIX semantics | Concurrency properties such as `close_to_open`, `atomic_replace`, and `fcntl_exclusion`, each listed with the scenario that checks it in [posix-semantics.md](posix-semantics.md#properties). Negative controls that break each of these properties through real system calls on local mounts, and the checkers failing each job or, for `inplace_atomic` and `visible_within_timeout`, counting the violations, in [posix-semantics.md](posix-semantics.md#negative-controls). | A promised property broken on a shared mount. No record in the tree comes from two clients of a shared mount, and the `checker-confirmation` recipe, which runs the visibility, close-to-open, and in-place checkers on two clients of a shared mount, has none either, as [posix-semantics.md](posix-semantics.md#coverage) says. |
+| Filesystems in CI | The unit suite runs on Ubuntu 24.04 with Python 3.10 to 3.13, in the runner's temporary directory and on `FakeStorage`. The integration job mounts a 512 MiB loop-backed ext4 bed through the `ext4` fixture in `tests/conftest.py`. A macOS runner runs the plan, report, and `prism remote` controller tests. See [ci.yml](../.github/workflows/ci.yml). | Any other bed. NFS, xfs, btrfs, and parallel or network filesystems never run in CI. |
+| Filesystems on test beds | `tools/testbeds.sh` mounts loop-backed ext4 and xfs with direct IO, a 1 GiB tmpfs, and a btrfs directory when its parent directory is on btrfs. The jobs in [walkthroughs.md](walkthroughs.md) use the ext4 bed. | NFS. No bed exports one. The `checker-confirmation` recipe runs the visibility, close-to-open, and in-place checkers on a cluster's NFS mount instead, as [posix-semantics.md](posix-semantics.md#coverage) says. |
+| Schedulers | Slurm, and this host through `sites/local.yaml`, as [Scheduler adapters](remote.md#scheduler-adapters) says. | PBS, Flux, LSF, web-only Open OnDemand, and slurmrestd-only sites, as [Prerequisites and exclusions](remote.md#prerequisites-and-exclusions) says. |
+| Verdicts | Pass and fail bounds that you write as criteria in a plan, as [qualification.md](qualification.md#how-a-criterion-is-judged) defines. | Built-in storage thresholds and defaults tuned to one vendor or site. |
+| Hardware evidence | None in this repository. | A qualified NFS or Lustre configuration, agreement with fio on an NFS or Lustre mount, a capacity, campaign recovery on Slurm, checkpoint scope, and consistency between two clients for `close_to_open`, `rename_exclusive`, `fcntl_exclusion`, `flock_exclusion`, `excl_create`, `atomic_replace`, `append_atomic`, `visible_within_timeout`, `inplace_atomic`, `link_exclusive`, and `write_visible`, as the [known issues](known-issues.md) say. |
+
+## Pages
+
+| Page | What it holds |
+| --- | --- |
+| [agent-profiles.md](agent-profiles.md) | The think, tree, and mix profiles PRISM ships, their public sources and licenses, their format, how a tree profile of a repository or a Python environment becomes a tree, how a mix profile plans tool calls, and how profiles are derived and versioned. |
+| [cli.md](cli.md) | The help of every `prism` command and subcommand, generated from the CLI parser. |
+| [compatibility.md](compatibility.md) | Where each command runs, and what stays the same between releases: the CLI, exit codes, JSON schemas, and scenario versions, and why the Python modules are not public. |
+| [crosscheck.md](crosscheck.md) | How `tools/xcheck/kit.py` checks a benchmark mode against an independent tool that does the same work: the rounds, the band, and the outcome intervals, the controls, the cases, and how a pull request attaches the evidence that rule B8 asks for. |
+| [dashboards.md](dashboards.md) | How to read the pages that `prism report --out` writes, the run explorer and the evidence page, part by part. |
+| [design.md](design.md) | What PRISM is for, its design principles, its architecture, the life of one job, and its data and error models. |
+| [fault-matrix.md](fault-matrix.md) | The faults that `tools/fault_matrix.py` plants in each benchmark's runs in CI, and which of them each benchmark catches, generated from `tests/fixtures/fault_matrix.json`. |
+| [fidelity.md](fidelity.md) | How `agent.tools` is checked against hyperfine and against an open agent harness replaying the same planned turns, how to run both checks, and how to read a fidelity document. |
+| [guides.md](guides.md) | Check and cross-check a mount, qualify it, and run a plan on a cluster with a site profile or with `prism remote`. |
+| [known-issues.md](known-issues.md) | What PRISM does not yet qualify or measure, and the shipped plans that measure caches or short bursts. |
+| [launch-your-own.md](launch-your-own.md) | The rank environment that PRISM reads, and how to start ranks yourself on hosts without Slurm. |
+| [loops.md](loops.md) | How the stages of an RL fleet and of a research loop of agents map to PRISM benchmarks and plans, how to read the forks of a base tree, and what these jobs leave out. |
+| [messaging.md](messaging.md) | How agents pass messages through files, the benchmark and params that measure each idiom, and what each read pattern can miss. |
+| [metrics-guide.md](metrics-guide.md) | What each record field is for, and which metrics to read first for each benchmark family. |
+| [metrics.md](metrics.md) | How rank 0 reduces each phase over all ranks to one result, and every numeric record field with its formula and unit: the wall time, bytes, ops, throughput with a lower bound that accounts for clock skew between ranks, latency percentiles, and ratios that flag stragglers, ranks that did not overlap, slow first ops, and bursts. |
+| [pathologies.md](pathologies.md) | The cells of `examples/plans/known-pathologies.yaml`, lost appends, ESTALE on rename, SQLite WAL commits, and a stale-index git status, each beside its control, and how to read their verdict per mount class. |
+| [plans.md](plans.md) | The plans and recipes in `examples/plans/` and `examples/reference/`, the site shape a plan states, the rules of agent capacity sweeps, and how to run them safely. |
+| [posix-semantics.md](posix-semantics.md) | Each POSIX property that PRISM checks, the scenario that checks it, what each mount class promises, and the negative controls that show the checkers failing a job. |
+| [qualification.md](qualification.md) | The plan fields, how each criterion is judged, how to compare two filesystems, and the verdict. |
+| [quickstart.md](quickstart.md) | A first job on one host, the commands that describe PRISM, and jobs on several ranks. |
+| [record.md](record.md) | Every field of the record, generated from `schemas/record.v2.json`. |
+| [remote.md](remote.md) | The reference for `prism remote`: access routes, the probe, the site interview, deploy, campaigns, scheduler adapters, and exit codes. |
+| [run-rules.md](run-rules.md) | When a result can be published or put beside another site's, and the suites PRISM borrows from. |
+| [scenarios.md](scenarios.md) | Each scenario's op, whether its ops are synchronized, requirements, default phases, and params with the scale of each work param. |
+| [scheduling.md](scheduling.md) | How a plan becomes jobs, and how a campaign orders, tracks, and retries them. |
+| [site-profiles.md](site-profiles.md) | The fields of a site profile, and what `prism plan expand --site` writes. |
+| [slurm.md](slurm.md) | One job from your laptop to Slurm compute nodes and back. |
+| [start-here.md](start-here.md) | One checked path from a fresh clone to a local job, a site profile, a campaign on your cluster, its dashboard, and a comparison of two runs, with what to ask your site admin. |
+| [studying-performance.md](studying-performance.md) | Recipes to compare two mount configurations on one system, one configuration on two systems, and a sweep of a workload parameter, with what to read on the dashboard. |
+| [summary.md](summary.md) | The keys of `summary.json` and the tables under `csv/` that `prism report --out` writes. |
+| [terms.md](terms.md) | The terms PRISM uses, such as job, record, run, and campaign, how they nest, and one example from plan to report. |
+| [timing-protocol.md](timing-protocol.md) | Which steps of a phase are timed, and why the true wall time is at most `wall_ns + skew_bound_ns` and, outside fio phases, at least `wall_ns`. |
+| [walkthroughs.md](walkthroughs.md) | One example job per benchmark family on a test bed, with its output. |
+
+## Benchmarks
+
+Each benchmark has a page that says what it tests, why that matters for AI research workloads, what it does to the storage, how to read its results, and how to run it. `prism describe <name> --doc` prints the same page. `python tools/gen_docs.py` generates this table from the pages, so do not edit it by hand. "Metrics to read first" is the first item of the page's "Reading the results" section. [metrics-guide.md](metrics-guide.md#what-to-read-first-per-benchmark-family) names the metrics to read first per family, with what invalidates them.
+
+<!-- gen:benchmarks -->
+| Benchmark | Family | What it tests | Metrics to read first |
+| --- | --- | --- | --- |
+| [metadata.create](../src/prism_bench/scenarios/docs/metadata.create.md) | Metadata | `metadata.create` measures how fast clients create new files. | `phases[].ops_per_s` is creates per second over all ranks. |
+| [metadata.delete](../src/prism_bench/scenarios/docs/metadata.delete.md) | Metadata | `metadata.delete` measures how fast clients delete files. | `phases[].ops_per_s` is deletes per second over all ranks. |
+| [metadata.list](../src/prism_bench/scenarios/docs/metadata.list.md) | Metadata | `metadata.list` measures how fast a client lists a directory, with or without a lookup of every entry. | `phases[].ops_per_s` is listings per second over all ranks. |
+| [metadata.mkdir](../src/prism_bench/scenarios/docs/metadata.mkdir.md) | Metadata | `metadata.mkdir` measures how fast clients create directories side by side in one parent directory. | `phases[].ops_per_s` is directories per second over all ranks. |
+| [metadata.mkdir_tree](../src/prism_bench/scenarios/docs/metadata.mkdir_tree.md) | Metadata | `metadata.mkdir_tree` measures how fast clients build nested directory trees, one directory at a time, level by level. | `phases[].ops_per_s` is directories per second over all ranks. |
+| [metadata.rename](../src/prism_bench/scenarios/docs/metadata.rename.md) | Metadata | `metadata.rename` measures how fast clients rename files within a directory. | `phases[].ops_per_s` is renames per second over all ranks. |
+| [metadata.stat](../src/prism_bench/scenarios/docs/metadata.stat.md) | Metadata | `metadata.stat` measures how fast clients look up the attributes of existing files. | `phases[].ops_per_s` is lookups per second over all ranks, or opens per second in the `open` phase of `hot=true`. |
+| [data.read](../src/prism_bench/scenarios/docs/data.read.md) | Data | `data.read` measures read throughput and latency when many clients read whole files, or ranges of them, at once. | `phases[].throughput_bps`, `throughput_steady_bps`, and `throughput_peak_1s_bps` give the read bandwidth over all ranks. |
+| [data.write](../src/prism_bench/scenarios/docs/data.write.md) | Data | `data.write` measures write throughput and latency when many clients write whole files at once. | `phases[].throughput_bps` is bytes per second over all ranks. |
+| [fio.job](../src/prism_bench/scenarios/docs/fio.job.md) | Data | `fio.job` measures the raw data-path limits of the storage with standard fio jobs: large sequential reads and writes, small random reads and writes, and a mix. | `phases[].throughput_bps` and `ops_per_s` give each section's bandwidth and operation rate over all ranks. |
+| [workflow.conda](../src/prism_bench/scenarios/docs/workflow.conda.md) | Research workflow | `workflow.conda` measures how long it takes to create, clone, and import from conda environments on the storage, with no network. | `phases[].latency.max_ns` per phase is the slowest rank's install, clone, or start with imports, and `p50_ns` the typical one. |
+| [workflow.copy_tree](../src/prism_bench/scenarios/docs/workflow.copy_tree.md) | Research workflow | `workflow.copy_tree` measures how long it takes to copy a tree of many files. | `phases[].latency.p50_ns` is the time to copy the whole tree once. |
+| [workflow.git_clone](../src/prism_bench/scenarios/docs/workflow.git_clone.md) | Research workflow | `workflow.git_clone` measures how long it takes to check out a git repo onto the storage. | `phases[].latency.p50_ns` is the time of one full checkout, including git's own start. |
+| [workflow.python_import](../src/prism_bench/scenarios/docs/workflow.python_import.md) | Research workflow | `workflow.python_import` measures how long a new Python process takes to start and import one module, or every module of an environment that PRISM generates on the storage, with its compiled bytecode kept on the storage. | `phases[].latency.p50_ns` is the time of one start plus import. |
+| [workflow.tar](../src/prism_bench/scenarios/docs/workflow.tar.md) | Research workflow | `workflow.tar` measures how long it takes to pack a tree of many files into one archive on the storage. | `phases[].latency.p50_ns` is the time to pack the whole tree once. |
+| [workflow.untar](../src/prism_bench/scenarios/docs/workflow.untar.md) | Research workflow | `workflow.untar` measures how long it takes to unpack an archive of many small files onto the storage, and checks that the unpacked files are intact. | `phases[].latency.p50_ns` is the time to unpack the whole tree once. |
+| [checkpoint.dcp_load](../src/prism_bench/scenarios/docs/checkpoint.dcp_load.md) | Checkpoint | `checkpoint.dcp_load` measures how long it takes to load a checkpoint that is split across all ranks, with each rank reading only its own part. | `phases[].latency.max_ns` is the slowest load of any rank and event. |
+| [checkpoint.dcp_load_full](../src/prism_bench/scenarios/docs/checkpoint.dcp_load_full.md) | Checkpoint | `checkpoint.dcp_load_full` measures how long it takes every rank to read a whole sharded checkpoint, not only its own part. | `phases[].latency.max_ns` is the longest that any rank took to load the whole checkpoint in any event. |
+| [checkpoint.dcp_save](../src/prism_bench/scenarios/docs/checkpoint.dcp_save.md) | Checkpoint | `checkpoint.dcp_save` measures how long it takes to save a checkpoint that is split across its writers, every rank by default, with every writer writing its part at once. | `phases[].latency.p50_ns` is the median save. |
+| [checkpoint.torch_load](../src/prism_bench/scenarios/docs/checkpoint.torch_load.md) | Checkpoint | `checkpoint.torch_load` measures how long it takes every rank to load a model checkpoint onto its own device, the way data-parallel training resumes. | `phases[].latency.p50_ns` and `latency.max_ns` give the typical and the slowest load over every rank's events. |
+| [checkpoint.torch_save](../src/prism_bench/scenarios/docs/checkpoint.torch_save.md) | Checkpoint | `checkpoint.torch_save` measures how long it takes to save a model checkpoint as one file per writer, the way data-parallel training saves. | `phases[].latency.p50_ns` and `latency.max_ns` give the typical and the slowest save, including the commit. |
+| [coord.append](../src/prism_bench/scenarios/docs/coord.append.md) | POSIX guarantees | `coord.append` checks that when many clients append records to one shared log file, every record lands whole, once, with none lost or mixed. | `semantics[]` holds one entry with `property` `append_atomic`. |
+| [coord.claim](../src/prism_bench/scenarios/docs/coord.claim.md) | POSIX guarantees | `coord.claim` checks that when several clients try to take the same task by renaming its file, exactly one wins and knows that it won. | `semantics[]` holds one entry with `property` `rename_exclusive`. |
+| [coord.lock](../src/prism_bench/scenarios/docs/coord.lock.md) | POSIX guarantees | `coord.lock` checks that a file lock keeps other clients out, so a shared counter that each client updates under the lock never loses an update. | `semantics[]` holds one entry, whose `property` is `fcntl_exclusion`, `flock_exclusion`, or `excl_create`, by lock kind. |
+| [coord.pingpong](../src/prism_bench/scenarios/docs/coord.pingpong.md) | POSIX guarantees | `coord.pingpong` checks that when one client writes and closes a file, another client that opens it next reads the new data, whole and current. | `semantics[]` holds one entry with `property` `close_to_open`. |
+| [coord.replace](../src/prism_bench/scenarios/docs/coord.replace.md) | POSIX guarantees | `coord.replace` checks that a reader sees a whole old or whole new file while a writer replaces it, never a torn, missing, or older one. | `semantics[]` holds three entries, `atomic_replace`, `no_estale`, and `close_to_open`. |
+| [coord.visibility](../src/prism_bench/scenarios/docs/coord.visibility.md) | POSIX guarantees | `coord.visibility` times how long another client polls before it sees a change to a file, its create, its removal, or a new mtime, and brackets the delay from the change to that client's first read of it. | `phases[].latency.p50_ns`, `p99_ns`, and `max_ns` are the poll times. |
+| [agent.session](../src/prism_bench/scenarios/docs/agent.session.md) | Agent (experimental) | `agent.session` measures how the storage handles many coding agents at once, each running a closed-loop synthetic step. | For `startup`, `phases[].latency.max_ns` is the slowest workspace setup. |
+| [agent.tools](../src/prism_bench/scenarios/docs/agent.tools.md) | Agent (experimental) | `agent.tools` measures how long the tool calls of coding agents take on the storage, when each agent runs its calls as real programs, such as sed, grep, ls, git, and python3, on its own clone of a seeded repository. | `phases[].latency` of phase `steady` is the time of one turn of the mix that `mix` names, a whole turn of mixed tool classes, never the time of one class. |
+| [swarm.board](../src/prism_bench/scenarios/docs/swarm.board.md) | Agent swarm (experimental) | `swarm.board` times how long readers on other clients poll before they see a new post on a shared message board, brackets the delay from the publish to each reader's first try that saw it, and checks that every read shows a whole board, never a torn, partial, missing, or older one. | `phases[].latency.p50_ns`, `p99_ns`, and `max_ns` of the `visibility` phase are the poll times, the main result. |
+| [swarm.checkout](../src/prism_bench/scenarios/docs/swarm.checkout.md) | Agent swarm (experimental) | `swarm.checkout` measures how long agents take to fork, commit, and remove git worktrees of one shared repository, and checks that a job on another client reads exactly what each agent committed. | `phases[].latency.p50_ns` and `p99_ns` of the `fork` phase are the time of one worktree add attempt, an add that failed on another git process included, and those of the `remove` phase the time to remove one worktree. |
+| [swarm.eventlog](../src/prism_bench/scenarios/docs/swarm.eventlog.md) | Agent swarm (experimental) | `swarm.eventlog` measures how fast single writers append records to a log and seal them into immutable segments, and how soon and how safely a consumer on another node finds each sealed segment through the writer's manifest and reads it. | The first numbers are `phases[].latency.p50_ns` and `p99_ns` of phase `append`, the append latency, then those of phase `seal`, the time to make one segment immutable and announce it. |
+| [swarm.publish](../src/prism_bench/scenarios/docs/swarm.publish.md) | Agent swarm (experimental) | `swarm.publish` measures how long it takes to publish a whole directory tree to shared storage with a receipt written last, and checks that clients reading after the receipt find every file whole and unchanged. | `phases[].latency.p50_ns` and `p99_ns` of the `publish` phase are the time to publish one whole attempt, a tree and its receipt, which `bytes` counts. |
+| [swarm.sqlite](../src/prism_bench/scenarios/docs/swarm.sqlite.md) | Agent swarm (experimental) | `swarm.sqlite` measures how long a SQLite transaction takes to commit when many clients use databases on the same storage, and checks that clients sharing one database lose no update. | `phases[].latency.p50_ns` and `p99_ns` of the one phase, `txn`, are the commit latency, lock waits and retries included, and `ops_per_s` is the commit rate. |
+| [swarm.state](../src/prism_bench/scenarios/docs/swarm.state.md) | Agent swarm (experimental) | `swarm.state` measures how fast many clients can update a shared store of small state files at once, and checks that no update is lost and no version has two winners. | `phases[].latency.p50_ns` and `p99_ns` of the one phase, `update`, are the time of one update attempt, lock and retries included, and `ops_per_s` is the store's rate of update attempts that met no storage error. |
+| [selftest.sleep](../src/prism_bench/scenarios/docs/selftest.sleep.md) | Calibration | `selftest.sleep` checks that the runner and its timing work, with no storage involved. | `phases[].latency.p50_ns` should be close to `sleep_ns`. |
+<!-- /gen:benchmarks -->
+
+[benchmarks/index.md](benchmarks/index.md) indexes a code-grounded explainer of each benchmark that has one: what each timed span holds, what each number means, CPU or GPU, a worked example at 32 nodes, and caveats for reading the numbers. Most explainers draw one run three ways, each with a strip that says how many ranks run and what kind of process makes each call.

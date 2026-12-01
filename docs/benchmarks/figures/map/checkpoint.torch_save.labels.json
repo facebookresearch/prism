@@ -1,0 +1,861 @@
+{
+ "name": "checkpoint.torch_save",
+ "style": "map",
+ "inputs_sha256": "f1ba89af8179279ffc969efd3aaf709f65215dd5b115841470f8e25f667a1e31",
+ "loop_s": 32.5,
+ "checkpoints": [
+  2,
+  5.3,
+  10,
+  17,
+  21.8,
+  24.8,
+  27.5,
+  30.5
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 4,
+   "phase": "setup",
+   "step": "1/8"
+  },
+  {
+   "t0": 4,
+   "t1": 6.5,
+   "phase": "prepare",
+   "step": "2/8"
+  },
+  {
+   "t0": 6.5,
+   "t1": 13.5,
+   "phase": "save",
+   "step": "3/8"
+  },
+  {
+   "t0": 13.5,
+   "t1": 20.5,
+   "phase": "save",
+   "step": "4/8"
+  },
+  {
+   "t0": 20.5,
+   "t1": 23,
+   "phase": "save",
+   "step": "5/8"
+  },
+  {
+   "t0": 23,
+   "t1": 26.5,
+   "phase": "verify",
+   "step": "6/8"
+  },
+  {
+   "t0": 26.5,
+   "t1": 28.5,
+   "phase": "teardown",
+   "step": "7/8"
+  },
+  {
+   "t0": 28.5,
+   "t1": 32.5,
+   "phase": "record",
+   "step": "8/8"
+  }
+ ],
+ "labels": [
+  {
+   "text": "checkpoint.torch_save: rank 0 saves whole checkpoints",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    }
+   ]
+  },
+  {
+   "text": "animation 32.5 s · defaults",
+   "where": "title"
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0, the only rank that saves at writer=rank0 (default). Ranks 1 to 7 finish setup, then make no file call in the save phase, so their windows hold no ops. Rank 4 is drawn where it calls: in prepare and teardown.",
+   "where": "who strip"
+  },
+  {
+   "text": "device=cuda (default): every rank makes cuda:<local rank % GPUs torch sees> current in setup, so rank 0 uses cuda:0 and holds the state dict there. torch.save copies each tensor to host memory inside the timed op. A rank that sees no GPU fails the run (exit 3), saver or not.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:device_for(0, n) gives \"cuda:0\" for any n >= 1, and rank 0 is local rank 0 of node 0"
+    }
+   ]
+  },
+  {
+   "text": "In the save phase, rank 0 makes every file call itself, from its one calling thread: no child process, no forked process, and no torch.distributed group.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Prepare: rank 4, node 1's lead rank, also lists and stats the files of the shared workdir <target>/prism-<run_id>/, as rank 0 does for node 0. Teardown: ranks 1 to 7 save no file, but each still tries rmdir of <run_id>/ and prism-checkpoint/.",
+   "where": "who strip"
+  },
+  {
+   "text": "GPU process: a rank whose tensors sit on a CUDA device",
+   "where": "who strip legend"
+  },
+  {
+   "text": "Step 1 of 8, setup: make dirs, build on cuda:0",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:synthetic_model.sizes(1073741824, torch.bfloat16, \"lognormal\", 0, 0.05) gives 57 element counts summing to 536870912 (1 GiB of bfloat16), the largest 26843545 elements = 53687090 bytes"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:synthetic_model.sizes(1073741824, torch.bfloat16, \"lognormal\", 0, 0.05) gives 57 element counts summing to 536870912 (1 GiB of bfloat16), the largest 26843545 elements = 53687090 bytes"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Every rank sets its torch thread counts and makes cuda:<local rank % GPUs> current (device=cuda, default). Only rank 0 goes on: it makes ckpt-0/ to ckpt-4/ (events=5), builds 57 bfloat16 tensors of 1 GiB in all on the CPU, hashes each with blake2b, and copies them to cuda:0. No rank0.pt exists yet.",
+   "where": "caption step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:synthetic_model.sizes(1073741824, torch.bfloat16, \"lognormal\", 0, 0.05) gives 57 element counts summing to 536870912 (1 GiB of bfloat16), the largest 26843545 elements = 53687090 bytes"
+    }
+   ]
+  },
+  {
+   "text": "Step 2 of 8, prepare: barrier, then t0",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. cache=as-is (default): rank 0 and rank 4, the lead rank of each node, list and stat the files of the workdir <target>/prism-<run_id>/. The checkpoints sit outside it and do not exist yet. A barrier and an agreement across all 8 ranks, then each rank reads its clock: t0.",
+   "where": "caption step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "Step 3 of 8, save: op 1: save ckpt-0/rank0.pt",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Op span: open(O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC) creates ckpt-0/rank0.pt. torch.save copies each tensor from cuda:0 to the host and pickles it into zip records with a CRC-32 each; buffered write(2) calls put them in node 0's page cache. fsync sends the dirty pages to the storage, then close (durability=fsync, default) and stat for st_size.",
+   "where": "caption step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 4 of 8, save: ops 2-5: ckpt-1 to ckpt-4",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "TIMED (op span running)",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "Ops 2 to 5, one span each, back to back with no barrier between them: the same open, torch.save, fsync, close and stat create and fill ckpt-1/ to ckpt-4/rank0.pt. Every save writes the same bytes. Each op is one latency sample.",
+   "where": "caption step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "Step 5 of 8, save: 5 ops done, t1",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "untimed (between op spans, phase window open)",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "After op 5 rank 0 records the logical bytes (5 x the tensor bytes), then reads its clock: t1. Ranks 1 to 7 ran no op, so their windows are near-empty. Work between spans counts in throughput, not in latency.",
+   "where": "caption step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Step 6 of 8, verify: load back, check blake2b",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Rank 0 runs torch.load of each of its 5 files to the CPU (weights_only=True) and compares every tensor's blake2b digest with setup's. The pages it just wrote may still sit in node 0's page cache, so the bytes may come from there, not the server.",
+   "where": "caption step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "Step 7 of 8, teardown: unlink, rmdir",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Untimed. Unless keep=true, rank 0 unlinks its 5 files and removes ckpt-0/ to ckpt-4/. Every rank tries rmdir on <run_id>/ and prism-checkpoint/, ignoring ENOENT and ENOTEMPTY, so the last rank there removes them.",
+   "where": "caption step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Step 8 of 8, record: what is reported",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "The record holds one timed phase, save. Each sample is one whole save: open, torch.save, fsync, close, stat. Setup, prepare, verify and teardown are never inside a sample or the window. After teardown (keep=false) the five files are gone.",
+   "where": "caption step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "node 0",
+   "where": "node"
+  },
+  {
+   "text": "ranks 1-3: no save",
+   "where": "node note"
+  },
+  {
+   "text": "rank 0 · GPU process (cuda:0) · node 0",
+   "where": "caller",
+   "sources": [
+    {
+     "src": "computed:device_for(0, n) gives \"cuda:0\" for any n >= 1, and rank 0 is local rank 0 of node 0"
+    }
+   ]
+  },
+  {
+   "text": "the only saver",
+   "where": "caller note"
+  },
+  {
+   "text": "node 1",
+   "where": "node"
+  },
+  {
+   "text": "ranks 4-7: no save",
+   "where": "node note"
+  },
+  {
+   "text": "rank 4 · GPU process (cuda:0) · node 1",
+   "where": "caller",
+   "sources": [
+    {
+     "src": "computed:device_for(0, n) gives \"cuda:0\" for any n >= 1, and rank 4 is local rank 0 of node 1"
+    }
+   ]
+  },
+  {
+   "text": "prepare walk, rmdir",
+   "where": "caller note"
+  },
+  {
+   "text": "Idle ranks save nothing; their windows still count in wall_ns.",
+   "where": "node column note"
+  },
+  {
+   "text": "stopwatch",
+   "where": "stopwatch"
+  },
+  {
+   "text": "Setup is never timed.",
+   "where": "stopwatch step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:synthetic_model.sizes(1073741824, torch.bfloat16, \"lognormal\", 0, 0.05) gives 57 element counts summing to 536870912 (1 GiB of bfloat16), the largest 26843545 elements = 53687090 bytes"
+    }
+   ]
+  },
+  {
+   "text": "Waiting for t0.",
+   "where": "stopwatch step 2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "Span: one whole save.",
+   "where": "stopwatch step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Span: one whole save.",
+   "where": "stopwatch step 4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "Between spans: not in latency.",
+   "where": "stopwatch step 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "Verify is never timed.",
+   "where": "stopwatch step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "Teardown is never timed.",
+   "where": "stopwatch step 7",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Latency: each save span.",
+   "where": "stopwatch step 8",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "phase window open",
+   "where": "stopwatch"
+  },
+  {
+   "text": "phase window closed",
+   "where": "stopwatch"
+  },
+  {
+   "text": "--target mount / storage under test / such as NFS or Lustre / only rank 0 writes",
+   "where": "mount"
+  },
+  {
+   "text": "syscall",
+   "where": "mount legend"
+  },
+  {
+   "text": "data to caller",
+   "where": "mount legend"
+  },
+  {
+   "text": "storage under test",
+   "where": "storage"
+  },
+  {
+   "text": "<target>/prism-checkpoint/  <run_id>/",
+   "where": "storage root"
+  },
+  {
+   "text": "ckpt-0/  event 0, save 1",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "rank0.pt  made in op 1, about 1 GiB",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "ckpt-1/  event 1, save 2",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "rank0.pt  made in op 2, same bytes",
+   "where": "storage tree"
+  },
+  {
+   "text": "ckpt-2/  event 2, save 3",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "rank0.pt  made in op 3, same bytes",
+   "where": "storage tree"
+  },
+  {
+   "text": "ckpt-3/  event 3, save 4",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "rank0.pt  made in op 4, same bytes",
+   "where": "storage tree"
+  },
+  {
+   "text": "ckpt-4/  event 4, save 5",
+   "where": "storage tree",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "rank0.pt  made in op 5, same bytes",
+   "where": "storage tree"
+  },
+  {
+   "text": "mkdir ckpt-0 to 4 | os.makedirs, | exist_ok=True",
+   "where": "packet in step 1"
+  },
+  {
+   "text": "open(O_CREAT| | O_TRUNC) rank0.pt",
+   "where": "packet in step 3"
+  },
+  {
+   "text": "torch.save write(2) | x many, into node 0's | page cache, 1 GiB",
+   "where": "packet in step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "fsync: dirty pages | to storage; close | durability=fsync",
+   "where": "packet in step 3"
+  },
+  {
+   "text": "stat: st_size | = the op's bytes",
+   "where": "packet in step 3"
+  },
+  {
+   "text": "op 2: ckpt-1 | save, fsync, stat",
+   "where": "packet in step 4"
+  },
+  {
+   "text": "op 3: ckpt-2 | save, fsync, stat",
+   "where": "packet in step 4"
+  },
+  {
+   "text": "op 4: ckpt-3 | save, fsync, stat",
+   "where": "packet in step 4"
+  },
+  {
+   "text": "op 5: ckpt-4 | save, fsync, stat",
+   "where": "packet in step 4"
+  },
+  {
+   "text": "torch.load x5 | + blake2b check; | may hit page cache",
+   "where": "packet in step 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "unlink 5 files | rmdir empty dirs",
+   "where": "packet in step 7"
+  },
+  {
+   "text": "1. make dirs, build on cuda:0",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:synthetic_model.sizes(1073741824, torch.bfloat16, \"lognormal\", 0, 0.05) gives 57 element counts summing to 536870912 (1 GiB of bfloat16), the largest 26843545 elements = 53687090 bytes"
+    }
+   ]
+  },
+  {
+   "text": "2. barrier, then t0",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "3. op 1: save ckpt-0/rank0.pt",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "4. ops 2-5: ckpt-1 to ckpt-4",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "5. 5 ops done, t1",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "6. load back, check blake2b",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "7. unlink, rmdir",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "8. what is reported",
+   "where": "step list",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "setup: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[0]"
+    }
+   ]
+  },
+  {
+   "text": "prepare: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[1]"
+    }
+   ]
+  },
+  {
+   "text": "save: timed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[2]"
+    }
+   ]
+  },
+  {
+   "text": "verify: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[3]"
+    }
+   ]
+  },
+  {
+   "text": "teardown: untimed",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:phases[4]"
+    }
+   ]
+  },
+  {
+   "text": "record: the numbers",
+   "where": "phase timeline",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "latency.p50_ns / max_ns: one sample is one whole save, commit included. 5 saves (events=5) give p50 and max only.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    }
+   ]
+  },
+  {
+   "text": "throughput_bps = file bytes (st_size) of all saves / the longest rank window (t0 to t1). At writer=rank0 it is one rank's save rate.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    }
+   ]
+  },
+  {
+   "text": "logical_bytes: tensor bytes, 5 x 1 GiB here; bytes minus logical_bytes is the file format's overhead.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4]"
+    }
+   ]
+  },
+  {
+   "text": "Graphs page headline: latency_max_ns at writer=all_ranks and device=cpu, not the defaults drawn here.",
+   "where": "metrics",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].read"
+    }
+   ]
+  }
+ ]
+}

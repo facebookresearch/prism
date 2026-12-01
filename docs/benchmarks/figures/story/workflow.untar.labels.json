@@ -1,0 +1,1240 @@
+{
+ "name": "workflow.untar",
+ "style": "story",
+ "inputs_sha256": "0c0ee5dd6ccd86ff06793e6d8019b67e88a2bd679dec383e2aafafe0a7014b64",
+ "loop_s": 32,
+ "checkpoints": [
+  1.8,
+  5.3,
+  8.3,
+  11,
+  14.3,
+  17,
+  20,
+  22.8,
+  25.3,
+  29.5
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 3.5,
+   "beat": "s1"
+  },
+  {
+   "t0": 3.5,
+   "t1": 7,
+   "beat": "s2"
+  },
+  {
+   "t0": 7,
+   "t1": 9.5,
+   "beat": "p1"
+  },
+  {
+   "t0": 9.5,
+   "t1": 12.5,
+   "beat": "u1"
+  },
+  {
+   "t0": 12.5,
+   "t1": 16,
+   "beat": "u2"
+  },
+  {
+   "t0": 16,
+   "t1": 18,
+   "beat": "u3"
+  },
+  {
+   "t0": 18,
+   "t1": 22,
+   "beat": "u4"
+  },
+  {
+   "t0": 22,
+   "t1": 23.5,
+   "beat": "u5"
+  },
+  {
+   "t0": 23.5,
+   "t1": 27,
+   "beat": "v1"
+  },
+  {
+   "t0": 27,
+   "t1": 32,
+   "beat": "m"
+  }
+ ],
+ "labels": [
+  {
+   "text": "workflow.untar: what one run does, panel by panel",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Every rank unpacks its own plain tar of one shared 1,000-file, 64 MiB tree, 5 times. Panels play in order, and the blue bar says what is happening now. All values are defaults.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0, which also builds the shared source tree, and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls on their own archive and directories at the same time.",
+   "where": "who strip"
+  },
+  {
+   "text": "Every caller is a CPU process: each rank extracts with Python's tarfile inside its own process. There is no tar child process, no thread, and no GPU.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "In this example each of the 8 ranks extracts its own archive 5 times (events=5, per rank), so the timed phase creates 8 x 5 x 1,000 = 40,000 files.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:8 ranks * events 5 * num_files 1000 = 40000"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "caller box",
+   "where": "legend"
+  },
+  {
+   "text": "storage under test (--target)",
+   "where": "legend"
+  },
+  {
+   "text": "call or write",
+   "where": "legend"
+  },
+  {
+   "text": "read: data back",
+   "where": "legend"
+  },
+  {
+   "text": "timed span",
+   "where": "legend"
+  },
+  {
+   "text": "untimed",
+   "where": "legend"
+  },
+  {
+   "text": "1 Setup, untimed. Rank 0 makes the run directory and builds the shared tree src/d0000/: 1,000 files of seeded bytes, 64 MiB in all, then its manifest. The others wait.",
+   "where": "caption s1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "1 Setup, untimed. After the barrier each rank makes rank<r>/ and writes its own plain tar there, rank<r>/archive.tar, 67,880,960 B, then fsync and close. Judge it against the manifest.",
+   "where": "caption s2",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "computed:USTAR layout of the seed-0 tree: 512 B header for d0000 and each of 1,000 files, data padded to 512 B, 1,024 B end blocks, padded to a 10,240 B record = 67,880,960 B"
+    }
+   ]
+  },
+  {
+   "text": "2 Prepare, untimed. cache=as-is (default): nothing is dropped. Each node's lowest rank measures with mincore how much of the node's archives (plus any workdir files) is in its page cache. Barrier, t0.",
+   "where": "caption p1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "3 untar, op 0, timed: rank 0's stopwatch starts, it opens archive.tar once and, for the first member, makes extract0/ and d0000/.",
+   "where": "caption u1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[1]"
+    },
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "3 untar, op 0, per file: lstat each path part, stat d0000/, create, read the member, write, close, chmod 0644, utimensat. 1,000 times.",
+   "where": "caption u2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    },
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "3 untar, op 0 ends: utimensat d0000/, close the archive, stop the stopwatch. One sample: one whole extraction, 64 MiB written.",
+   "where": "caption u3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[3]"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "3 untar, ops 1 to 4, timed: the same calls into extract1/ to extract4/, a new directory each time. No barrier between ops.",
+   "where": "caption u4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "3 untar: after its 5th op (events=5) each rank reads its clock: t1, its own end of the window.",
+   "where": "caption u5",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "4 Verify, untimed. Each rank first judges its archive against the manifest. Each rank rereads its 5,000 extracted files and compares each blake2b with the manifest, then looks for extra files.",
+   "where": "caption v1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "5 What the numbers mean: latency = one whole extraction, archive open to archive close, and throughput counts only file bytes written.",
+   "where": "caption m",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[2].read"
+    }
+   ]
+  },
+  {
+   "text": "All five panels at once (motion reduced). Read them in order: 1 setup, 2 cache prepare, 3 timed extractions, 4 verify, 5 what the numbers mean.",
+   "where": "caption (reduced motion)"
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 1 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[4]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-workflow/<run_id>/",
+   "where": "panel 1 root"
+  },
+  {
+   "text": "src/  (rank 0)",
+   "where": "panel 1 row src",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[4]"
+    }
+   ]
+  },
+  {
+   "text": "d0000/",
+   "where": "panel 1 row srcd"
+  },
+  {
+   "text": "f00000000…999",
+   "where": "panel 1 row srcf"
+  },
+  {
+   "text": "src.manifest.json",
+   "where": "panel 1 row man"
+  },
+  {
+   "text": "rank1/…rank3/",
+   "where": "panel 1 row rk1"
+  },
+  {
+   "text": "after the barrier:",
+   "where": "panel 1 row aft"
+  },
+  {
+   "text": "rank0/",
+   "where": "panel 1 row rk0"
+  },
+  {
+   "text": "archive.tar",
+   "where": "panel 1 row a0",
+   "sources": [
+    {
+     "src": "computed:USTAR layout of the seed-0 tree: 512 B header for d0000 and each of 1,000 files, data padded to 512 B, 1,024 B end blocks, padded to a 10,240 B record = 67,880,960 B"
+    }
+   ]
+  },
+  {
+   "text": "rank4/",
+   "where": "panel 1 row rk4"
+  },
+  {
+   "text": "archive.tar",
+   "where": "panel 1 row a4",
+   "sources": [
+    {
+     "src": "computed:USTAR layout of the seed-0 tree: 512 B header for d0000 and each of 1,000 files, data padded to 512 B, 1,024 B end blocks, padded to a 10,240 B record = 67,880,960 B"
+    }
+   ]
+  },
+  {
+   "text": "rank5/…rank7/",
+   "where": "panel 1 row rk5"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 1 caller 0"
+  },
+  {
+   "text": "builds the tree, the others wait at a barrier",
+   "where": "panel 1 caller 0 line 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 1 caller 1"
+  },
+  {
+   "text": "waits at the barrier during the build",
+   "where": "panel 1 caller 1 line 0"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 1 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "mkdir -p …/<run_id>/src/d0000/",
+   "where": "panel 1 lane 0 syscalls"
+  },
+  {
+   "text": "run directory, src/ and one d0000/",
+   "where": "panel 1 lane 0 target"
+  },
+  {
+   "text": "open(O_CREAT|O_TRUNC), write, close",
+   "where": "panel 1 lane 1 syscalls"
+  },
+  {
+   "text": "×1,000: seeded, 64 MiB, no fsync at as-is",
+   "where": "panel 1 lane 1 target"
+  },
+  {
+   "text": "write src.manifest.json",
+   "where": "panel 1 lane 2 syscalls"
+  },
+  {
+   "text": "blake2b of every file",
+   "where": "panel 1 lane 2 target"
+  },
+  {
+   "text": "mkdir rank0/, create archive.tar",
+   "where": "panel 1 lane 3 syscalls"
+  },
+  {
+   "text": "after the barrier, O_CREAT|O_TRUNC",
+   "where": "panel 1 lane 3 target"
+  },
+  {
+   "text": "per entry: header, sendfile, padding",
+   "where": "panel 1 lane 4 syscalls"
+  },
+  {
+   "text": "from src/ in the kernel, fsync, close",
+   "where": "panel 1 lane 4 target"
+  },
+  {
+   "text": "mkdir rank4/, create archive.tar",
+   "where": "panel 1 lane 5 syscalls"
+  },
+  {
+   "text": "its own copy, after the barrier",
+   "where": "panel 1 lane 5 target"
+  },
+  {
+   "text": "per entry: header, sendfile, padding",
+   "where": "panel 1 lane 6 syscalls"
+  },
+  {
+   "text": "from the tree rank 0 wrote, fsync, close",
+   "where": "panel 1 lane 6 target",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[4]"
+    }
+   ]
+  },
+  {
+   "text": "Also untimed: each rank checks the manifest against its params and that its Python's tarfile has the data filter (else missing_dependency, exit 3), and names its archive for cache preparation.",
+   "where": "panel 1 note",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[1]"
+    }
+   ]
+  },
+  {
+   "text": "Setup",
+   "where": "panel 1 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 1 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 2 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[4]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-workflow/<run_id>/",
+   "where": "panel 2 root"
+  },
+  {
+   "text": "src/  (rank 0)",
+   "where": "panel 2 row src",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[4]"
+    }
+   ]
+  },
+  {
+   "text": "d0000/",
+   "where": "panel 2 row srcd"
+  },
+  {
+   "text": "f00000000…999",
+   "where": "panel 2 row srcf"
+  },
+  {
+   "text": "src.manifest.json",
+   "where": "panel 2 row man"
+  },
+  {
+   "text": "rank0/",
+   "where": "panel 2 row rk0"
+  },
+  {
+   "text": "archive.tar",
+   "where": "panel 2 row a0",
+   "sources": [
+    {
+     "src": "computed:USTAR layout of the seed-0 tree: 512 B header for d0000 and each of 1,000 files, data padded to 512 B, 1,024 B end blocks, padded to a 10,240 B record = 67,880,960 B"
+    }
+   ]
+  },
+  {
+   "text": "no extract yet",
+   "where": "panel 2 row nx0"
+  },
+  {
+   "text": "rank1/…rank3/",
+   "where": "panel 2 row rk1"
+  },
+  {
+   "text": "rank4/",
+   "where": "panel 2 row rk4"
+  },
+  {
+   "text": "archive.tar",
+   "where": "panel 2 row a4",
+   "sources": [
+    {
+     "src": "computed:USTAR layout of the seed-0 tree: 512 B header for d0000 and each of 1,000 files, data padded to 512 B, 1,024 B end blocks, padded to a 10,240 B record = 67,880,960 B"
+    }
+   ]
+  },
+  {
+   "text": "no extract yet",
+   "where": "panel 2 row nx4"
+  },
+  {
+   "text": "rank5/…rank7/",
+   "where": "panel 2 row rk5"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 2 caller 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 2 caller 1"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 2 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    }
+   ]
+  },
+  {
+   "text": "stat(rank0/archive.tar)",
+   "where": "panel 2 lane 0 syscalls"
+  },
+  {
+   "text": "cache=as-is: no drop, no read-in",
+   "where": "panel 2 lane 0 target"
+  },
+  {
+   "text": "mincore: node 0's archives, workdir",
+   "where": "panel 2 lane 1 syscalls"
+  },
+  {
+   "text": "lowest rank: every page (≤4,096 files)",
+   "where": "panel 2 lane 1 target"
+  },
+  {
+   "text": "the same for node 1",
+   "where": "panel 2 lane 2 syscalls"
+  },
+  {
+   "text": "rank 4 measures node 1's archives, workdir",
+   "where": "panel 2 lane 2 target"
+  },
+  {
+   "text": "Each archive was written and fsynced on its rank's own node, so its pages may still be in that node's page cache, and the timed reads of it may not reach the server. A barrier and an agreement come right before t0.",
+   "where": "panel 2 note",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[6]"
+    }
+   ]
+  },
+  {
+   "text": "Prepare the page cache: as-is",
+   "where": "panel 2 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 2 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 3 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[4]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-workflow/<run_id>/",
+   "where": "panel 3 root"
+  },
+  {
+   "text": "src/  (rank 0)",
+   "where": "panel 3 row src",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[4]"
+    }
+   ]
+  },
+  {
+   "text": "d0000/",
+   "where": "panel 3 row srcd"
+  },
+  {
+   "text": "f00000000…999",
+   "where": "panel 3 row srcf"
+  },
+  {
+   "text": "src.manifest.json",
+   "where": "panel 3 row man"
+  },
+  {
+   "text": "rank0/",
+   "where": "panel 3 row rk0"
+  },
+  {
+   "text": "archive.tar",
+   "where": "panel 3 row a0",
+   "sources": [
+    {
+     "src": "computed:USTAR layout of the seed-0 tree: 512 B header for d0000 and each of 1,000 files, data padded to 512 B, 1,024 B end blocks, padded to a 10,240 B record = 67,880,960 B"
+    }
+   ]
+  },
+  {
+   "text": "extract0/d0000/",
+   "where": "panel 3 row x00"
+  },
+  {
+   "text": "extract1/d0000/",
+   "where": "panel 3 row x01"
+  },
+  {
+   "text": "extract2/…4/",
+   "where": "panel 3 row x0r"
+  },
+  {
+   "text": "rank1/…rank3/",
+   "where": "panel 3 row rk1"
+  },
+  {
+   "text": "rank4/",
+   "where": "panel 3 row rk4"
+  },
+  {
+   "text": "archive.tar",
+   "where": "panel 3 row a4",
+   "sources": [
+    {
+     "src": "computed:USTAR layout of the seed-0 tree: 512 B header for d0000 and each of 1,000 files, data padded to 512 B, 1,024 B end blocks, padded to a 10,240 B record = 67,880,960 B"
+    }
+   ]
+  },
+  {
+   "text": "extract0/d0000/",
+   "where": "panel 3 row x40"
+  },
+  {
+   "text": "extract1/d0000/",
+   "where": "panel 3 row x41"
+  },
+  {
+   "text": "extract2/…4/",
+   "where": "panel 3 row x4r"
+  },
+  {
+   "text": "rank5/…rank7/",
+   "where": "panel 3 row rk5"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 3 caller 0"
+  },
+  {
+   "text": "op i: archive.tar into extract<i>/",
+   "where": "panel 3 caller 0 line 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 3 caller 1"
+  },
+  {
+   "text": "inside one op's span",
+   "where": "panel 3 span label",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "open(archive.tar, O_RDONLY)",
+   "where": "panel 3 lane 0 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "read as plain tar, no format probes",
+   "where": "panel 3 lane 0 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "mkdir extract0/, mkdir d0000/",
+   "where": "panel 3 lane 1 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "first member, after its lookups, 0777",
+   "where": "panel 3 lane 1 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "lstat each path part, stat d0000/",
+   "where": "panel 3 lane 2 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    },
+    {
+     "src": "explain.json:runs_on.requirements[5]"
+    }
+   ]
+  },
+  {
+   "text": "filter's realpath, then tarfile: per file",
+   "where": "panel 3 lane 2 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "open(O_WRONLY|O_CREAT|O_TRUNC)",
+   "where": "panel 3 lane 3 syscalls"
+  },
+  {
+   "text": "create d0000/f…, before any read",
+   "where": "panel 3 lane 3 target"
+  },
+  {
+   "text": "read the member from archive.tar",
+   "where": "panel 3 lane 4 syscalls"
+  },
+  {
+   "text": "may come from node 0's page cache",
+   "where": "panel 3 lane 4 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[6]"
+    }
+   ]
+  },
+  {
+   "text": "write (1 per file here), close",
+   "where": "panel 3 lane 5 syscalls"
+  },
+  {
+   "text": "1,993 B to 637,843 B, no fsync",
+   "where": "panel 3 lane 5 target",
+   "sources": [
+    {
+     "src": "computed:tree_sizes(1000, 67108864, 'lognormal', 0) gives sizes from 1,993 B to 637,843 B"
+    }
+   ]
+  },
+  {
+   "text": "chmod 0644, utimensat (mtime 0)",
+   "where": "panel 3 lane 6 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "per file, + chown as root, d0000/ at end",
+   "where": "panel 3 lane 6 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "the same calls, on its own clock",
+   "where": "panel 3 lane 7 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "rank4/archive.tar into rank4/extract<i>/",
+   "where": "panel 3 lane 7 target"
+  },
+  {
+   "text": "rank 0:",
+   "where": "panel 3 strip 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 0 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "extract0",
+   "where": "panel 3 strip 0 seg 1"
+  },
+  {
+   "text": "extract1",
+   "where": "panel 3 strip 0 seg 2"
+  },
+  {
+   "text": "extract2",
+   "where": "panel 3 strip 0 seg 3"
+  },
+  {
+   "text": "extract3",
+   "where": "panel 3 strip 0 seg 4"
+  },
+  {
+   "text": "extract4",
+   "where": "panel 3 strip 0 seg 5"
+  },
+  {
+   "text": "t1",
+   "where": "panel 3 strip 0 seg 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "rank 4:",
+   "where": "panel 3 strip 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 3 strip 1 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "extract0",
+   "where": "panel 3 strip 1 seg 1"
+  },
+  {
+   "text": "extract1",
+   "where": "panel 3 strip 1 seg 2"
+  },
+  {
+   "text": "extract2",
+   "where": "panel 3 strip 1 seg 3"
+  },
+  {
+   "text": "extract3",
+   "where": "panel 3 strip 1 seg 4"
+  },
+  {
+   "text": "extract4",
+   "where": "panel 3 strip 1 seg 5"
+  },
+  {
+   "text": "t1: rank 4's own",
+   "where": "panel 3 strip 1 seg 6",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "Each green box is one timed span: archive open to archive close. Box widths only show that spans differ, and each rank ends at its own t1. The gaps between boxes are loop work: in the window t0 to t1, so in throughput, but in no latency.",
+   "where": "panel 3 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "Timed phase untar: 5 extractions per rank",
+   "where": "panel 3 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: one span per extraction",
+   "where": "panel 3 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].op"
+    },
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 4 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[4]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-workflow/<run_id>/",
+   "where": "panel 4 root"
+  },
+  {
+   "text": "src/  (rank 0)",
+   "where": "panel 4 row src",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[4]"
+    }
+   ]
+  },
+  {
+   "text": "d0000/",
+   "where": "panel 4 row srcd"
+  },
+  {
+   "text": "f00000000…999",
+   "where": "panel 4 row srcf"
+  },
+  {
+   "text": "src.manifest.json",
+   "where": "panel 4 row man"
+  },
+  {
+   "text": "rank0/",
+   "where": "panel 4 row rk0"
+  },
+  {
+   "text": "archive.tar",
+   "where": "panel 4 row a0",
+   "sources": [
+    {
+     "src": "computed:USTAR layout of the seed-0 tree: 512 B header for d0000 and each of 1,000 files, data padded to 512 B, 1,024 B end blocks, padded to a 10,240 B record = 67,880,960 B"
+    }
+   ]
+  },
+  {
+   "text": "extract0/d0000/",
+   "where": "panel 4 row x00"
+  },
+  {
+   "text": "extract1/d0000/",
+   "where": "panel 4 row x01"
+  },
+  {
+   "text": "extract2/…4/",
+   "where": "panel 4 row x0r"
+  },
+  {
+   "text": "rank1/…rank3/",
+   "where": "panel 4 row rk1"
+  },
+  {
+   "text": "rank4/",
+   "where": "panel 4 row rk4"
+  },
+  {
+   "text": "archive.tar",
+   "where": "panel 4 row a4",
+   "sources": [
+    {
+     "src": "computed:USTAR layout of the seed-0 tree: 512 B header for d0000 and each of 1,000 files, data padded to 512 B, 1,024 B end blocks, padded to a 10,240 B record = 67,880,960 B"
+    }
+   ]
+  },
+  {
+   "text": "extract0/d0000/",
+   "where": "panel 4 row x40"
+  },
+  {
+   "text": "extract1/d0000/",
+   "where": "panel 4 row x41"
+  },
+  {
+   "text": "extract2/…4/",
+   "where": "panel 4 row x4r"
+  },
+  {
+   "text": "rank5/…rank7/",
+   "where": "panel 4 row rk5"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 4 caller 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 4 caller 1"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 4 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].timed"
+    }
+   ]
+  },
+  {
+   "text": "open, read 1 MiB chunks, close ×5,000",
+   "where": "panel 4 lane 0 syscalls"
+  },
+  {
+   "text": "blake2b vs manifest, may hit page cache",
+   "where": "panel 4 lane 0 target",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "walk extract0/ … extract4/",
+   "where": "panel 4 lane 1 syscalls"
+  },
+  {
+   "text": "a file the manifest lacks fails the run",
+   "where": "panel 4 lane 1 target"
+  },
+  {
+   "text": "the same for its own 5 extractions",
+   "where": "panel 4 lane 2 syscalls"
+  },
+  {
+   "text": "rank4/extract0/ … extract4/",
+   "where": "panel 4 lane 2 target"
+  },
+  {
+   "text": "A missing or changed archive fails first with verify_mismatch (exit 4). A missing, changed or extra file fails the run with verify_mismatch (exit 4). Teardown (keep=false, default) then removes each rank's rank<r>/, and on rank 0 src/ and its manifest.",
+   "where": "panel 4 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "Verify",
+   "where": "panel 4 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: checks, not in rate",
+   "where": "panel 4 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].timed"
+    }
+   ]
+  },
+  {
+   "text": "latency p50",
+   "where": "meaning 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].name"
+    }
+   ]
+  },
+  {
+   "text": "the headline: nearest-rank median of the spans (green boxes) of all ranks, one whole extraction of 1,000 files each. Lower is better.",
+   "where": "meaning 0 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[0].read"
+    }
+   ]
+  },
+  {
+   "text": "p90 / p99",
+   "where": "meaning 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].name"
+    }
+   ]
+  },
+  {
+   "text": "need 10 and 100 ops pooled over ranks: at events=5, p99 needs 20 ranks, so it is null in this 8-rank example.",
+   "where": "meaning 1 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].read"
+    },
+    {
+     "src": "computed:8 ranks * 5 events = 40 ops < 100"
+    }
+   ]
+  },
+  {
+   "text": "throughput_bps",
+   "where": "meaning 2 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].name"
+    }
+   ]
+  },
+  {
+   "text": "file bytes written by all ranks / the longest rank window (t0 to t1). Archive reads, headers and metadata calls are not counted.",
+   "where": "meaning 2 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].formula"
+    },
+    {
+     "src": "explain.json:metrics[2].read"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s",
+   "where": "meaning 3 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].name"
+    }
+   ]
+  },
+  {
+   "text": "whole extractions per second over all ranks, not files per second.",
+   "where": "meaning 3 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "residency_before_pct",
+   "where": "meaning 4 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[6].name"
+    }
+   ]
+  },
+  {
+   "text": "share of the first node's archive bytes (plus any files under the job workdir) in its page cache before t0, from mincore over every page here (a sample above 4,096 files). min and max give the other nodes. High means the archive reads may not have reached the server.",
+   "where": "meaning 4 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[6].formula"
+    },
+    {
+     "src": "explain.json:metrics[6].read"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "panel 5 title"
+  },
+  {
+   "text": "Drawn at defaults: num_files=1000, total_bytes=64 MiB, files_per_dir=1000, lognormal sizes, seed=0, events=5, cache=as-is, durability=close. Not drawn: cache=cold, which writes one archive per event and drops them all before t0, durability=fsync or none, and source_dir.",
+   "where": "footer",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  }
+ ]
+}

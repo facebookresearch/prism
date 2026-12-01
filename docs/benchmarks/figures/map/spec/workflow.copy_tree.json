@@ -1,0 +1,730 @@
+{
+ "name": "workflow.copy_tree",
+ "alt": "System map of workflow.copy_tree with an example of 8 ranks on 2 nodes, 4 per node, each rank one CPU process. Left: ranks 0 to 3 on node 0 (rank 0 followed, with a stopwatch) and ranks 4 to 7 on node 1. Middle: the shared mount that every node sees. Right: the run directory <target>/prism-workflow/<run_id>/ with the tree src/d0000/ (1000 files, 64 MiB) that rank 0 builds in setup, its manifest, and one directory rank<r>/ per rank, made after the setup barrier. In the timed phase copy each rank copies the whole tree 5 times into rank<r>/copy0/ to copy4/, which op 1 to op 5 make, file by file: open, readv, write, close. Each copy is one latency sample. cache=as-is drops nothing, so node 0 keeps the tree's pages in its page cache from setup, and node 1 reads it as its own cache stands. Verify reads the copies back, possibly from the page cache, and teardown removes the copies, the tree, and its manifest.",
+ "title": {
+  "text": "workflow.copy_tree: every rank copies one shared tree",
+  "cite": [
+   "facts:one_liner"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0, which built the tree, and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 copy the same tree into their own directories at the same time.",
+  "notes": [
+   {
+    "text": "Every caller is a CPU process: the rank itself makes each mkdir, open, readv, write, and close from Python. workflow.copy_tree requires nothing, has no GPU or torch code, and starts no thread or child process.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "The tree sits on the shared mount that every node sees: rank 0 builds it once, and each of the 8 ranks copies it 5 times (events=5), 40 tree copies in this example.",
+    "src": [
+     "computed:8 ranks x 5 events = 40 ops; p90 needs 10, p99 needs 100"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r1",
+    "kind": "cpu",
+    "rank": 1
+   },
+   {
+    "id": "r2",
+    "kind": "cpu",
+    "rank": 2
+   },
+   {
+    "id": "r3",
+    "kind": "cpu",
+    "rank": 3
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   },
+   {
+    "id": "r5",
+    "kind": "cpu",
+    "rank": 5
+   },
+   {
+    "id": "r6",
+    "kind": "cpu",
+    "rank": 6
+   },
+   {
+    "id": "r7",
+    "kind": "cpu",
+    "rank": 7
+   }
+  ]
+ },
+ "nodes": [
+  {
+   "node": 0,
+   "note": {
+    "text": "ranks 1-3 too"
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "stopwatch": true
+    }
+   ]
+  },
+  {
+   "node": 1,
+   "note": {
+    "text": "ranks 5-7 too"
+   },
+   "callers": [
+    {
+     "caller": "r4"
+    }
+   ]
+  }
+ ],
+ "nodesNote": {
+  "text": "Ranks do not wait for each other per op."
+ },
+ "windowText": {
+  "text": "window open until t1"
+ },
+ "mount": {
+  "lines": [
+   "shared mount",
+   "seen by every node",
+   "at <target>"
+  ]
+ },
+ "storage": {
+  "title": "shared filesystem under test",
+  "root": [
+   "<target>/prism-workflow/",
+   "  <run_id>/"
+  ],
+  "rows": [
+   {
+    "id": "src",
+    "depth": 0,
+    "kind": "dir",
+    "text": "src/d0000/",
+    "note": "rank 0, step 1"
+   },
+   {
+    "id": "f0",
+    "depth": 1,
+    "text": "f00000000",
+    "note": "33,577 B",
+    "cite": [
+     "computed:tree_sizes(1000, 67108864, 'lognormal', 0) gives sizes[0] = 33577, min 1993, max 637843 at index 557, so every file is under the 1 MiB buffer"
+    ]
+   },
+   {
+    "id": "fall",
+    "depth": 1,
+    "text": "f00000001 … f00000999",
+    "note": "64 MiB"
+   },
+   {
+    "id": "man",
+    "depth": 0,
+    "text": "src.manifest.json",
+    "note": "blake2b per file"
+   },
+   {
+    "id": "r0",
+    "depth": 0,
+    "kind": "temp",
+    "text": "rank0/",
+    "note": "made in step 2"
+   },
+   {
+    "id": "r0c0",
+    "depth": 1,
+    "kind": "temp",
+    "text": "copy0/d0000/",
+    "note": "op 1, in step 5"
+   },
+   {
+    "id": "r0c0f",
+    "depth": 2,
+    "text": "f00000000 … f00000999",
+    "kind": "temp"
+   },
+   {
+    "id": "r0c14",
+    "depth": 1,
+    "kind": "temp",
+    "text": "copy1/ … copy4/",
+    "note": "ops 2 to 5, step 7"
+   },
+   {
+    "id": "r13",
+    "depth": 0,
+    "kind": "temp",
+    "text": "rank1/ rank2/ rank3/",
+    "note": "made in step 2"
+   },
+   {
+    "id": "r4",
+    "depth": 0,
+    "kind": "temp",
+    "text": "rank4/",
+    "note": "made in step 2"
+   },
+   {
+    "id": "r4c0",
+    "depth": 1,
+    "kind": "temp",
+    "text": "copy0/d0000/",
+    "note": "op 1, in step 6"
+   },
+   {
+    "id": "r4c14",
+    "depth": 1,
+    "kind": "temp",
+    "text": "copy1/ … copy4/",
+    "note": "ops 2 to 5, step 7"
+   },
+   {
+    "id": "r57",
+    "depth": 0,
+    "kind": "temp",
+    "text": "rank5/ rank6/ rank7/",
+    "note": "made in step 2"
+   }
+  ]
+ },
+ "phases": [
+  {
+   "id": "setup",
+   "label": "setup",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[0]"
+   ]
+  },
+  {
+   "id": "prepare",
+   "label": "prepare",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[1]"
+   ]
+  },
+  {
+   "id": "copy",
+   "label": "copy",
+   "note": "timed",
+   "timed": true,
+   "cite": [
+    "facts:phases[2]"
+   ]
+  },
+  {
+   "id": "verify",
+   "label": "verify",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[3]"
+   ]
+  },
+  {
+   "id": "teardown",
+   "label": "teardown",
+   "note": "untimed",
+   "cite": [
+    "facts:phases[4]"
+   ]
+  },
+  {
+   "id": "record",
+   "label": "record",
+   "note": "the numbers",
+   "cite": [
+    "facts:metrics"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "phase": "setup",
+   "dur": 4,
+   "timed": false,
+   "list": "rank 0 builds the tree",
+   "caption": "Untimed. Rank 0 alone makes src/ and src/d0000/, then 1000 files, 64 MiB: each open(O_CREAT|O_TRUNC), write, close, 1063 writes in all (a file crossing a 1 MiB seed chunk takes 2). cache=as-is drops nothing, so node 0's page cache keeps the pages. Setup fsyncs only under cold. Then src.manifest.json.",
+   "timer": "Setup is never timed.",
+   "cite": [
+    "facts:phases[0].span",
+    "computed:replaying write_tree's loop over tree_sizes(1000, 67108864, 'lognormal', 0) with SEED_CHUNK=2**20 gives 1063 write_full calls; 63 files cross a 1 MiB seed-chunk boundary and take 2"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "src",
+      "f0",
+      "fall",
+      "man"
+     ],
+     "dir": "out",
+     "label": [
+      "mkdir, 1000 × open,",
+      "1063 writes in all,",
+      "close, no fsync"
+     ],
+     "reps": 2,
+     "cite": [
+      "computed:replaying write_tree's loop over tree_sizes(1000, 67108864, 'lognormal', 0) with SEED_CHUNK=2**20 gives 1063 write_full calls; 63 files cross a 1 MiB seed-chunk boundary and take 2"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "setup",
+   "dur": 2.5,
+   "timed": false,
+   "list": "barrier, rank<r>/",
+   "caption": "Untimed. A barrier waits for rank 0's tree. Then every rank makes its own directory rank<r>/, reads the manifest, and names the 1000 tree files for cache preparation.",
+   "timer": "Setup is never timed.",
+   "cite": [
+    "facts:phases[0].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "r0"
+     ],
+     "dir": "out",
+     "label": [
+      "mkdir rank0/"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "r4"
+     ],
+     "dir": "out",
+     "label": [
+      "mkdir rank4/"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 3.5,
+   "timed": false,
+   "list": "stat the tree (as-is)",
+   "caption": "Untimed. cache=as-is (default) drops nothing. The 4 ranks of each node split the 1000 tree names, 250 each, and stat their share. The node's lowest rank, rank 0 or rank 4, also stats the workdir's files, then opens a sample of the tree for mincore.",
+   "timer": "Prepare is never timed.",
+   "cite": [
+    "facts:phases[1].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "f0",
+      "fall"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.5
+     ],
+     "label": [
+      "stat ×250 + workdir",
+      "open a sample,",
+      "mincore on node 0"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "f0",
+      "fall"
+     ],
+     "dir": "out",
+     "at": [
+      0.5,
+      1
+     ],
+     "label": [
+      "rank 4: the same",
+      "stat ×250 + workdir,",
+      "mincore on node 1"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "prepare",
+   "dur": 2,
+   "timed": false,
+   "list": "barrier, then t0",
+   "caption": "Barriers and an agreement across all 8 ranks, then each rank reads its own clock: t0. The phase window copy opens. After this no rank waits for another.",
+   "timer": "Waiting for t0.",
+   "cite": [
+    "facts:measures.details[7]"
+   ]
+  },
+  {
+   "phase": "copy",
+   "dur": 5.5,
+   "timed": true,
+   "list": "op 1: src/ to copy0/",
+   "caption": "Op span 1 (method=copy, default): mkdir copy0/ and copy0/d0000/, scandir src/ and src/d0000/, then per file in sorted order: open src O_RDONLY, open dst O_WRONLY|O_CREAT|O_TRUNC, readv into a 1 MiB buffer until a readv returns 0, write, close both (durability=close, no fsync).",
+   "timer": "Span: one whole-tree copy.",
+   "cite": [
+    "facts:measures.details[0]",
+    "facts:measures.details[1]"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "r0c0"
+     ],
+     "dir": "out",
+     "at": [
+      0,
+      0.2
+     ],
+     "label": [
+      "mkdir copy0/d0000/",
+      "scandir src/, d0000/"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "f0",
+      "fall"
+     ],
+     "dir": "in",
+     "at": [
+      0.15,
+      0.85
+     ],
+     "reps": 4,
+     "label": [
+      "open, readv ×3 each",
+      "may come from node",
+      "0's page cache"
+     ],
+     "cite": [
+      "computed:tree_sizes(1000, 67108864, 'lognormal', 0) gives sizes[0] = 33577, min 1993, max 637843 at index 557, so every file is under the 1 MiB buffer"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "r0c0f"
+     ],
+     "dir": "out",
+     "at": [
+      0.2,
+      1
+     ],
+     "reps": 4,
+     "label": [
+      "open(O_CREAT),",
+      "write, close ×1000"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "fall"
+     ],
+     "dir": "in",
+     "at": [
+      0.1,
+      0.9
+     ],
+     "faint": true
+    },
+    {
+     "from": "r4",
+     "to": [
+      "r4c0"
+     ],
+     "dir": "out",
+     "at": [
+      0.2,
+      1
+     ],
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "copy",
+   "dur": 4.5,
+   "timed": true,
+   "list": "rank 4's op 1, node 1",
+   "caption": "Rank 4 on node 1 makes the same calls into rank4/copy0/ on its own clock. Node 1 did not write the tree, so its first copy reads the data as node 1's page cache stands, often from storage. Its later ops and ranks 5 to 7 may then find it in node 1's page cache.",
+   "timer": "Rank 0's span: its own copy.",
+   "cite": [
+    "facts:measures.details[6]"
+   ],
+   "packets": [
+    {
+     "from": "r4",
+     "to": [
+      "f0",
+      "fall"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      0.8
+     ],
+     "reps": 3,
+     "label": [
+      "rank 4 reads as",
+      "node 1's cache stands"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "r4c0"
+     ],
+     "dir": "out",
+     "at": [
+      0.2,
+      1
+     ],
+     "label": [
+      "rank 4: mkdir,",
+      "open(O_CREAT), write,",
+      "close into copy0/"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "fall"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      1
+     ],
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "copy",
+   "dur": 5,
+   "timed": true,
+   "list": "ops 2-5: copy1 … copy4",
+   "caption": "Ops 2 to 5, one span each: the same src/ again into copy1/ to copy4/ (events=5, cache=as-is makes no event copies, so every op reads the same tree). Each op is one latency sample of 64 MiB.",
+   "timer": "Span: one whole-tree copy.",
+   "cite": [
+    "facts:measures.details[5]"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "f0",
+      "fall"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      1
+     ],
+     "reps": 4,
+     "label": [
+      "ops 2-5: same src/,",
+      "may hit page cache"
+     ]
+    },
+    {
+     "from": "r0",
+     "to": [
+      "r0c14"
+     ],
+     "dir": "out",
+     "at": [
+      0.05,
+      1
+     ],
+     "reps": 4,
+     "label": [
+      "copy1/ … copy4/"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "f0",
+      "fall"
+     ],
+     "dir": "in",
+     "at": [
+      0,
+      1
+     ],
+     "faint": true
+    },
+    {
+     "from": "r4",
+     "to": [
+      "r4c14"
+     ],
+     "dir": "out",
+     "at": [
+      0.05,
+      1
+     ],
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "copy",
+   "dur": 2.5,
+   "timed": false,
+   "window": true,
+   "list": "loop work, then t1",
+   "caption": "Between its spans each rank does loop work: inside the window t0 to t1, so in throughput, but in no latency sample. After its 5th op each rank reads its clock: t1, its own end, which closes its window.",
+   "timer": "Between spans: not in latency.",
+   "cite": [
+    "facts:phases[2].outside"
+   ]
+  },
+  {
+   "phase": "verify",
+   "dur": 3.5,
+   "timed": false,
+   "list": "read back, blake2b",
+   "caption": "Untimed. Each rank reads every file of its 5 copies, compares each blake2b with the manifest, and walks each copy for files the manifest lacks. Rank 0 just wrote these copies, so the reads may come from node 0's page cache, not from storage.",
+   "timer": "Verify is never timed.",
+   "cite": [
+    "facts:phases[3].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "r0c0f",
+      "r0c14"
+     ],
+     "dir": "in",
+     "reps": 2,
+     "label": [
+      "read + blake2b,",
+      "may hit page cache"
+     ],
+     "cite": [
+      "facts:phases[3].span"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": "teardown",
+   "dur": 2.5,
+   "timed": false,
+   "list": "remove copies, tree",
+   "caption": "Untimed (keep=false, default). Each rank removes rank<r>/ with its 5 copies. Rank 0 also removes src/ and src.manifest.json. Each rank then tries to remove the run directory and prism-workflow/, and the last one finds them empty. No file drawn on the right is left.",
+   "timer": "Teardown is never timed.",
+   "cite": [
+    "facts:phases[4].span"
+   ],
+   "packets": [
+    {
+     "from": "r0",
+     "to": [
+      "r0",
+      "r0c0",
+      "r0c0f",
+      "r0c14",
+      "src",
+      "f0",
+      "fall",
+      "man"
+     ],
+     "dir": "out",
+     "label": [
+      "rmtree rank0/,",
+      "src/, manifest"
+     ]
+    },
+    {
+     "from": "r4",
+     "to": [
+      "r4",
+      "r4c0",
+      "r4c14"
+     ],
+     "dir": "out",
+     "faint": true
+    }
+   ]
+  },
+  {
+   "phase": "record",
+   "dur": 4,
+   "timed": false,
+   "list": "what is reported",
+   "caption": "The record holds one timed phase, copy. One latency sample is one whole-tree copy of one rank: 40 samples here, so p50 and p90 are set and p99 is null. Setup, prepare, verify, and teardown are in no sample. The files on the right were removed in step 10.",
+   "timer": "Latency: each copy. Throughput: t0 to t1.",
+   "cite": [
+    "facts:phases[2].span",
+    "facts:metrics[0]",
+    "computed:8 ranks x 5 events = 40 ops; p90 needs 10, p99 needs 100",
+    "facts:phases[4].span"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "text": "latency.p50_ns / p90_ns: one sample is one whole-tree copy of one rank, from the allocation of its 1 MiB buffer and the first mkdir to the last close, pooled over ranks. The dashboard headline is p50 at method=copy. In this example 40 samples: p99 needs 100, so it is null.",
+   "cite": [
+    "facts:metrics[0]",
+    "computed:8 ranks x 5 events = 40 ops; p90 needs 10, p99 needs 100"
+   ]
+  },
+  {
+   "text": "throughput_bps = payload bytes copied by all ranks / the longest rank window (t0 to t1): 40 × 64 MiB = 2.5 GiB in this example. ops_per_s: tree copies per second over the same window.",
+   "cite": [
+    "facts:metrics[1]",
+    "facts:metrics[2]",
+    "computed:8 ranks x 5 ops x 67108864 B = 2684354560 B = 2.5 GiB"
+   ]
+  },
+  {
+   "text": "cache.residency_before_pct: the first node's page-cache residency of the tree (and the workdir files) before t0. residency_min_pct and residency_max_pct give the lowest and highest node, so the warm node 0 and the colder node 1 show as a spread.",
+   "cite": [
+    "facts:metrics[3]"
+   ]
+  },
+  {
+   "text": "data_pattern seeded:0; distinct<=67108864: every copy repeats the tree's bytes, so at most 64 MiB of the copied bytes are distinct.",
+   "cite": [
+    "facts:metrics[4]"
+   ]
+  }
+ ]
+}

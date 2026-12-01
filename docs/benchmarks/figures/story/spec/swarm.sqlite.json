@@ -1,0 +1,1318 @@
+{
+ "name": "swarm.sqlite",
+ "period": 33,
+ "title": {
+  "t": "swarm.sqlite: what one run does, panel by panel",
+  "c": [
+   "facts:title"
+  ]
+ },
+ "subtitle": {
+  "t": "Every rank commits 200 small SQLite transactions to its own database on the shared mount, then checks that every row and every increment landed once. Panels play in order; the blue bar says what is happening now. All values are defaults.",
+  "c": [
+   "facts:one_liner"
+  ]
+ },
+ "mount": {
+  "t": "one mount, shared by all nodes: NFS or Lustre",
+  "c": [
+   "facts:runs_on.requirements[3]"
+  ]
+ },
+ "staticCaption": "All five panels at once (motion reduced). Read them in order: 1 setup, 2 timed commits, 3 verify, 4 teardown, 5 the numbers.",
+ "md": {
+  "t": "The figure is a storyboard of one swarm.sqlite run at its defaults (share=private, journal=wal, synchronous=full), drawn for 8 ranks on 2 nodes, 4 ranks per node. Each numbered panel is one phase. On the left are the callers it follows, rank 0 on node 0 (blue) and rank 4 on node 1 (purple). Each is one CPU process in which Python's sqlite3 module, and through it the SQLite library, makes every file call. On the right is the shared mount under test, which every node sees, with the tree <target>/prism-<run_id>/db/ and one database per rank. Each panel shows the files that exist in that phase or that the phase creates. Panel 1 is setup (untimed): each rank creates its own database r<rank:05d>.sqlite with tables counter, rows, and identity, and after a barrier opens one connection in WAL mode. Panel 2 is the timed phase txn: each op is one transaction. BEGIN IMMEDIATE takes fcntl locks in the -shm file, UPDATE and INSERT make no file call from op 2 on, and COMMIT appends the changed pages to the -wal file, 2 frames for most commits, calls fdatasync, and unlocks. Op 1 also creates the -wal and -shm files and reads the database's pages, which may come from node 0's page cache. Each green box on the timeline is one timed span, and the ranks do not wait for each other. Panel 3 is verify (untimed): each rank checks the identity row, the integrity, the counter, and every row of its own database through a new read-only connection, which reads the database's pages from the -wal and the database file, maybe from the node's page cache. Panel 4 is teardown (untimed): closing the connection makes SQLite checkpoint the -wal pages into the database and remove -wal and -shm; after every rank has closed and met at a barrier, rank 0 removes db/. The last panel says what the numbers mean.",
+  "c": [
+   "facts:phases[0].span",
+   "facts:phases[1].span",
+   "facts:phases[2].span",
+   "facts:phases[3].span",
+   "facts:measures.details[4]",
+   "facts:measures.details[5]",
+   "facts:measures.details[7]",
+   "facts:measures.details[3]",
+   "facts:measures.details[11]"
+  ]
+ },
+ "footer": {
+  "t": "Drawn at defaults: share=private, journal=wal, synchronous=full, txns_per_rank=200, row_size=256, duration_s=300. The file calls are SQLite's, traced at these defaults. Not drawn: share=file, where every rank commits to db/shared.sqlite under journal=delete and rank 0 records fcntl_exclusion. Also not drawn: share=host (one write-ahead-log database per node), sessions_per_rank above 1, and readers_per_rank above 0.",
+  "c": [
+   "facts:at_32_nodes.assumptions[1]",
+   "facts:measures.details[4]",
+   "facts:measures.details[10]",
+   "facts:metrics[7]",
+   "facts:measures.details[12]"
+  ]
+ },
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0 and rank 4 on node 1, each with its own database (share=private, default). Ranks 1 to 3 and 5 to 7 commit to their own databases at the same time, and no rank waits for another between ops.",
+  "follows_src": [
+   "facts:measures.details[8]"
+  ],
+  "notes": [
+   {
+    "text": "Each rank is one CPU process. It calls Python's sqlite3 module, and the SQLite library makes every file call of a commit inside that process: at the defaults no thread, no child process, no GPU (requires is empty).",
+    "src": [
+     "facts:measures.details[3]"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true,
+    "src": [
+     "facts:measures.details[3]"
+    ]
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true,
+    "src": [
+     "facts:measures.details[3]"
+    ]
+   }
+  ]
+ },
+ "beats": [
+  {
+   "id": "s1",
+   "t0": 0,
+   "t1": 3.5,
+   "caption": {
+    "t": "1 Setup, untimed. Every rank reads its mount. On NFS, timeout_s=90 must exceed the attribute cache time.",
+    "c": [
+     "facts:phases[0].span",
+     "facts:runs_on.requirements[4]"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "t0": 3.5,
+   "t1": 7,
+   "caption": "1 Setup, untimed. share=private: each rank makes db/ and its own database r<rank:05d>.sqlite with tables counter, holding (0, 0), rows, and identity, holding its own path, then closes it."
+  },
+  {
+   "id": "s3",
+   "t0": 7,
+   "t1": 10.5,
+   "caption": {
+    "t": "1 Setup, untimed. After a barrier each rank opens the connection it keeps until teardown, in WAL mode with full sync, and builds 200 row bodies of 256 B.",
+    "c": [
+     "facts:measures.details[2]"
+    ]
+   }
+  },
+  {
+   "id": "t1",
+   "t0": 10.5,
+   "t1": 15,
+   "caption": {
+    "t": "2 txn, op 1 of 200, timed: SQLite creates r00000.sqlite-wal and -shm and reads the database's pages, maybe from node 0's page cache. Then the commit.",
+    "c": [
+     "facts:measures.details[5]"
+    ]
+   }
+  },
+  {
+   "id": "t2",
+   "t0": 15,
+   "t1": 19.5,
+   "caption": {
+    "t": "2 txn, op 2, timed: BEGIN IMMEDIATE locks -shm. From op 2 on UPDATE and INSERT stay in memory. COMMIT appends frames to -wal (2 for most), syncs, unlocks.",
+    "c": [
+     "facts:measures.details[4]"
+    ]
+   }
+  },
+  {
+   "id": "t3",
+   "t0": 19.5,
+   "t1": 22.5,
+   "caption": {
+    "t": "2 txn, ops 3 to 200, timed: the same commit 198 more times. Rank 4 commits to its own database on its own clock. After op 200, each rank's own t1.",
+    "c": [
+     "facts:measures.details[8]"
+    ]
+   }
+  },
+  {
+   "id": "v1",
+   "t0": 22.5,
+   "t1": 26,
+   "caption": {
+    "t": "3 Verify, untimed. A new read-only connection: the identity row names the file, integrity_check ok, counter 200, one seeded row per transaction. It reads pages from -wal and the database.",
+    "c": [
+     "facts:phases[2].span",
+     "facts:measures.details[11]"
+    ]
+   }
+  },
+  {
+   "id": "d1",
+   "t0": 26,
+   "t1": 28,
+   "caption": {
+    "t": "4 Teardown, untimed. Each rank closes its connection, so SQLite copies -wal into the database and removes -wal and -shm.",
+    "c": [
+     "facts:phases[3].span",
+     "facts:measures.details[7]"
+    ]
+   }
+  },
+  {
+   "id": "d2",
+   "t0": 28,
+   "t1": 30,
+   "caption": "4 Teardown, untimed. After every rank has closed, all ranks meet at a barrier, and rank 0 removes db/ with all 8 databases."
+  },
+  {
+   "id": "m",
+   "t0": 30,
+   "t1": 33,
+   "caption": {
+    "t": "5 What the numbers mean: one latency sample per transaction span, ops_per_s counts commits per second, and bytes are always 0.",
+    "c": [
+     "facts:metrics[0]",
+     "facts:metrics[1]",
+     "facts:metrics[2]"
+    ]
+   }
+  }
+ ],
+ "panels": [
+  {
+   "num": 1,
+   "phase": 0,
+   "timed": false,
+   "beats": [
+    "s1",
+    "s2",
+    "s3"
+   ],
+   "title": {
+    "t": "Setup",
+    "c": [
+     "facts:phases[0].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "db",
+      "indent": 0,
+      "text": "db/  setup creates it"
+     },
+     {
+      "id": "r0db",
+      "indent": 1,
+      "text": "r00000.sqlite  setup creates"
+     },
+     {
+      "id": "r0jr",
+      "indent": 1,
+      "text": {
+       "t": "r00000.sqlite-journal  brief",
+       "c": [
+        "facts:measures.details[5]"
+       ]
+      },
+      "dim": true
+     },
+     {
+      "id": "r13",
+      "indent": 1,
+      "text": "r0000[1-3].sqlite  ranks 1-3 create",
+      "dim": true
+     },
+     {
+      "id": "r4db",
+      "indent": 1,
+      "text": "r00004.sqlite  setup creates"
+     },
+     {
+      "id": "r57",
+      "indent": 1,
+      "text": "r0000[5-7].sqlite  ranks 5-7 create",
+      "dim": true
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lines": [
+      "reads its mount"
+     ],
+     "lanes": [
+      {
+       "op": "makedirs db/; create r00000.sqlite",
+       "sub": "CREATE TABLE counter, rows, identity",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s2",
+         "rows": [
+          "db",
+          "r0db",
+          "r0jr"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "connect; PRAGMA journal_mode=wal",
+       "sub": "busy_timeout=30000, synchronous=full; kept",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s3",
+         "rows": [
+          "r0db",
+          "r0jr"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "the same for r00004.sqlite",
+       "sub": "its own database and its own connection",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s2",
+         "rows": [
+          "db",
+          "r4db"
+         ]
+        },
+        {
+         "beat": "s3",
+         "rows": [
+          "r4db"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "Every rank first reads its mount. A job on 2 nodes stops here on a local filesystem (context_conflict, exit 2). SQLite uses a short-lived -journal file in setup. All ranks meet at a barrier after the tables, even when a step failed, then open their connections. The runner holds one more barrier and an agreement of all ranks before t0. Cache policy as-is: nothing is evicted.",
+    "c": [
+     "facts:measures.details[5]",
+     "facts:measures.details[9]"
+    ]
+   }
+  },
+  {
+   "num": 2,
+   "phase": 1,
+   "timed": true,
+   "beats": [
+    "t1",
+    "t2",
+    "t3"
+   ],
+   "title": {
+    "t": "Timed commits: phase txn",
+    "c": [
+     "facts:phases[1].name"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: one span per transaction",
+    "c": [
+     "facts:measures.op"
+    ]
+   },
+   "spanLabel": {
+    "t": "inside one op's span",
+    "c": [
+     "facts:phases[1].span"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "db",
+      "indent": 0,
+      "text": "db/  one database per rank"
+     },
+     {
+      "id": "r0db",
+      "indent": 1,
+      "text": "r00000.sqlite  rank 0"
+     },
+     {
+      "id": "r0wal",
+      "indent": 1,
+      "text": {
+       "t": "r00000.sqlite-wal  op 1 creates",
+       "c": [
+        "facts:measures.details[5]"
+       ]
+      }
+     },
+     {
+      "id": "r0shm",
+      "indent": 1,
+      "text": {
+       "t": "r00000.sqlite-shm  op 1 creates",
+       "c": [
+        "facts:measures.details[5]"
+       ]
+      }
+     },
+     {
+      "id": "r13",
+      "indent": 1,
+      "text": "r0000[1-3].sqlite*  ranks 1-3",
+      "dim": true
+     },
+     {
+      "id": "r4db",
+      "indent": 1,
+      "text": "r00004.sqlite  rank 4"
+     },
+     {
+      "id": "r4wal",
+      "indent": 1,
+      "text": {
+       "t": "r00004.sqlite-wal",
+       "c": [
+        "facts:measures.details[5]"
+       ]
+      }
+     },
+     {
+      "id": "r4shm",
+      "indent": 1,
+      "text": {
+       "t": "r00004.sqlite-shm",
+       "c": [
+        "facts:measures.details[5]"
+       ]
+      }
+     },
+     {
+      "id": "r57",
+      "indent": 1,
+      "text": "r0000[5-7].sqlite*  ranks 5-7",
+      "dim": true
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lines": [
+      {
+       "t": "from op 2 on, UPDATE",
+       "c": [
+        "facts:measures.details[4]"
+       ]
+      },
+      {
+       "t": "and INSERT: no file call",
+       "c": [
+        "facts:measures.details[4]"
+       ]
+      },
+      {
+       "t": "no barrier between ops",
+       "c": [
+        "facts:measures.details[8]"
+       ]
+      }
+     ],
+     "lanes": [
+      {
+       "op": {
+        "t": "op 1 only: create -wal, -shm",
+        "c": [
+         "facts:measures.details[5]"
+        ]
+       },
+       "sub": {
+        "t": "mmap -shm, WAL header, sync -wal and db/",
+        "c": [
+         "facts:measures.details[5]"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t1",
+         "rows": [
+          "r0wal",
+          "r0shm",
+          "db"
+         ],
+         "from": 0,
+         "to": 0.3
+        }
+       ]
+      },
+      {
+       "op": {
+        "t": "op 1 only: read database pages",
+        "c": [
+         "facts:measures.details[5]"
+        ]
+       },
+       "sub": {
+        "t": "may come from node 0's page cache",
+        "c": [
+         "facts:measures.details[5]"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "t1",
+         "rows": [
+          "r0db"
+         ],
+         "from": 0.3,
+         "to": 0.65
+        }
+       ]
+      },
+      {
+       "op": {
+        "t": "BEGIN IMMEDIATE: fcntl F_SETLK",
+        "c": [
+         "facts:measures.details[4]"
+        ]
+       },
+       "sub": {
+        "t": "locks in -shm, the WAL write lock last",
+        "c": [
+         "facts:measures.details[4]"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t1",
+         "rows": [
+          "r0shm"
+         ],
+         "from": 0.3,
+         "to": 0.65
+        },
+        {
+         "beat": "t2",
+         "rows": [
+          "r0shm"
+         ],
+         "from": 0,
+         "to": 0.3
+        },
+        {
+         "beat": "t3",
+         "rows": [
+          "r0shm"
+         ],
+         "from": 0,
+         "to": 0.3
+        }
+       ]
+      },
+      {
+       "op": {
+        "t": "COMMIT: write frames to -wal",
+        "c": [
+         "facts:measures.details[4]"
+        ]
+       },
+       "sub": {
+        "t": "2 for most commits; 24 B header + 4 KiB page",
+        "c": [
+         "facts:measures.details[4]"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t1",
+         "rows": [
+          "r0wal"
+         ],
+         "from": 0.65,
+         "to": 0.85
+        },
+        {
+         "beat": "t2",
+         "rows": [
+          "r0wal"
+         ],
+         "from": 0.3,
+         "to": 0.7
+        },
+        {
+         "beat": "t3",
+         "rows": [
+          "r0wal"
+         ],
+         "from": 0.3,
+         "to": 0.7
+        }
+       ]
+      },
+      {
+       "op": {
+        "t": "fdatasync(-wal); unlock -shm",
+        "c": [
+         "facts:measures.details[4]"
+        ]
+       },
+       "sub": "synchronous=full: before COMMIT returns",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t1",
+         "rows": [
+          "r0wal",
+          "r0shm"
+         ],
+         "from": 0.85,
+         "to": 1
+        },
+        {
+         "beat": "t2",
+         "rows": [
+          "r0wal",
+          "r0shm"
+         ],
+         "from": 0.7,
+         "to": 1
+        },
+        {
+         "beat": "t3",
+         "rows": [
+          "r0wal",
+          "r0shm"
+         ],
+         "from": 0.7,
+         "to": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": {
+        "t": "the same commits, own clock",
+        "c": [
+         "facts:measures.details[8]"
+        ]
+       },
+       "sub": {
+        "t": "on r00004.sqlite-wal and -shm",
+        "c": [
+         "facts:measures.details[4]"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t1",
+         "rows": [
+          "r4wal",
+          "r4shm"
+         ]
+        },
+        {
+         "beat": "t2",
+         "rows": [
+          "r4wal",
+          "r4shm"
+         ]
+        },
+        {
+         "beat": "t3",
+         "rows": [
+          "r4wal",
+          "r4shm"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "strip": {
+    "leadW": 70,
+    "rows": [
+     {
+      "color": 0,
+      "lead": {
+       "t": "rank 0:",
+       "c": [
+        "facts:phases[1].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0",
+        "c": [
+         "facts:measures.details[8]"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "op 1",
+        "mono": true,
+        "w": 98,
+        "c": [
+         "facts:measures.op",
+         "facts:measures.details[5]"
+        ],
+        "beats": [
+         "t1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "op 2",
+        "mono": true,
+        "w": 58,
+        "c": [
+         "facts:measures.op"
+        ],
+        "beats": [
+         "t2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "op 3",
+        "mono": true,
+        "w": 72,
+        "c": [
+         "facts:measures.op"
+        ],
+        "beats": [
+         "t3"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "... 196 more",
+        "c": [
+         "computed:200 txns_per_rank - 4 drawn ops = 196"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "op 200",
+        "mono": true,
+        "w": 64,
+        "c": [
+         "facts:measures.op"
+        ],
+        "beats": [
+         "t3"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t1",
+        "c": [
+         "facts:measures.details[8]"
+        ]
+       }
+      ]
+     },
+     {
+      "color": 1,
+      "lead": {
+       "t": "rank 4:",
+       "c": [
+        "facts:phases[1].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0: rank 4's own",
+        "c": [
+         "facts:measures.details[8]"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "op 1",
+        "mono": true,
+        "w": 86,
+        "c": [
+         "facts:measures.op",
+         "facts:measures.details[5]"
+        ],
+        "beats": [
+         "t1"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "op 2",
+        "mono": true,
+        "w": 66,
+        "c": [
+         "facts:measures.op"
+        ],
+        "beats": [
+         "t2"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "op 3",
+        "mono": true,
+        "w": 52,
+        "c": [
+         "facts:measures.op"
+        ],
+        "beats": [
+         "t3"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "... 196 more",
+        "c": [
+         "computed:200 txns_per_rank - 4 drawn ops = 196"
+        ]
+       },
+       {
+        "kind": "span",
+        "t": "op 200",
+        "mono": true,
+        "w": 80,
+        "c": [
+         "facts:measures.op"
+        ],
+        "beats": [
+         "t3"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t1: rank 4's own",
+        "c": [
+         "facts:measures.details[8]"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "note": {
+    "t": "Each green box is one timed span: one transaction, from the clock read before BEGIN IMMEDIATE to the one after COMMIT returns. A database is locked answer rolls back and starts over inside the same span, which share=private never needs, since no other connection holds the database. Op 1 does more work because it also creates the WAL files and reads the database's pages. Box widths only show that spans differ. Gaps between boxes are loop work: in the window t0 to t1, so in ops_per_s, but in no latency. Each rank stops after 200 ops; the duration_s=300 s stonewall would cut it first only if its commits averaged over 1.5 s.",
+    "c": [
+     "facts:measures.op",
+     "facts:metrics[6].read",
+     "facts:measures.details[5]",
+     "facts:phases[1].outside",
+     "facts:metrics[3].read",
+     "computed:duration_s 300 s / txns_per_rank 200 = 1.5 s per commit"
+    ]
+   }
+  },
+  {
+   "num": 3,
+   "phase": 2,
+   "timed": false,
+   "beats": [
+    "v1"
+   ],
+   "title": {
+    "t": "Verify: each rank checks its own database",
+    "c": [
+     "facts:phases[2].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: the check",
+    "c": [
+     "facts:phases[2].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[2].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "db",
+      "indent": 0,
+      "text": "db/  one database per rank"
+     },
+     {
+      "id": "r0db",
+      "indent": 1,
+      "text": "r00000.sqlite  tables"
+     },
+     {
+      "id": "r0wal",
+      "indent": 1,
+      "text": {
+       "t": "r00000.sqlite-wal  200 commits",
+       "c": [
+        "facts:measures.details[4]",
+        "facts:measures.details[7]"
+       ]
+      }
+     },
+     {
+      "id": "r0shm",
+      "indent": 1,
+      "text": {
+       "t": "r00000.sqlite-shm  WAL index",
+       "c": [
+        "facts:measures.details[4]"
+       ]
+      }
+     },
+     {
+      "id": "r13",
+      "indent": 1,
+      "text": "r0000[1-3].sqlite*  ranks 1-3",
+      "dim": true
+     },
+     {
+      "id": "r4db",
+      "indent": 1,
+      "text": "r00004.sqlite  rank 4"
+     },
+     {
+      "id": "r4wal",
+      "indent": 1,
+      "text": {
+       "t": "r00004.sqlite-wal",
+       "c": [
+        "facts:measures.details[5]"
+       ]
+      }
+     },
+     {
+      "id": "r4shm",
+      "indent": 1,
+      "text": {
+       "t": "r00004.sqlite-shm",
+       "c": [
+        "facts:measures.details[5]"
+       ]
+      }
+     },
+     {
+      "id": "r57",
+      "indent": 1,
+      "text": "r0000[5-7].sqlite*  ranks 5-7",
+      "dim": true
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "connect read-only; SELECT identity",
+       "sub": {
+        "t": "open db O_RDONLY and -wal; read header",
+        "c": [
+         "facts:measures.details[11]"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "rows": [
+          "r0db",
+          "r0wal"
+         ],
+         "from": 0,
+         "to": 0.4
+        }
+       ]
+      },
+      {
+       "op": "integrity_check; SELECT counter, rows",
+       "sub": {
+        "t": "4 KiB reads of -wal and db; 200 rows",
+        "c": [
+         "facts:measures.details[11]"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "rows": [
+          "r0wal",
+          "r0db"
+         ],
+         "from": 0.4,
+         "to": 1
+        }
+       ]
+      }
+     ],
+     "lines": [
+      {
+       "t": "reads may come from",
+       "c": [
+        "facts:measures.details[11]"
+       ]
+      },
+      {
+       "t": "node 0's page cache",
+       "c": [
+        "facts:measures.details[11]"
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "the same check of r00004.sqlite",
+       "sub": {
+        "t": "its own read-only connection",
+        "c": [
+         "facts:measures.details[11]"
+        ]
+       },
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "rows": [
+          "r4db",
+          "r4wal"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "Each rank judges its own database through a new read-only connection: the identity row must name its path, integrity_check must say ok, the counter must equal its transactions that landed (200 here), and there must be exactly one row (rank, i) with the seeded body per transaction. A mismatch or a wrong identity row fails the run (verify_mismatch, exit 4). A read that SQLite fails with an IO, open, or lock error fails the run with scenario_error (exit 4). share=private records no semantics[] check.",
+    "c": [
+     "facts:metrics[7].read",
+     "facts:measures.details[11]"
+    ]
+   }
+  },
+  {
+   "num": 4,
+   "phase": 3,
+   "timed": false,
+   "beats": [
+    "d1",
+    "d2"
+   ],
+   "title": {
+    "t": "Teardown: close, then remove db/",
+    "c": [
+     "facts:phases[3].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: after verify",
+    "c": [
+     "facts:phases[3].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[3].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "db",
+      "indent": 0,
+      "text": "db/  rank 0 removes it"
+     },
+     {
+      "id": "r0db",
+      "indent": 1,
+      "text": "r00000.sqlite  rank 0"
+     },
+     {
+      "id": "r0wal",
+      "indent": 1,
+      "text": {
+       "t": "r00000.sqlite-wal  close removes",
+       "c": [
+        "facts:measures.details[7]"
+       ]
+      }
+     },
+     {
+      "id": "r0shm",
+      "indent": 1,
+      "text": {
+       "t": "r00000.sqlite-shm  close removes",
+       "c": [
+        "facts:measures.details[7]"
+       ]
+      }
+     },
+     {
+      "id": "r13",
+      "indent": 1,
+      "text": "r0000[1-3].sqlite*  ranks 1-3",
+      "dim": true
+     },
+     {
+      "id": "r4db",
+      "indent": 1,
+      "text": "r00004.sqlite  rank 4"
+     },
+     {
+      "id": "r4wal",
+      "indent": 1,
+      "text": {
+       "t": "r00004.sqlite-wal  close removes",
+       "c": [
+        "facts:measures.details[7]"
+       ]
+      }
+     },
+     {
+      "id": "r4shm",
+      "indent": 1,
+      "text": {
+       "t": "r00004.sqlite-shm  close removes",
+       "c": [
+        "facts:measures.details[7]"
+       ]
+      }
+     },
+     {
+      "id": "r57",
+      "indent": 1,
+      "text": "r0000[5-7].sqlite*  ranks 5-7",
+      "dim": true
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lanes": [
+      {
+       "op": "close() the connection",
+       "sub": {
+        "t": "SQLite copies -wal in, unlinks -wal, -shm",
+        "c": [
+         "facts:measures.details[7]"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "d1",
+         "rows": [
+          "r0wal",
+          "r0shm",
+          "r0db"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "then: barrier; shutil.rmtree(db/)",
+       "sub": "rank 0 only, after every rank's close",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "d2",
+         "rows": [
+          "db",
+          "r0db",
+          "r13",
+          "r4db",
+          "r57"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "close() the connection",
+       "sub": {
+        "t": "the same for r00004.sqlite",
+        "c": [
+         "facts:measures.details[7]"
+        ]
+       },
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "d1",
+         "rows": [
+          "r4wal",
+          "r4shm",
+          "r4db"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "The close is the last connection to the database, so SQLite copies the -wal frames into it and deletes -wal and -shm. The 200 commits stay under SQLite's auto-checkpoint of 1000 pages, so no commit copied pages earlier. Then all ranks meet at a barrier, and rank 0 alone removes db/ with all 8 databases.",
+    "c": [
+     "facts:measures.details[7]"
+    ]
+   }
+  },
+  {
+   "num": 5,
+   "kind": "meaning",
+   "beats": [
+    "m"
+   ],
+   "title": "What the reported numbers mean",
+   "rows": [
+    {
+     "lead": {
+      "t": "latency p50 / p99",
+      "c": [
+       "facts:metrics[0].name"
+      ]
+     },
+     "text": {
+      "t": "percentiles of every rank's transaction spans (green boxes), pooled: 8 x 200 = 1,600 samples in this example. Lock waits and retries are inside a span; failed commits are not samples.",
+      "c": [
+       "facts:metrics[0].formula",
+       "facts:metrics[0].read",
+       "computed:8 ranks x 200 txns_per_rank = 1600 samples"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "ops_per_s",
+      "c": [
+       "facts:metrics[1].name"
+      ]
+     },
+     "text": {
+      "t": "committed transactions per second over all ranks: total ops over the longest rank window, t0 to t1.",
+      "c": [
+       "facts:metrics[1].formula",
+       "facts:metrics[1].unit"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "bytes, throughput_bps",
+      "c": [
+       "facts:metrics[2].name"
+      ]
+     },
+     "text": {
+      "t": "always 0: SQLite does its own IO, which PRISM does not count.",
+      "c": [
+       "facts:metrics[2].formula",
+       "facts:measures.details[3]"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "exhausted_ranks",
+      "c": [
+       "facts:metrics[3].name"
+      ]
+     },
+     "text": {
+      "t": "at the defaults a rank ends its 200 before duration_s=300 s unless its commits average over 1.5 s, so usually all 8 count and straggler_ratio compares the ranks' durations.",
+      "c": [
+       "facts:metrics[3].read",
+       "computed:duration_s 300 s / txns_per_rank 200 = 1.5 s per commit",
+       "facts:metrics[4].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "errno_counts, retries",
+      "c": [
+       "facts:metrics[5].name",
+       "facts:metrics[6].name"
+      ]
+     },
+     "text": {
+      "t": "OperationalError counts ops whose commit or in-span reconnect SQLite failed. The raw file r<rank>-txn.json counts database is locked retries, 0 under share=private.",
+      "c": [
+       "facts:metrics[5].formula",
+       "facts:metrics[6].read"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

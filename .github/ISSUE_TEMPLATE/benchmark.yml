@@ -1,0 +1,36 @@
+name: Benchmark proposal
+description: Propose a new benchmark, or a change to what a registered scenario measures.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A benchmark models a real workload and names the decision that its numbers inform. It gives a signal that no registered scenario gives through its params or a plan. These are rules B1 and B2 of [REVIEW.md](https://github.com/facebookresearch/prism/blob/main/REVIEW.md#adding-a-benchmark). `prism list --json` lists the registered scenarios, and `prism describe <scenario> --doc` says what each one measures.
+  - type: textarea
+    id: decision
+    attributes:
+      label: The decision it informs
+      description: The choice that its numbers would inform, such as which mount options to use for checkpoint saves, and the workload it models.
+    validations:
+      required: true
+  - type: textarea
+    id: closest-scenario
+    attributes:
+      label: The closest registered scenario
+      description: The registered scenario nearest to this workload, and the signal it misses with any params or in any plan.
+    validations:
+      required: true
+  - type: textarea
+    id: targets
+    attributes:
+      label: Target systems
+      description: The filesystem types and mount configurations it would run on, such as `nfs4` with `vers=4.2`, or a FUSE mount. This issue is public, so leave out host names, IP addresses, and paths that you cannot share.
+    validations:
+      required: true
+  - type: textarea
+    id: op
+    attributes:
+      label: The op it would time
+      description: One op in code terms, such as one `os.rename` of a file into a shared directory, and the durability action that ends it, such as `fsync` or `close`.
+    validations:
+      required: true

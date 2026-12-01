@@ -1,0 +1,26 @@
+schema: prism.plan/v1
+name: git-clone
+intent: measure git clone of a 10,000-file repository on /mnt/shared at 1, 8, and 64 ranks
+targets:
+  shared: /mnt/shared
+defaults:
+  repeat: 3
+jobs:
+  - name: clone
+    scenario: workflow.git_clone
+    target: shared
+    params:
+      num_files: 10000
+      # Rank 0 alone builds the repo, so under the default as-is it is warm on
+      # its node only, and on many nodes the p50 would mix warm and cold nodes.
+      cache: cold
+    matrix:
+      ranks: [1, 8, 64]
+criteria:
+  - job: clone
+    phase: clone
+    metric: latency.p50_ns
+    op: "<="
+    value: 30
+    unit: s
+    aggregate: median

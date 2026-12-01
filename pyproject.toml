@@ -1,0 +1,132 @@
+[build-system]
+# 1.27 is the first hatchling with PEP 639 license-files.
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "prism-storage-bench"
+description = "Filesystem benchmarks for AI research workloads"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE", "src/prism_bench/scenarios/profiles/NOTICE.md"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Operating System :: POSIX",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: System :: Benchmark",
+    "Topic :: System :: Filesystems",
+    "Typing :: Typed",
+]
+dependencies = [
+    "pydantic>=2.11,<3",
+    "PyYAML>=6",
+    "typing_extensions>=4.1; python_version < '3.11'",
+]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+# The floors are the oldest versions that pass the floor check in CONTRIBUTING.md.
+# torch does not depend on numpy, but its object collectives, which DCP uses, call
+# Tensor.numpy().
+torch = [
+    "torch>=2.5.0; python_version < '3.13'",
+    "torch>=2.12.0; python_version >= '3.13'",
+    "numpy>=1.22.0",
+]
+fsspec = ["fsspec>=2024.5.0"]
+dev = ["pytest", "pytest-cov", "pytest-xdist", "hypothesis", "numpy>=1.22.0", "jsonschema", "ruff", "mypy", "types-PyYAML", "fsspec>=2024.5.0", "packaging", "tomli"]
+
+[project.urls]
+Homepage = "https://github.com/facebookresearch/prism"
+Source = "https://github.com/facebookresearch/prism"
+Issues = "https://github.com/facebookresearch/prism/issues"
+
+[project.scripts]
+prism = "prism_bench.__main__:main"
+
+[tool.hatch.version]
+path = "src/prism_bench/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+# Hatchling's default file selection looks for a package or module named after the
+# normalized project name, prism_storage_bench, and the import package is prism_bench
+# (https://hatch.pypa.io/latest/plugins/builder/wheel/#default-file-selection).
+packages = ["src/prism_bench"]
+
+[tool.ruff]
+target-version = "py310"
+# The default exclude skips every directory named dist, src/prism_bench/dist included.
+exclude = []
+# The planted modules of tools/scenario_boundary.py break its rules on purpose.
+extend-exclude = ["tests/fixtures/boundary"]
+
+[tool.ruff.lint]
+extend-select = ["TID251"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"pickle".msg = "frames are JSON; unpickling peer bytes runs arbitrary code"
+
+[tool.mypy]
+strict = true
+# The oldest Python in requires-python, so a newer interpreter still flags what 3.10 lacks.
+python_version = "3.10"
+# The planted modules of tools/scenario_boundary.py break its rules on purpose and
+# call helpers with placeholder arguments.
+exclude = ["^tests/fixtures/boundary/"]
+
+[[tool.mypy.overrides]]
+# torch is an optional extra, absent from the lint environment.
+module = ["torch", "torch.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# fsspec ships no type hints.
+module = ["fsspec", "fsspec.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# The open agent harness of tools/fidelity runs in its own venv, absent from the lint environment.
+module = ["minisweagent", "minisweagent.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+pythonpath = ["tools"]
+markers = [
+    "integration: spawns ranks, mounts beds, or runs rank subprocesses",
+    "gpu: needs torch with a visible CUDA device",
+]
+# Python 3.12 and later warn when os.fork() runs in a process with more than one
+# thread (the os.fork docs). The unit tests run a rank of one as a thread of the
+# test process, so agent.session's fork of its agents and the fork of `Workers`
+# warn there. A rank process starts no thread, so there they do not. pytest-xdist's
+# workers run a thread of their own, so the bare trial of tools/scale_probe.py and
+# the fork of each rank of `run_process_ranks` in tests/support/ranks.py, which
+# multiprocessing makes, warn under them. The bare trial's children only use their
+# socket and exit, and that thread runs no PRISM code. `in_fork` of
+# tests/support/forked.py forks from a test thread so that tracemalloc in the child
+# sees no other thread, and its child only runs the traced block and exits. Only
+# that message from those modules is ignored.
+filterwarnings = [
+    "ignore:This process .* is multi-threaded, use of fork\\(\\) may lead to deadlocks in the child:DeprecationWarning:prism_bench.scenarios.agent",
+    "ignore:This process .* is multi-threaded, use of fork\\(\\) may lead to deadlocks in the child:DeprecationWarning:prism_bench.scenarios.workers",
+    "ignore:This process .* is multi-threaded, use of fork\\(\\) may lead to deadlocks in the child:DeprecationWarning:scale_probe",
+    "ignore:This process .* is multi-threaded, use of fork\\(\\) may lead to deadlocks in the child:DeprecationWarning:support.forked",
+    "ignore:This process .* is multi-threaded, use of fork\\(\\) may lead to deadlocks in the child:DeprecationWarning:multiprocessing.popen_fork",
+]
+
+[tool.coverage.run]
+omit = ["*/prism_bench/__main__.py"]
+# On Python 3.12 and later coverage measures through sys.monitoring (PEP 669), which
+# leaves code outside prism_bench untraced, where its C tracer slowed the collection
+# and the tests of every CI unit shard. Python 3.10 and 3.11 have no sys.monitoring
+# and keep the C tracer, and disable_warnings drops the warning that says so.
+core = "sysmon"
+disable_warnings = ["no-sysmon"]

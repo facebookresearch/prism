@@ -1,0 +1,826 @@
+{
+ "name": "metadata.stat",
+ "style": "seq",
+ "inputs_sha256": "394566c15bc5a086a225483ba5d0d9e0ee033f33ba5c1e1c7a1903e88db69253",
+ "loop_s": 31.1,
+ "checkpoints": [
+  4.9,
+  12.2,
+  19.5,
+  22.8,
+  26.1,
+  29
+ ],
+ "timeline": [
+  {
+   "t0": 0.6,
+   "t1": 1.9,
+   "phase": "setup",
+   "step": "intro"
+  },
+  {
+   "t0": 1.9,
+   "t1": 3.9,
+   "phase": "setup",
+   "step": "1/2"
+  },
+  {
+   "t0": 3.9,
+   "t1": 5.9,
+   "phase": "setup",
+   "step": "2/2"
+  },
+  {
+   "t0": 5.9,
+   "t1": 7.2,
+   "phase": "prepare",
+   "step": "intro"
+  },
+  {
+   "t0": 7.2,
+   "t1": 9.2,
+   "phase": "prepare",
+   "step": "1/3"
+  },
+  {
+   "t0": 9.2,
+   "t1": 11.2,
+   "phase": "prepare",
+   "step": "2/3"
+  },
+  {
+   "t0": 11.2,
+   "t1": 13.2,
+   "phase": "prepare",
+   "step": "3/3"
+  },
+  {
+   "t0": 13.2,
+   "t1": 14.5,
+   "phase": "stat",
+   "step": "intro"
+  },
+  {
+   "t0": 14.5,
+   "t1": 16.5,
+   "phase": "stat",
+   "step": "1/3"
+  },
+  {
+   "t0": 16.5,
+   "t1": 18.5,
+   "phase": "stat",
+   "step": "2/3"
+  },
+  {
+   "t0": 18.5,
+   "t1": 20.5,
+   "phase": "stat",
+   "step": "3/3"
+  },
+  {
+   "t0": 20.5,
+   "t1": 21.8,
+   "phase": "verify",
+   "step": "intro"
+  },
+  {
+   "t0": 21.8,
+   "t1": 23.8,
+   "phase": "verify",
+   "step": "1/1"
+  },
+  {
+   "t0": 23.8,
+   "t1": 25.1,
+   "phase": "teardown",
+   "step": "intro"
+  },
+  {
+   "t0": 25.1,
+   "t1": 27.1,
+   "phase": "teardown",
+   "step": "1/1"
+  }
+ ],
+ "labels": [
+  {
+   "text": "metadata.stat: each rank stats the files it created",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0 and rank 4 on node 1. Ranks 1 to 3 and 5 to 7 make the same calls on their own files at the same time.",
+   "where": "who strip"
+  },
+  {
+   "text": "Every caller is a CPU process: the rank makes each call itself with Python's os module. metadata.stat has no GPU or torch code, starts no thread or child process, and requires nothing.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "In this example the 8 ranks own 80,000 empty files, 10,000 each (files_per_rank=10000, file_size=0, defaults). With stat_peer=0 (default) each rank stats only its own files. Rank 0 and rank 4 are the lowest rank of their node, so they also run the untimed walk before the phase.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:8 ranks x 10,000 files_per_rank = 80,000 files"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "80,000 empty files: 8 ranks x 10,000 (files_per_rank=10000, file_size=0). Paths are under <target>/prism-<run_id>/. Counts are defaults.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    },
+    {
+     "src": "computed:8 ranks x 10,000 files_per_rank = 80,000 files"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 tries the work directory, which the runner made, then makes its own directory rank-00000/.",
+   "where": "caption setup step 1"
+  },
+  {
+   "text": "rank 0 creates and closes its 10,000 empty files; rank 4 creates its own at the same time. Their own node's client made them.",
+   "where": "caption setup step 2"
+  },
+  {
+   "text": "rank 0 lists the 4 directories of node 0's ranks; rank 4 lists the 4 of node 1.",
+   "where": "caption prepare step 1",
+   "sources": [
+    {
+     "src": "computed:4 ranks per node = 4 rank directories listed per node"
+    }
+   ]
+  },
+  {
+   "text": "each node stats its own files in path order, on up to 32 threads once the calls wait. Their attributes may already be in the node's cache.",
+   "where": "caption prepare step 2",
+   "sources": [
+    {
+     "src": "computed:4 ranks per node x 10,000 files per rank = 40,000 size stats per node"
+    }
+   ]
+  },
+  {
+   "text": "a barrier and an agreement, then each rank reads its own clock (t0); the stat phase has no aligned start.",
+   "where": "caption prepare step 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "op 1: rank 0 stats its first file; the stopwatch runs around the stat alone, and the reply can come from node 0's attribute cache.",
+   "where": "caption stat step 1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "ops 2 to 10,000 repeat it; building each path is inside the phase window but outside every op's stopwatch.",
+   "where": "caption stat step 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "each rank reads t1 after its last op, on its own clock.",
+   "where": "caption stat step 3"
+  },
+  {
+   "text": "rank 0 lists its directory and stats each file for its size; a mismatch fails the run with verify_mismatch.",
+   "where": "caption verify step 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "each rank unlinks its own files and removes its directory.",
+   "where": "caption teardown step 1"
+  },
+  {
+   "text": "All stages shown. One timed op = one os.stat of one file. Setup, the walk before the phase, verify, and teardown are untimed.",
+   "where": "caption final",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "now",
+   "where": "legend"
+  },
+  {
+   "text": "metadata call",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "reply: attributes come back",
+   "where": "legend",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "lane r0 caller"
+  },
+  {
+   "text": "attribute cache of node 0",
+   "where": "lane ac0",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "ranks 1 to 3 too",
+   "where": "node 0 note"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "lane r4 caller"
+  },
+  {
+   "text": "attribute cache of node 1",
+   "where": "lane ac4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "ranks 5 to 7 too",
+   "where": "node 1 note"
+  },
+  {
+   "text": "node 0",
+   "where": "node box"
+  },
+  {
+   "text": "node 1",
+   "where": "node box"
+  },
+  {
+   "text": "the --target mount under test",
+   "where": "server box",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[1]"
+    }
+   ]
+  },
+  {
+   "text": "drawn as one mount both nodes see (NFS, Lustre)",
+   "where": "server box",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[1]"
+    }
+   ]
+  },
+  {
+   "text": "SETUP · untimed · each rank creates its own 10,000 files",
+   "where": "phase band setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "before any clock runs, each rank creates the files it will stat.",
+   "where": "caption setup intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "the runner made the work directory; every rank gets EEXIST, then makes its own directory",
+   "where": "row note setup 1"
+  },
+  {
+   "text": "mkdir(prism-<run_id>): EEXIST; mkdir(rank-00000)",
+   "where": "row setup 1"
+  },
+  {
+   "text": "mode 0644, then close; file_size=0, so no write; then f0000001 to f0009999",
+   "where": "row note setup 2"
+  },
+  {
+   "text": "open(rank-00000/f0000000, O_WRONLY|O_CREAT|O_EXCL)",
+   "where": "row setup 2"
+  },
+  {
+   "text": "rank 4: the same in rank-00004/",
+   "where": "row setup 2 (concurrent)"
+  },
+  {
+   "text": "PREPARE · untimed · each node walks its own rank directories",
+   "where": "phase band prepare",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:measures.details[9]"
+    }
+   ]
+  },
+  {
+   "text": "cache=as-is: nothing is evicted. The lowest rank of each node lists its rank directories, then stats their files in sorted path order, on up to 32 threads once the stats wait.",
+   "where": "caption prepare intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:measures.details[9]"
+    }
+   ]
+  },
+  {
+   "text": "the lowest rank of each node lists its own ranks' directories first",
+   "where": "row note prepare 1",
+   "sources": [
+    {
+     "src": "computed:4 ranks per node = 4 rank directories listed per node"
+    }
+   ]
+  },
+  {
+   "text": "scandir rank-00000/ to rank-00003/",
+   "where": "row prepare 1",
+   "sources": [
+    {
+     "src": "computed:4 ranks per node = 4 rank directories listed per node"
+    }
+   ]
+  },
+  {
+   "text": "rank 4: its 4 rank directories",
+   "where": "row prepare 1 (concurrent)",
+   "sources": [
+    {
+     "src": "computed:4 ranks per node = 4 rank directories listed per node"
+    }
+   ]
+  },
+  {
+   "text": "each node created its own files in setup, so its attribute cache may serve the replies",
+   "where": "row note prepare 2",
+   "sources": [
+    {
+     "src": "computed:4 ranks per node x 10,000 files per rank = 40,000 size stats per node"
+    }
+   ]
+  },
+  {
+   "text": "stat ranks 0 to 3's 40,000 files",
+   "where": "row prepare 2",
+   "sources": [
+    {
+     "src": "computed:4 ranks per node x 10,000 files per rank = 40,000 size stats per node"
+    }
+   ]
+  },
+  {
+   "text": "rank 4: its node's 40,000",
+   "where": "row prepare 2 (concurrent)",
+   "sources": [
+    {
+     "src": "computed:4 ranks per node x 10,000 files per rank = 40,000 size stats per node"
+    }
+   ]
+  },
+  {
+   "text": "The files are empty, so the page-cache measure samples none. Barrier, agreement, then each rank reads its own clock: t0. No aligned start here.",
+   "where": "row prepare 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "STAT · timed · 1 op = one os.stat of one file",
+   "where": "phase band stat",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "each rank stats its own 10,000 files in index order; one stat is one timed op.",
+   "where": "caption stat intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "the reply can come from node 0's attribute cache while its entry is valid, as the mount options allow; else the client asks the server",
+   "where": "row note stat 1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "stat(rank-00000/f0000000)",
+   "where": "row stat 1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "stat(rank-00004/f0000000)",
+   "where": "row stat 1 (concurrent)",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "the path is built between spans: in the window, in no op span",
+   "where": "row note stat 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "stat f0000001 … f0009999 (ops 2 to 10,000)",
+   "where": "row stat 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    }
+   ]
+  },
+  {
+   "text": "After op 10,000 each rank reads its own clock: t1. No stonewall (duration_s=null, default).",
+   "where": "row stat 3"
+  },
+  {
+   "text": "VERIFY · untimed · check the rank's own files",
+   "where": "phase band verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "after the clocks stop, each rank checks that its files are as setup made them.",
+   "where": "caption verify intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "each must be a regular file of 0 bytes; file_size=0, so nothing is read",
+   "where": "row note verify 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "scandir(rank-00000/); stat each of 10,000 files",
+   "where": "row verify 1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].outside"
+    }
+   ]
+  },
+  {
+   "text": "TEARDOWN · untimed · remove the files",
+   "where": "phase band teardown",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "each rank removes the files it created.",
+   "where": "caption teardown intro",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "by name, no listing; the runner then removes prism-<run_id>",
+   "where": "row note teardown 1"
+  },
+  {
+   "text": "unlink f0000000 … f0009999; rmdir(rank-00000)",
+   "where": "row teardown 1"
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "server tree"
+  },
+  {
+   "text": "├ rank-00000/ 10,000 files",
+   "where": "server tree"
+  },
+  {
+   "text": "rank 0, node 0",
+   "where": "server tree"
+  },
+  {
+   "text": "├ rank-00001/ … rank-00003/",
+   "where": "server tree"
+  },
+  {
+   "text": "node 0",
+   "where": "server tree"
+  },
+  {
+   "text": "├ rank-00004/ 10,000 files",
+   "where": "server tree"
+  },
+  {
+   "text": "rank 4, node 1",
+   "where": "server tree"
+  },
+  {
+   "text": "└ rank-00005/ … rank-00007/",
+   "where": "server tree"
+  },
+  {
+   "text": "node 1",
+   "where": "server tree"
+  },
+  {
+   "text": "files f0000000 … f0009999",
+   "where": "server tree"
+  },
+  {
+   "text": "0 bytes each",
+   "where": "server tree"
+  },
+  {
+   "text": "untimed",
+   "where": "bracket setup",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket prepare",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:measures.details[9]"
+    }
+   ]
+  },
+  {
+   "text": "TIMED",
+   "where": "stopwatch stat",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "1 op = 1 stat",
+   "where": "stopwatch stat",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket verify",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "bracket teardown",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "computed:8 ranks x 10,000 files_per_rank = 80,000 files"
+    }
+   ]
+  },
+  {
+   "text": "stats per second over all ranks: 80,000 here / the longest rank window (t0 to t1). Without stat_peer each stat can be served by the client attribute cache, as the mount options allow, so the rate can reflect that cache more than the server.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "computed:8 ranks x 10,000 files_per_rank = 80,000 files"
+    }
+   ]
+  },
+  {
+   "text": "latency p50_ns, p99_ns",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "computed:8 ranks x 10,000 files_per_rank = 80,000 files"
+    }
+   ]
+  },
+  {
+   "text": "one sample = one os.stat; 80,000 pooled samples, so exact.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "computed:8 ranks x 10,000 files_per_rank = 80,000 files"
+    }
+   ]
+  },
+  {
+   "text": "herd_ratio",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2]"
+    }
+   ]
+  },
+  {
+   "text": "median first-op latency / median latency; here the ranks start apart, so it shows first-op warm-up.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2]"
+    }
+   ]
+  },
+  {
+   "text": "bytes",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "0: a stat moves no file data.",
+   "where": "numbers box",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    }
+   ]
+  },
+  {
+   "text": "Not drawn: stat_peer=k, where rank r stats the files of rank (r+k) mod 8 in <target>/prism-stat-<run_id>, and hot=true, phase open, where every rank opens and closes shared/hot, all starting at one instant.",
+   "where": "footer",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  }
+ ]
+}

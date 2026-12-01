@@ -1,0 +1,31 @@
+{
+  "scenarios": [
+    "data.write",
+    "metadata.create"
+  ],
+  "targets": [
+    "/mnt/filer/prism"
+  ],
+  "ranks": {
+    "min": 16,
+    "max": 16
+  },
+  "criteria": [],
+  "params": {
+    "metadata.create": {
+      "file_size": {
+        "max": 0
+      },
+      "duration_s": {
+        "min": 30,
+        "max": 30
+      }
+    },
+    "data.write": {
+      "file_size": {
+        "min": 1073741824,
+        "max": 1073741824
+      }
+    }
+  }
+}

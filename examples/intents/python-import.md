@@ -1,0 +1,1 @@
+measure how long python takes to import torch from the venv /mnt/shared/venv, whose interpreter is /mnt/shared/venv/bin/python, at 1, 8, and 64 ranks, 3 times each, with /mnt/shared/prism as the work directory. The median import must finish within 10 seconds.

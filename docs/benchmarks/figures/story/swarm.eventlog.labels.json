@@ -1,0 +1,1206 @@
+{
+ "name": "swarm.eventlog",
+ "style": "story",
+ "inputs_sha256": "fa31fce2858a6fc38fd4e7267ac65ddd5dbec25ab50bc8a9516468cc5993dd24",
+ "loop_s": 36,
+ "checkpoints": [
+  1.8,
+  4.8,
+  7.5,
+  10.3,
+  13.3,
+  16.5,
+  19.5,
+  22.5,
+  25.5,
+  28.5,
+  31.3,
+  34.3
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 3.5,
+   "beat": "s1"
+  },
+  {
+   "t0": 3.5,
+   "t1": 6,
+   "beat": "s2"
+  },
+  {
+   "t0": 6,
+   "t1": 9,
+   "beat": "a1"
+  },
+  {
+   "t0": 9,
+   "t1": 11.5,
+   "beat": "a2"
+  },
+  {
+   "t0": 11.5,
+   "t1": 15,
+   "beat": "sl"
+  },
+  {
+   "t0": 15,
+   "t1": 18,
+   "beat": "p1"
+  },
+  {
+   "t0": 18,
+   "t1": 21,
+   "beat": "q1"
+  },
+  {
+   "t0": 21,
+   "t1": 24,
+   "beat": "q2"
+  },
+  {
+   "t0": 24,
+   "t1": 27,
+   "beat": "aw"
+  },
+  {
+   "t0": 27,
+   "t1": 30,
+   "beat": "vf"
+  },
+  {
+   "t0": 30,
+   "t1": 32.5,
+   "beat": "td"
+  },
+  {
+   "t0": 32.5,
+   "t1": 36,
+   "beat": "m"
+  }
+ ],
+ "labels": [
+  {
+   "text": "swarm.eventlog: what one run does, panel by panel",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Rank 0 appends records to stream w000000 and seals them into segments, and rank 1 on node 1 reads each sealed segment. Purple marks the writer, blue the consumer. All values are defaults.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 2 ranks = 2 nodes × 1 rank per node, the job this figure draws.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[2]"
+    }
+   ]
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0, the one writer, which writes stream w000000, and rank 1 on node 1, the one consumer (consumers=1), which reads that stream.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(2, 1, 1, 'cross_node') gives [1]: rank 1 on node 1 consumes and rank 0 on node 0 writes stream 0"
+    }
+   ]
+  },
+  {
+   "text": "Every caller is a CPU process: the rank makes its own writev, fsync, rename, stat, open, and read calls from Python. swarm.eventlog needs no GPU or torch (requires is empty). At writers_per_rank=1, the default, the writer rank is the writer itself and forks no process.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "Roles: consumers, by default 1 on nodes of 1 rank and 2 on larger nodes, take the last rank of each node in turn from the last node, here rank 1, and every other rank writes one stream. Under placement=cross_node the consumer reads only streams of writers on other nodes. The barrier of teardown is a TCP message through rank 0, not a file call.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "computed:evaluator_ranks(2, 1, 1, 'cross_node') gives [1]: rank 1 on node 1 consumes and rank 0 on node 0 writes stream 0"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "caller box",
+   "where": "legend"
+  },
+  {
+   "text": "storage under test (--target)",
+   "where": "legend"
+  },
+  {
+   "text": "call or write",
+   "where": "legend"
+  },
+  {
+   "text": "read: data back",
+   "where": "legend"
+  },
+  {
+   "text": "timed span",
+   "where": "legend"
+  },
+  {
+   "text": "untimed",
+   "where": "legend"
+  },
+  {
+   "text": "1 Setup, untimed. Every rank writes, reads back, and unlinks a 4 KiB O_DIRECT probe file in <target>/.",
+   "where": "caption s1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "1 Setup: rank 0 makes streams/w000000/, an empty manifest, and 000000.open, whose fd it holds. Both ranks plan the record lengths.",
+   "where": "caption s2"
+  },
+  {
+   "text": "2 append, timed: each record is one op, one writev of header, payload, and newline through the held fd, about 1.7 KB on average.",
+   "where": "caption a1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "computed:stream 0's first 300,000 planned records hold 508,751,705 B, a mean of 1,696 B"
+    }
+   ]
+  },
+  {
+   "text": "2 append: between ops rank 0 sleeps until the next record is due, 1 ms apart (records_per_s=1000). No flush (flush=none).",
+   "where": "caption a2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "3 seal, timed: at 4 MiB rank 0 fsyncs, closes, renames <k>.open to <k>.seg, appends a 53-byte line to the manifest, and creates <k+1>.open.",
+   "where": "caption sl",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "4 poll, timed: every 100 ms rank 1 stats the manifest, and when it grew it opens it and reads the new bytes. Each look is one op.",
+   "where": "caption p1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "5 query, timed: for each new seal line rank 1 opens <k>.seg, reads it to the end, and closes it. Each read is one op.",
+   "where": "caption q1",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "5 query: outside the span rank 1 compares the read with the records its line names, then sleeps until the next pass.",
+   "where": "caption q2",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].outside"
+    }
+   ]
+  },
+  {
+   "text": "6 After the 300 s window, untimed: rank 0 seals the rest as 000121.seg and writes done, 122; rank 1 reads the last seal.",
+   "where": "caption aw",
+   "sources": [
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "6 Verify, untimed. Rank 0 reads its stream back whole, then gathers rank 1's reads over TCP and records two checks.",
+   "where": "caption vf",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "7 Teardown, untimed. Both ranks meet at a barrier, then rank 0 removes streams/.",
+   "where": "caption td",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].span"
+    }
+   ]
+  },
+  {
+   "text": "8 What the numbers mean: each phase has its own latency, and all four share the window of phase append.",
+   "where": "caption m",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[3]"
+    }
+   ]
+  },
+  {
+   "text": "All panels at once (motion reduced). 1 setup; 2 to 5 the timed phases append, seal, poll, and query; 6 the work after the window, then verify; 7 teardown; 8 what the numbers mean.",
+   "where": "caption (reduced motion)"
+  },
+  {
+   "text": "shared by all nodes, such as NFS, Lustre",
+   "where": "panel 1 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/",
+   "where": "panel 1 root"
+  },
+  {
+   "text": ".prism-direct-probe-*  setup",
+   "where": "panel 1 row probe"
+  },
+  {
+   "text": "prism-<run_id>/",
+   "where": "panel 1 row run"
+  },
+  {
+   "text": "streams/w000000/",
+   "where": "panel 1 row streams"
+  },
+  {
+   "text": "manifest  empty",
+   "where": "panel 1 row manifest"
+  },
+  {
+   "text": "000000.open  fd held",
+   "where": "panel 1 row open"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 1 caller 0"
+  },
+  {
+   "text": "the one writer",
+   "where": "panel 1 caller 0 line 0"
+  },
+  {
+   "text": "rank 1 · CPU process · node 1",
+   "where": "panel 1 caller 1"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 1 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "O_DIRECT probe: write, read, unlink",
+   "where": "panel 1 lane 0 syscalls"
+  },
+  {
+   "text": "4 KiB, every rank, then mount type to rank 0",
+   "where": "panel 1 lane 0 target"
+  },
+  {
+   "text": "mkdir, create manifest (O_EXCL)",
+   "where": "panel 1 lane 1 syscalls"
+  },
+  {
+   "text": "one directory per stream",
+   "where": "panel 1 lane 1 target"
+  },
+  {
+   "text": "create 000000.open (O_EXCL)",
+   "where": "panel 1 lane 2 syscalls"
+  },
+  {
+   "text": "the fd stays open: writer_fd=held",
+   "where": "panel 1 lane 2 target"
+  },
+  {
+   "text": "O_DIRECT probe: write, read, unlink",
+   "where": "panel 1 lane 3 syscalls"
+  },
+  {
+   "text": "its own probe file",
+   "where": "panel 1 lane 3 target"
+  },
+  {
+   "text": "Also untimed: a local filesystem on 2 nodes stops the run (exit 2). Each rank checks that its plan fits a quarter of its memory share.",
+   "where": "panel 1 note",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[4]"
+    }
+   ]
+  },
+  {
+   "text": "Setup",
+   "where": "panel 1 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 1 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "shared by all nodes, such as NFS, Lustre",
+   "where": "panel 2 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/",
+   "where": "panel 2 root"
+  },
+  {
+   "text": "prism-<run_id>/",
+   "where": "panel 2 row run"
+  },
+  {
+   "text": "streams/w000000/",
+   "where": "panel 2 row streams"
+  },
+  {
+   "text": "manifest  53 B per seal",
+   "where": "panel 2 row manifest"
+  },
+  {
+   "text": "<k>.seg   sealed, 4 MiB",
+   "where": "panel 2 row seg",
+   "sources": [
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "<k>.open  open segment",
+   "where": "panel 2 row open"
+  },
+  {
+   "text": "done      after the window",
+   "where": "panel 2 row done"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 2 caller 0"
+  },
+  {
+   "text": "inside one op's span",
+   "where": "panel 2 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "writev(fd, header, payload, \\n)",
+   "where": "panel 2 lane 0 syscalls"
+  },
+  {
+   "text": "one record into <k>.open, held fd, no flush",
+   "where": "panel 2 lane 0 target"
+  },
+  {
+   "text": "rank 0:",
+   "where": "panel 2 strip 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 2 strip 0 seg 0"
+  },
+  {
+   "text": "rec 0",
+   "where": "panel 2 strip 0 seg 1"
+  },
+  {
+   "text": "wait",
+   "where": "panel 2 strip 0 seg 2"
+  },
+  {
+   "text": "rec 1",
+   "where": "panel 2 strip 0 seg 3"
+  },
+  {
+   "text": "wait",
+   "where": "panel 2 strip 0 seg 4"
+  },
+  {
+   "text": "rec 2",
+   "where": "panel 2 strip 0 seg 5"
+  },
+  {
+   "text": "... 300,000 records in 300 s",
+   "where": "panel 2 strip 0 seg 6",
+   "sources": [
+    {
+     "src": "computed:1000 records/s * 300 s = 300,000"
+    }
+   ]
+  },
+  {
+   "text": "t1",
+   "where": "panel 2 strip 0 seg 7"
+  },
+  {
+   "text": "Each green box is one append. The wait before each record is outside every span. A seal, panel 3, follows the append that brings the open segment to 4 MiB. Rank 1 records no append op; its looks and reads share this window.",
+   "where": "panel 2 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].outside"
+    }
+   ]
+  },
+  {
+   "text": "Phase append: the writer's timed appends",
+   "where": "panel 2 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: one span per record",
+   "where": "panel 2 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "shared by all nodes, such as NFS, Lustre",
+   "where": "panel 3 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/",
+   "where": "panel 3 root"
+  },
+  {
+   "text": "prism-<run_id>/",
+   "where": "panel 3 row run"
+  },
+  {
+   "text": "streams/w000000/",
+   "where": "panel 3 row streams"
+  },
+  {
+   "text": "manifest  53 B per seal",
+   "where": "panel 3 row manifest"
+  },
+  {
+   "text": "<k>.seg   sealed, 4 MiB",
+   "where": "panel 3 row seg",
+   "sources": [
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "<k>.open  open segment",
+   "where": "panel 3 row open"
+  },
+  {
+   "text": "done      after the window",
+   "where": "panel 3 row done"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 3 caller 0"
+  },
+  {
+   "text": "about every 2.5 s",
+   "where": "panel 3 caller 0 line 0",
+   "sources": [
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "inside one op's span",
+   "where": "panel 3 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "fsync, close; rename to <k>.seg",
+   "where": "panel 3 lane 0 syscalls"
+  },
+  {
+   "text": "the segment becomes immutable",
+   "where": "panel 3 lane 0 target"
+  },
+  {
+   "text": "open manifest O_APPEND, write, close",
+   "where": "panel 3 lane 1 syscalls"
+  },
+  {
+   "text": "one 53-byte seal line, no flush",
+   "where": "panel 3 lane 1 target"
+  },
+  {
+   "text": "create <k+1>.open (O_EXCL)",
+   "where": "panel 3 lane 2 syscalls"
+  },
+  {
+   "text": "the next open segment, fd held",
+   "where": "panel 3 lane 2 target"
+  },
+  {
+   "text": "One seal is one op of phase seal, with its own latency, so the append latency never holds a seal. 121 seals fall in this example's window.",
+   "where": "panel 3 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:phases[2].outside"
+    },
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "Phase seal: one timed seal",
+   "where": "panel 3 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: one span per seal",
+   "where": "panel 3 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    }
+   ]
+  },
+  {
+   "text": "shared by all nodes, such as NFS, Lustre",
+   "where": "panel 4 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/",
+   "where": "panel 4 root"
+  },
+  {
+   "text": "prism-<run_id>/",
+   "where": "panel 4 row run"
+  },
+  {
+   "text": "streams/w000000/",
+   "where": "panel 4 row streams"
+  },
+  {
+   "text": "manifest  53 B per seal",
+   "where": "panel 4 row manifest"
+  },
+  {
+   "text": "<k>.seg   sealed, 4 MiB",
+   "where": "panel 4 row seg",
+   "sources": [
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "<k>.open  open segment",
+   "where": "panel 4 row open"
+  },
+  {
+   "text": "done      after the window",
+   "where": "panel 4 row done"
+  },
+  {
+   "text": "rank 1 · CPU process · node 1",
+   "where": "panel 4 caller 0"
+  },
+  {
+   "text": "one pass each 100 ms",
+   "where": "panel 4 caller 0 line 0"
+  },
+  {
+   "text": "inside one op's span",
+   "where": "panel 4 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "stat(manifest)",
+   "where": "panel 4 lane 0 syscalls"
+  },
+  {
+   "text": "may be node 1's cached attributes",
+   "where": "panel 4 lane 0 target"
+  },
+  {
+   "text": "grew: open, pread new bytes, close",
+   "where": "panel 4 lane 1 syscalls"
+  },
+  {
+   "text": "takes whole 53-byte seal lines only",
+   "where": "panel 4 lane 1 target"
+  },
+  {
+   "text": "rank 1:",
+   "where": "panel 4 strip 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 4 strip 0 seg 0"
+  },
+  {
+   "text": "look",
+   "where": "panel 4 strip 0 seg 1"
+  },
+  {
+   "text": "sleep",
+   "where": "panel 4 strip 0 seg 2"
+  },
+  {
+   "text": "look",
+   "where": "panel 4 strip 0 seg 3"
+  },
+  {
+   "text": "read",
+   "where": "panel 4 strip 0 seg 4"
+  },
+  {
+   "text": "judge, sleep",
+   "where": "panel 4 strip 0 seg 5"
+  },
+  {
+   "text": "look",
+   "where": "panel 4 strip 0 seg 6"
+  },
+  {
+   "text": "... to 300 s",
+   "where": "panel 4 strip 0 seg 7"
+  },
+  {
+   "text": "t1",
+   "where": "panel 4 strip 0 seg 8"
+  },
+  {
+   "text": "A look that finds the same size reads nothing. Reads are ops of phase query, panel 5, in the same window.",
+   "where": "panel 4 note"
+  },
+  {
+   "text": "Phase poll: the consumer's timed looks",
+   "where": "panel 4 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: one span per look",
+   "where": "panel 4 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "shared by all nodes, such as NFS, Lustre",
+   "where": "panel 5 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/",
+   "where": "panel 5 root"
+  },
+  {
+   "text": "prism-<run_id>/",
+   "where": "panel 5 row run"
+  },
+  {
+   "text": "streams/w000000/",
+   "where": "panel 5 row streams"
+  },
+  {
+   "text": "manifest  53 B per seal",
+   "where": "panel 5 row manifest"
+  },
+  {
+   "text": "<k>.seg   sealed, 4 MiB",
+   "where": "panel 5 row seg",
+   "sources": [
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "<k>.open  open segment",
+   "where": "panel 5 row open"
+  },
+  {
+   "text": "done      after the window",
+   "where": "panel 5 row done"
+  },
+  {
+   "text": "rank 1 · CPU process · node 1",
+   "where": "panel 5 caller 0"
+  },
+  {
+   "text": "inside one op's span",
+   "where": "panel 5 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "open(<k>.seg), readv to end, close",
+   "where": "panel 5 lane 0 syscalls"
+  },
+  {
+   "text": "about 4 MiB from the server",
+   "where": "panel 5 lane 0 target",
+   "sources": [
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "The comparison with the records runs between ops, outside every span, so the consumer keeps no segment. A read whose open raised ENOENT fails its op, and its line waits for the next pass.",
+   "where": "panel 5 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].outside"
+    }
+   ]
+  },
+  {
+   "text": "Phase query: the consumer's timed reads",
+   "where": "panel 5 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: one span per segment read",
+   "where": "panel 5 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "shared by all nodes, such as NFS, Lustre",
+   "where": "panel 6 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/",
+   "where": "panel 6 root"
+  },
+  {
+   "text": "prism-<run_id>/",
+   "where": "panel 6 row run"
+  },
+  {
+   "text": "streams/w000000/",
+   "where": "panel 6 row streams"
+  },
+  {
+   "text": "manifest  53 B per seal",
+   "where": "panel 6 row manifest"
+  },
+  {
+   "text": "<k>.seg   sealed, 4 MiB",
+   "where": "panel 6 row seg",
+   "sources": [
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "<k>.open  open segment",
+   "where": "panel 6 row open"
+  },
+  {
+   "text": "done      after the window",
+   "where": "panel 6 row done"
+  },
+  {
+   "text": "rank 1 · CPU process · node 1",
+   "where": "panel 6 caller 0"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 6 caller 1"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 6 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].timed"
+    }
+   ]
+  },
+  {
+   "text": "after the window: read the last seal",
+   "where": "panel 6 lane 0 syscalls"
+  },
+  {
+   "text": "until done's count is read or 120 s",
+   "where": "panel 6 lane 0 target"
+  },
+  {
+   "text": "seal 000121; write done by rename",
+   "where": "panel 6 lane 1 syscalls"
+  },
+  {
+   "text": "after the window: done holds 122",
+   "where": "panel 6 lane 1 target",
+   "sources": [
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "read manifest, done; list directory",
+   "where": "panel 6 lane 2 syscalls"
+  },
+  {
+   "text": "lines in order, done holds 122",
+   "where": "panel 6 lane 2 target"
+  },
+  {
+   "text": "read all 122 segments whole",
+   "where": "panel 6 lane 3 syscalls"
+  },
+  {
+   "text": "node 0, maybe its page cache",
+   "where": "panel 6 lane 3 target"
+  },
+  {
+   "text": "Then rank 0 gathers rank 1's judgements over TCP and records close_to_open, which NFS, Lustre, and local filesystems promise, and visible_within_timeout, which none promises. A promised violation fails the run (verify_mismatch, exit 4).",
+   "where": "panel 6 note"
+  },
+  {
+   "text": "After the window, then verify",
+   "where": "panel 6 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: checks, not in rate",
+   "where": "panel 6 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].timed"
+    }
+   ]
+  },
+  {
+   "text": "shared by all nodes, such as NFS, Lustre",
+   "where": "panel 7 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/",
+   "where": "panel 7 root"
+  },
+  {
+   "text": "prism-<run_id>/",
+   "where": "panel 7 row run"
+  },
+  {
+   "text": "streams/w000000/",
+   "where": "panel 7 row streams"
+  },
+  {
+   "text": "manifest  53 B per seal",
+   "where": "panel 7 row manifest"
+  },
+  {
+   "text": "<k>.seg   sealed, 4 MiB",
+   "where": "panel 7 row seg",
+   "sources": [
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "<k>.open  open segment",
+   "where": "panel 7 row open"
+  },
+  {
+   "text": "done      after the window",
+   "where": "panel 7 row done"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 7 caller 0"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 7 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].timed"
+    }
+   ]
+  },
+  {
+   "text": "barrier, then remove streams/",
+   "where": "panel 7 lane 0 syscalls"
+  },
+  {
+   "text": "every segment, the manifest, done",
+   "where": "panel 7 lane 0 target"
+  },
+  {
+   "text": "Rank 1 removes nothing. After a passing run the runner removes prism-<run_id>/.",
+   "where": "panel 7 note"
+  },
+  {
+   "text": "Teardown",
+   "where": "panel 7 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 7 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[6].timed"
+    }
+   ]
+  },
+  {
+   "text": "append latency",
+   "where": "meaning 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].name"
+    }
+   ]
+  },
+  {
+   "text": "p50 / p99 of the appends (green boxes of panel 2): one record's writev. About 300,000 samples per writer in this example. Lower is better.",
+   "where": "meaning 0 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[0].read"
+    },
+    {
+     "src": "computed:1000 records/s * 300 s = 300,000"
+    }
+   ]
+  },
+  {
+   "text": "seal latency",
+   "where": "meaning 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].name"
+    }
+   ]
+  },
+  {
+   "text": "one seal: fsync, close, rename, the manifest line, and the next create. 121 samples here, so a p99 is defined.",
+   "where": "meaning 1 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].read"
+    },
+    {
+     "src": "computed:4,194,304 B is segment_bytes (4 MiB); stream 0 seals after the append that reaches it, 121 times in 300,000 records (508,751,705 B), then once more after the window for the last 973,243 B"
+    }
+   ]
+  },
+  {
+   "text": "poll, query latency",
+   "where": "meaning 2 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].name"
+    }
+   ]
+  },
+  {
+   "text": "one manifest look and one whole segment read on node 1; failed ones count in errno_counts.",
+   "where": "meaning 2 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].formula"
+    },
+    {
+     "src": "explain.json:metrics[2].read"
+    }
+   ]
+  },
+  {
+   "text": "segment delay",
+   "where": "meaning 3 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4].name"
+    }
+   ]
+  },
+  {
+   "text": "hazards.segments of phase append: an upper bound from the start of a seal's manifest line to the end of the look that first read it.",
+   "where": "meaning 3 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[4].formula"
+    }
+   ]
+  },
+  {
+   "text": "semantics[]",
+   "where": "meaning 4 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[6].name"
+    }
+   ]
+  },
+  {
+   "text": "close_to_open (a short, zero-filled, or mismatched read) and visible_within_timeout (a seal not read by the consumer's deadline).",
+   "where": "meaning 4 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[6]"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "panel 8 title"
+  },
+  {
+   "text": "Defaults: consumers=1, writer_fd=held, flush=none, records_per_s=1000, record_median=1 KiB, record_sigma=1.0, segment_bytes=4 MiB, poll=stat, poll_interval_ms=100, duration_s=300, timeout_s=120. Paths are under <target>/prism-<run_id>/streams/w000000/. Not drawn: writer_fd=close, flush and flush_every, records_per_call, think_profile, seal_interval_s, poll=reopen, consume=tail, compact, writers_per_rank, more consumers, placement=same_node.",
+   "where": "footer"
+  }
+ ]
+}

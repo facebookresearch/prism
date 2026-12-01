@@ -1,0 +1,169 @@
+{
+  "$defs": {
+    "PolicyFile": {
+      "additionalProperties": false,
+      "description": "One cgroup file of a level: `exists`, whether the file is there, and\n`text`, its first line, null when the file exists but could not be read or\ndoes not exist.",
+      "properties": {
+        "exists": {
+          "title": "Exists",
+          "type": "boolean"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Text"
+        }
+      },
+      "required": [
+        "exists",
+        "text"
+      ],
+      "title": "PolicyFile",
+      "type": "object"
+    },
+    "PolicyLevel": {
+      "additionalProperties": false,
+      "description": "One cgroup on the path from the host's root cgroup to a job's cgroup\nnamespace root: its `path` from the host root, `/` for the root, `shared`,\nwhether a populated cgroup other than the one on that path sits below it,\nnull when the collector cannot tell, and its four files, each `text` in\nthe file's own format.",
+      "properties": {
+        "cpu.max": {
+          "$ref": "#/$defs/PolicyFile"
+        },
+        "cpu.max.burst": {
+          "$ref": "#/$defs/PolicyFile"
+        },
+        "cpu.weight": {
+          "$ref": "#/$defs/PolicyFile"
+        },
+        "cpuset.cpus.effective": {
+          "$ref": "#/$defs/PolicyFile"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "shared": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Shared"
+        }
+      },
+      "required": [
+        "path",
+        "shared",
+        "cpu.max",
+        "cpu.max.burst",
+        "cpuset.cpus.effective",
+        "cpu.weight"
+      ],
+      "title": "PolicyLevel",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The `prism.cpu_policy/v1` document that a collector prints for `node`:\n`read_from` and `read_to`, a time at or before it read the first file and\none at or after it read the last, on the node's wall clock, which PRISM\nconverts to the record's clock, `identity`, an opaque map that names what\nthe levels belong to, such as a container and its start time, which PRISM\nonly compares for equality, `levels`, from the host's root cgroup down to\nthe job's cgroup namespace root or on below it to the job's own cgroup,\nor to the job's own cgroup where the job sees every cgroup above it, and\n`root_inode`, the inode number of the last level's directory, null when\nthe collector could not read it. `unchanged_since_ns`, optional, in ns\nsince the Unix epoch on the node's wall clock, states that no limit the\nlevels report, a level's `cpu.max`, `cpu.max.burst`, or\n`cpuset.cpus.effective`, has changed since then, and `stability_source`\nnames the authority the collector took it from, such as a scheduler that\nfixes a job cgroup's limits for the job's life. PRISM trusts the statement\nand cannot check it. The two come together, and the time is at or before\n`read_to`.",
+  "properties": {
+    "identity": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          }
+        ]
+      },
+      "minProperties": 1,
+      "title": "Identity",
+      "type": "object"
+    },
+    "levels": {
+      "items": {
+        "$ref": "#/$defs/PolicyLevel"
+      },
+      "minItems": 1,
+      "title": "Levels",
+      "type": "array"
+    },
+    "node": {
+      "title": "Node",
+      "type": "string"
+    },
+    "read_from": {
+      "format": "date-time",
+      "title": "Read From",
+      "type": "string"
+    },
+    "read_to": {
+      "format": "date-time",
+      "title": "Read To",
+      "type": "string"
+    },
+    "root_inode": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Root Inode"
+    },
+    "schema": {
+      "const": "prism.cpu_policy/v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "stability_source": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Stability Source"
+    },
+    "unchanged_since_ns": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Unchanged Since Ns"
+    }
+  },
+  "required": [
+    "schema",
+    "node",
+    "read_from",
+    "read_to",
+    "identity",
+    "levels"
+  ],
+  "title": "PolicyDoc",
+  "type": "object"
+}

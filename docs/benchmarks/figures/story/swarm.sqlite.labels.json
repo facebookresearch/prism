@@ -1,0 +1,1270 @@
+{
+ "name": "swarm.sqlite",
+ "style": "story",
+ "inputs_sha256": "ec3e305ec27c561cc8fb15e8547a29d052065ee054922e9e32e8208c5283558a",
+ "loop_s": 33,
+ "checkpoints": [
+  1.8,
+  5.3,
+  8.8,
+  12.8,
+  17.3,
+  21,
+  24.3,
+  27,
+  29,
+  31.5
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 3.5,
+   "beat": "s1"
+  },
+  {
+   "t0": 3.5,
+   "t1": 7,
+   "beat": "s2"
+  },
+  {
+   "t0": 7,
+   "t1": 10.5,
+   "beat": "s3"
+  },
+  {
+   "t0": 10.5,
+   "t1": 15,
+   "beat": "t1"
+  },
+  {
+   "t0": 15,
+   "t1": 19.5,
+   "beat": "t2"
+  },
+  {
+   "t0": 19.5,
+   "t1": 22.5,
+   "beat": "t3"
+  },
+  {
+   "t0": 22.5,
+   "t1": 26,
+   "beat": "v1"
+  },
+  {
+   "t0": 26,
+   "t1": 28,
+   "beat": "d1"
+  },
+  {
+   "t0": 28,
+   "t1": 30,
+   "beat": "d2"
+  },
+  {
+   "t0": 30,
+   "t1": 33,
+   "beat": "m"
+  }
+ ],
+ "labels": [
+  {
+   "text": "swarm.sqlite: what one run does, panel by panel",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Every rank commits 200 small SQLite transactions to its own database on the shared mount, then checks that every row and every increment landed once. Panels play in order; the blue bar says what is happening now. All values are defaults.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 8 ranks = 2 nodes × 4 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0 and rank 4 on node 1, each with its own database (share=private, default). Ranks 1 to 3 and 5 to 7 commit to their own databases at the same time, and no rank waits for another between ops.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "Each rank is one CPU process. It calls Python's sqlite3 module, and the SQLite library makes every file call of a commit inside that process: at the defaults no thread, no child process, no GPU (requires is empty).",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "caller box",
+   "where": "legend"
+  },
+  {
+   "text": "storage under test (--target)",
+   "where": "legend"
+  },
+  {
+   "text": "call or write",
+   "where": "legend"
+  },
+  {
+   "text": "read: data back",
+   "where": "legend"
+  },
+  {
+   "text": "timed span",
+   "where": "legend"
+  },
+  {
+   "text": "untimed",
+   "where": "legend"
+  },
+  {
+   "text": "1 Setup, untimed. Every rank reads its mount. On NFS, timeout_s=90 must exceed the attribute cache time.",
+   "where": "caption s1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    },
+    {
+     "src": "explain.json:runs_on.requirements[4]"
+    }
+   ]
+  },
+  {
+   "text": "1 Setup, untimed. share=private: each rank makes db/ and its own database r<rank:05d>.sqlite with tables counter, holding (0, 0), rows, and identity, holding its own path, then closes it.",
+   "where": "caption s2"
+  },
+  {
+   "text": "1 Setup, untimed. After a barrier each rank opens the connection it keeps until teardown, in WAL mode with full sync, and builds 200 row bodies of 256 B.",
+   "where": "caption s3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[2]"
+    }
+   ]
+  },
+  {
+   "text": "2 txn, op 1 of 200, timed: SQLite creates r00000.sqlite-wal and -shm and reads the database's pages, maybe from node 0's page cache. Then the commit.",
+   "where": "caption t1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "2 txn, op 2, timed: BEGIN IMMEDIATE locks -shm. From op 2 on UPDATE and INSERT stay in memory. COMMIT appends frames to -wal (2 for most), syncs, unlocks.",
+   "where": "caption t2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "2 txn, ops 3 to 200, timed: the same commit 198 more times. Rank 4 commits to its own database on its own clock. After op 200, each rank's own t1.",
+   "where": "caption t3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "3 Verify, untimed. A new read-only connection: the identity row names the file, integrity_check ok, counter 200, one seeded row per transaction. It reads pages from -wal and the database.",
+   "where": "caption v1",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].span"
+    },
+    {
+     "src": "explain.json:measures.details[11]"
+    }
+   ]
+  },
+  {
+   "text": "4 Teardown, untimed. Each rank closes its connection, so SQLite copies -wal into the database and removes -wal and -shm.",
+   "where": "caption d1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "4 Teardown, untimed. After every rank has closed, all ranks meet at a barrier, and rank 0 removes db/ with all 8 databases.",
+   "where": "caption d2"
+  },
+  {
+   "text": "5 What the numbers mean: one latency sample per transaction span, ops_per_s counts commits per second, and bytes are always 0.",
+   "where": "caption m",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0]"
+    },
+    {
+     "src": "explain.json:metrics[1]"
+    },
+    {
+     "src": "explain.json:metrics[2]"
+    }
+   ]
+  },
+  {
+   "text": "All five panels at once (motion reduced). Read them in order: 1 setup, 2 timed commits, 3 verify, 4 teardown, 5 the numbers.",
+   "where": "caption (reduced motion)"
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS or Lustre",
+   "where": "panel 1 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 1 root"
+  },
+  {
+   "text": "db/  setup creates it",
+   "where": "panel 1 row db"
+  },
+  {
+   "text": "r00000.sqlite  setup creates",
+   "where": "panel 1 row r0db"
+  },
+  {
+   "text": "r00000.sqlite-journal  brief",
+   "where": "panel 1 row r0jr",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "r0000[1-3].sqlite  ranks 1-3 create",
+   "where": "panel 1 row r13"
+  },
+  {
+   "text": "r00004.sqlite  setup creates",
+   "where": "panel 1 row r4db"
+  },
+  {
+   "text": "r0000[5-7].sqlite  ranks 5-7 create",
+   "where": "panel 1 row r57"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 1 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "reads its mount",
+   "where": "panel 1 caller 0 line 0"
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 1 caller 1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "panel 1 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "makedirs db/; create r00000.sqlite",
+   "where": "panel 1 lane 0 syscalls"
+  },
+  {
+   "text": "CREATE TABLE counter, rows, identity",
+   "where": "panel 1 lane 0 target"
+  },
+  {
+   "text": "connect; PRAGMA journal_mode=wal",
+   "where": "panel 1 lane 1 syscalls"
+  },
+  {
+   "text": "busy_timeout=30000, synchronous=full; kept",
+   "where": "panel 1 lane 1 target"
+  },
+  {
+   "text": "the same for r00004.sqlite",
+   "where": "panel 1 lane 2 syscalls"
+  },
+  {
+   "text": "its own database and its own connection",
+   "where": "panel 1 lane 2 target"
+  },
+  {
+   "text": "Every rank first reads its mount. A job on 2 nodes stops here on a local filesystem (context_conflict, exit 2). SQLite uses a short-lived -journal file in setup. All ranks meet at a barrier after the tables, even when a step failed, then open their connections. The runner holds one more barrier and an agreement of all ranks before t0. Cache policy as-is: nothing is evicted.",
+   "where": "panel 1 note",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    },
+    {
+     "src": "explain.json:measures.details[9]"
+    }
+   ]
+  },
+  {
+   "text": "Setup",
+   "where": "panel 1 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 1 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS or Lustre",
+   "where": "panel 2 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 2 root"
+  },
+  {
+   "text": "db/  one database per rank",
+   "where": "panel 2 row db"
+  },
+  {
+   "text": "r00000.sqlite  rank 0",
+   "where": "panel 2 row r0db"
+  },
+  {
+   "text": "r00000.sqlite-wal  op 1 creates",
+   "where": "panel 2 row r0wal",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "r00000.sqlite-shm  op 1 creates",
+   "where": "panel 2 row r0shm",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "r0000[1-3].sqlite*  ranks 1-3",
+   "where": "panel 2 row r13"
+  },
+  {
+   "text": "r00004.sqlite  rank 4",
+   "where": "panel 2 row r4db"
+  },
+  {
+   "text": "r00004.sqlite-wal",
+   "where": "panel 2 row r4wal",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "r00004.sqlite-shm",
+   "where": "panel 2 row r4shm",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "r0000[5-7].sqlite*  ranks 5-7",
+   "where": "panel 2 row r57"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 2 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "from op 2 on, UPDATE",
+   "where": "panel 2 caller 0 line 0",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "and INSERT: no file call",
+   "where": "panel 2 caller 0 line 1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "no barrier between ops",
+   "where": "panel 2 caller 0 line 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 2 caller 1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "inside one op's span",
+   "where": "panel 2 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "op 1 only: create -wal, -shm",
+   "where": "panel 2 lane 0 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "mmap -shm, WAL header, sync -wal and db/",
+   "where": "panel 2 lane 0 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "op 1 only: read database pages",
+   "where": "panel 2 lane 1 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "may come from node 0's page cache",
+   "where": "panel 2 lane 1 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "BEGIN IMMEDIATE: fcntl F_SETLK",
+   "where": "panel 2 lane 2 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "locks in -shm, the WAL write lock last",
+   "where": "panel 2 lane 2 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "COMMIT: write frames to -wal",
+   "where": "panel 2 lane 3 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "2 for most commits; 24 B header + 4 KiB page",
+   "where": "panel 2 lane 3 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "fdatasync(-wal); unlock -shm",
+   "where": "panel 2 lane 4 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "synchronous=full: before COMMIT returns",
+   "where": "panel 2 lane 4 target"
+  },
+  {
+   "text": "the same commits, own clock",
+   "where": "panel 2 lane 5 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "on r00004.sqlite-wal and -shm",
+   "where": "panel 2 lane 5 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "rank 0:",
+   "where": "panel 2 strip 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 2 strip 0 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "op 1",
+   "where": "panel 2 strip 0 seg 1",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "op 2",
+   "where": "panel 2 strip 0 seg 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "op 3",
+   "where": "panel 2 strip 0 seg 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "... 196 more",
+   "where": "panel 2 strip 0 seg 4",
+   "sources": [
+    {
+     "src": "computed:200 txns_per_rank - 4 drawn ops = 196"
+    }
+   ]
+  },
+  {
+   "text": "op 200",
+   "where": "panel 2 strip 0 seg 5",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "t1",
+   "where": "panel 2 strip 0 seg 6",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "rank 4:",
+   "where": "panel 2 strip 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "t0: rank 4's own",
+   "where": "panel 2 strip 1 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "op 1",
+   "where": "panel 2 strip 1 seg 1",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "op 2",
+   "where": "panel 2 strip 1 seg 2",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "op 3",
+   "where": "panel 2 strip 1 seg 3",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "... 196 more",
+   "where": "panel 2 strip 1 seg 4",
+   "sources": [
+    {
+     "src": "computed:200 txns_per_rank - 4 drawn ops = 196"
+    }
+   ]
+  },
+  {
+   "text": "op 200",
+   "where": "panel 2 strip 1 seg 5",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "t1: rank 4's own",
+   "where": "panel 2 strip 1 seg 6",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "Each green box is one timed span: one transaction, from the clock read before BEGIN IMMEDIATE to the one after COMMIT returns. A database is locked answer rolls back and starts over inside the same span, which share=private never needs, since no other connection holds the database. Op 1 does more work because it also creates the WAL files and reads the database's pages. Box widths only show that spans differ. Gaps between boxes are loop work: in the window t0 to t1, so in ops_per_s, but in no latency. Each rank stops after 200 ops; the duration_s=300 s stonewall would cut it first only if its commits averaged over 1.5 s.",
+   "where": "panel 2 note",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    },
+    {
+     "src": "explain.json:metrics[6].read"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    },
+    {
+     "src": "explain.json:phases[1].outside"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    },
+    {
+     "src": "computed:duration_s 300 s / txns_per_rank 200 = 1.5 s per commit"
+    }
+   ]
+  },
+  {
+   "text": "Timed commits: phase txn",
+   "where": "panel 2 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: one span per transaction",
+   "where": "panel 2 tag",
+   "sources": [
+    {
+     "src": "explain.json:measures.op"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS or Lustre",
+   "where": "panel 3 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 3 root"
+  },
+  {
+   "text": "db/  one database per rank",
+   "where": "panel 3 row db"
+  },
+  {
+   "text": "r00000.sqlite  tables",
+   "where": "panel 3 row r0db"
+  },
+  {
+   "text": "r00000.sqlite-wal  200 commits",
+   "where": "panel 3 row r0wal",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    },
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "r00000.sqlite-shm  WAL index",
+   "where": "panel 3 row r0shm",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[4]"
+    }
+   ]
+  },
+  {
+   "text": "r0000[1-3].sqlite*  ranks 1-3",
+   "where": "panel 3 row r13"
+  },
+  {
+   "text": "r00004.sqlite  rank 4",
+   "where": "panel 3 row r4db"
+  },
+  {
+   "text": "r00004.sqlite-wal",
+   "where": "panel 3 row r4wal",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "r00004.sqlite-shm",
+   "where": "panel 3 row r4shm",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "r0000[5-7].sqlite*  ranks 5-7",
+   "where": "panel 3 row r57"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 3 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "reads may come from",
+   "where": "panel 3 caller 0 line 0",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[11]"
+    }
+   ]
+  },
+  {
+   "text": "node 0's page cache",
+   "where": "panel 3 caller 0 line 1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[11]"
+    }
+   ]
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 3 caller 1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "panel 3 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].timed"
+    }
+   ]
+  },
+  {
+   "text": "connect read-only; SELECT identity",
+   "where": "panel 3 lane 0 syscalls"
+  },
+  {
+   "text": "open db O_RDONLY and -wal; read header",
+   "where": "panel 3 lane 0 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[11]"
+    }
+   ]
+  },
+  {
+   "text": "integrity_check; SELECT counter, rows",
+   "where": "panel 3 lane 1 syscalls"
+  },
+  {
+   "text": "4 KiB reads of -wal and db; 200 rows",
+   "where": "panel 3 lane 1 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[11]"
+    }
+   ]
+  },
+  {
+   "text": "the same check of r00004.sqlite",
+   "where": "panel 3 lane 2 syscalls"
+  },
+  {
+   "text": "its own read-only connection",
+   "where": "panel 3 lane 2 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[11]"
+    }
+   ]
+  },
+  {
+   "text": "Each rank judges its own database through a new read-only connection: the identity row must name its path, integrity_check must say ok, the counter must equal its transactions that landed (200 here), and there must be exactly one row (rank, i) with the seeded body per transaction. A mismatch or a wrong identity row fails the run (verify_mismatch, exit 4). A read that SQLite fails with an IO, open, or lock error fails the run with scenario_error (exit 4). share=private records no semantics[] check.",
+   "where": "panel 3 note",
+   "sources": [
+    {
+     "src": "explain.json:metrics[7].read"
+    },
+    {
+     "src": "explain.json:measures.details[11]"
+    }
+   ]
+  },
+  {
+   "text": "Verify: each rank checks its own database",
+   "where": "panel 3 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: the check",
+   "where": "panel 3 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[2].timed"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS or Lustre",
+   "where": "panel 4 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-<run_id>/",
+   "where": "panel 4 root"
+  },
+  {
+   "text": "db/  rank 0 removes it",
+   "where": "panel 4 row db"
+  },
+  {
+   "text": "r00000.sqlite  rank 0",
+   "where": "panel 4 row r0db"
+  },
+  {
+   "text": "r00000.sqlite-wal  close removes",
+   "where": "panel 4 row r0wal",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "r00000.sqlite-shm  close removes",
+   "where": "panel 4 row r0shm",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "r0000[1-3].sqlite*  ranks 1-3",
+   "where": "panel 4 row r13"
+  },
+  {
+   "text": "r00004.sqlite  rank 4",
+   "where": "panel 4 row r4db"
+  },
+  {
+   "text": "r00004.sqlite-wal  close removes",
+   "where": "panel 4 row r4wal",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "r00004.sqlite-shm  close removes",
+   "where": "panel 4 row r4shm",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "r0000[5-7].sqlite*  ranks 5-7",
+   "where": "panel 4 row r57"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 4 caller 0",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "rank 4 · CPU process · node 1",
+   "where": "panel 4 caller 1",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "panel 4 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].timed"
+    }
+   ]
+  },
+  {
+   "text": "close() the connection",
+   "where": "panel 4 lane 0 syscalls"
+  },
+  {
+   "text": "SQLite copies -wal in, unlinks -wal, -shm",
+   "where": "panel 4 lane 0 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "then: barrier; shutil.rmtree(db/)",
+   "where": "panel 4 lane 1 syscalls"
+  },
+  {
+   "text": "rank 0 only, after every rank's close",
+   "where": "panel 4 lane 1 target"
+  },
+  {
+   "text": "close() the connection",
+   "where": "panel 4 lane 2 syscalls"
+  },
+  {
+   "text": "the same for r00004.sqlite",
+   "where": "panel 4 lane 2 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "The close is the last connection to the database, so SQLite copies the -wal frames into it and deletes -wal and -shm. The 200 commits stay under SQLite's auto-checkpoint of 1000 pages, so no commit copied pages earlier. Then all ranks meet at a barrier, and rank 0 alone removes db/ with all 8 databases.",
+   "where": "panel 4 note",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "Teardown: close, then remove db/",
+   "where": "panel 4 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: after verify",
+   "where": "panel 4 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].timed"
+    }
+   ]
+  },
+  {
+   "text": "latency p50 / p99",
+   "where": "meaning 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].name"
+    }
+   ]
+  },
+  {
+   "text": "percentiles of every rank's transaction spans (green boxes), pooled: 8 x 200 = 1,600 samples in this example. Lock waits and retries are inside a span; failed commits are not samples.",
+   "where": "meaning 0 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[0].read"
+    },
+    {
+     "src": "computed:8 ranks x 200 txns_per_rank = 1600 samples"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s",
+   "where": "meaning 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].name"
+    }
+   ]
+  },
+  {
+   "text": "committed transactions per second over all ranks: total ops over the longest rank window, t0 to t1.",
+   "where": "meaning 1 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[1].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].unit"
+    }
+   ]
+  },
+  {
+   "text": "bytes, throughput_bps",
+   "where": "meaning 2 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].name"
+    }
+   ]
+  },
+  {
+   "text": "always 0: SQLite does its own IO, which PRISM does not count.",
+   "where": "meaning 2 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].formula"
+    },
+    {
+     "src": "explain.json:measures.details[3]"
+    }
+   ]
+  },
+  {
+   "text": "exhausted_ranks",
+   "where": "meaning 3 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].name"
+    }
+   ]
+  },
+  {
+   "text": "at the defaults a rank ends its 200 before duration_s=300 s unless its commits average over 1.5 s, so usually all 8 count and straggler_ratio compares the ranks' durations.",
+   "where": "meaning 3 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].read"
+    },
+    {
+     "src": "computed:duration_s 300 s / txns_per_rank 200 = 1.5 s per commit"
+    },
+    {
+     "src": "explain.json:metrics[4].read"
+    }
+   ]
+  },
+  {
+   "text": "errno_counts, retries",
+   "where": "meaning 4 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5].name"
+    },
+    {
+     "src": "explain.json:metrics[6].name"
+    }
+   ]
+  },
+  {
+   "text": "OperationalError counts ops whose commit or in-span reconnect SQLite failed. The raw file r<rank>-txn.json counts database is locked retries, 0 under share=private.",
+   "where": "meaning 4 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[5].formula"
+    },
+    {
+     "src": "explain.json:metrics[6].read"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "panel 5 title"
+  },
+  {
+   "text": "Drawn at defaults: share=private, journal=wal, synchronous=full, txns_per_rank=200, row_size=256, duration_s=300. The file calls are SQLite's, traced at these defaults. Not drawn: share=file, where every rank commits to db/shared.sqlite under journal=delete and rank 0 records fcntl_exclusion. Also not drawn: share=host (one write-ahead-log database per node), sessions_per_rank above 1, and readers_per_rank above 0.",
+   "where": "footer",
+   "sources": [
+    {
+     "src": "explain.json:at_32_nodes.assumptions[1]"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    },
+    {
+     "src": "explain.json:measures.details[10]"
+    },
+    {
+     "src": "explain.json:metrics[7]"
+    },
+    {
+     "src": "explain.json:measures.details[12]"
+    }
+   ]
+  }
+ ]
+}

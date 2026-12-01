@@ -1,0 +1,41 @@
+{
+  "scenarios": [
+    "workflow.tar",
+    "workflow.untar"
+  ],
+  "targets": [
+    "/mnt/scratch"
+  ],
+  "ranks": {
+    "min": 1,
+    "max": 8
+  },
+  "criteria": [
+    {
+      "metric": "latency.max_ns",
+      "op": "<="
+    }
+  ],
+  "params": {
+    "workflow.tar": {
+      "num_files": {
+        "min": 10000,
+        "max": 10000
+      },
+      "total_bytes": {
+        "min": 1073741824,
+        "max": 1073741824
+      }
+    },
+    "workflow.untar": {
+      "num_files": {
+        "min": 10000,
+        "max": 10000
+      },
+      "total_bytes": {
+        "min": 1073741824,
+        "max": 1073741824
+      }
+    }
+  }
+}

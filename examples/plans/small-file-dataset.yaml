@@ -1,0 +1,28 @@
+schema: prism.plan/v1
+name: small-file-dataset
+intent: qualify /mnt/datasets for a dataset of 64 KiB files read cold by 64 ranks
+targets:
+  datasets: /mnt/datasets
+defaults:
+  repeat: 3
+# A cold buffered read reads each file once, so a phase in which some ranks but
+# not all finish their files before a duration_s would make the criterion
+# inconclusive (work exhausted). duration_s: null runs the reads with no stonewall.
+jobs:
+  - name: read
+    scenario: data.read
+    target: datasets
+    ranks: 64
+    params:
+      files_per_rank: 10000
+      file_size: 64KiB
+      cache: cold
+      duration_s: null
+criteria:
+  - job: read
+    phase: read-65536
+    metric: ops_per_s
+    op: ">="
+    value: 20000
+    unit: ops/s
+    aggregate: median

@@ -1,0 +1,1345 @@
+{
+ "name": "data.read",
+ "style": "story",
+ "inputs_sha256": "fea9be8b488635d2fd22e362b74110817613e696223101cfd2f5ee4b4e9c9544",
+ "loop_s": 32,
+ "checkpoints": [
+  1.5,
+  4,
+  6.5,
+  9,
+  11.5,
+  14.5,
+  17.5,
+  20.5,
+  22.8,
+  24.8,
+  27.3,
+  30.3
+ ],
+ "timeline": [
+  {
+   "t0": 0,
+   "t1": 3,
+   "beat": "w1"
+  },
+  {
+   "t0": 3,
+   "t1": 5,
+   "beat": "w2"
+  },
+  {
+   "t0": 5,
+   "t1": 8,
+   "beat": "p1"
+  },
+  {
+   "t0": 8,
+   "t1": 10,
+   "beat": "p2"
+  },
+  {
+   "t0": 10,
+   "t1": 13,
+   "beat": "r1"
+  },
+  {
+   "t0": 13,
+   "t1": 16,
+   "beat": "r2"
+  },
+  {
+   "t0": 16,
+   "t1": 19,
+   "beat": "r3"
+  },
+  {
+   "t0": 19,
+   "t1": 22,
+   "beat": "r4"
+  },
+  {
+   "t0": 22,
+   "t1": 23.5,
+   "beat": "r5"
+  },
+  {
+   "t0": 23.5,
+   "t1": 26,
+   "beat": "v1"
+  },
+  {
+   "t0": 26,
+   "t1": 28.5,
+   "beat": "td"
+  },
+  {
+   "t0": 28.5,
+   "t1": 32,
+   "beat": "m"
+  }
+ ],
+ "labels": [
+  {
+   "text": "data.read: what one run does, panel by panel",
+   "where": "title",
+   "sources": [
+    {
+     "src": "explain.json:title"
+    }
+   ]
+  },
+  {
+   "text": "Ranks read whole 64 MiB files in one shuffled order, as a data loader does. Panels play in order. The blue bar says what is happening now. All values are defaults.",
+   "where": "subtitle",
+   "sources": [
+    {
+     "src": "explain.json:one_liner"
+    },
+    {
+     "src": "explain.json:measures.details[3]"
+    },
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "Who calls: 4 ranks = 2 nodes × 2 ranks per node, the job this figure draws.",
+   "where": "who strip"
+  },
+  {
+   "text": "One rank is one PRISM process: the launcher starts the same number of them on each node, and the code numbers ranks node by node from 0.",
+   "where": "who strip"
+  },
+  {
+   "text": "The figure follows rank 0 on node 0 and rank 2 on node 1. Ranks 1 and 3 make the same calls on their own share of the files at the same time.",
+   "where": "who strip"
+  },
+  {
+   "text": "Every caller is a CPU process: the rank opens, reads, and closes each file itself with os.open, os.readv, and os.close. data.read has no GPU or torch code and requires nothing. It starts no threads. Only a site cache_drop hook, when one is set, runs as a child process of the node's lowest rank, in prepare before the fadvise pass, untimed.",
+   "where": "who strip",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.summary"
+    }
+   ]
+  },
+  {
+   "text": "In this example the 4 ranks own 16 files, 4 each (files_per_rank=4). Rank r writes files 4r to 4r+3 and reads 4 files of one seed-0 shuffle of all 16.",
+   "where": "who strip"
+  },
+  {
+   "text": "CPU process: one PRISM rank making system calls",
+   "where": "who strip legend"
+  },
+  {
+   "text": "caller box",
+   "where": "legend"
+  },
+  {
+   "text": "storage under test (--target)",
+   "where": "legend"
+  },
+  {
+   "text": "call or write",
+   "where": "legend"
+  },
+  {
+   "text": "read: data back",
+   "where": "legend"
+  },
+  {
+   "text": "timed span",
+   "where": "legend"
+  },
+  {
+   "text": "untimed",
+   "where": "legend"
+  },
+  {
+   "text": "1 Setup, untimed. Each rank lstats its 4 files of 64 MiB and makes its directory. It creates, writes and closes each <name>.<run_id>.tmp. It links it to <name>, lstats <name>, then unlinks the .tmp.",
+   "where": "caption w1",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "1 Setup, untimed. durability=fsync (default): each rank then calls syncfs once per filesystem it wrote to, which flushes what is still dirty to storage.",
+   "where": "caption w2",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].span"
+    }
+   ]
+  },
+  {
+   "text": "2 Prepare, untimed. cache=cold (default): syncfs, then each rank evicts its share of the files its node will read, from the client page cache only. A server cache may still hold them.",
+   "where": "caption p1",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "2 Prepare, untimed. The node's lowest rank runs mincore over the node's read files and workdir: above 1 percent cached, cache_not_cold. Barrier, t0.",
+   "where": "caption p2",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    },
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "4 read-67108864, op 1 of 4, timed: rank 0 reads d2/f10, which rank 2 wrote on node 1. At the same time rank 2 reads d1/f5.",
+   "where": "caption r1",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].name"
+    },
+    {
+     "src": "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+    }
+   ]
+  },
+  {
+   "text": "4 read-67108864, op 2 of 4, timed: rank 0 reads d2/f9. Rank 2 reads d0/f3. Each op: open, readv until end of file, close.",
+   "where": "caption r2",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    },
+    {
+     "src": "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+    }
+   ]
+  },
+  {
+   "text": "4 read-67108864, op 3 of 4, timed: rank 0 reads d3/f13. Rank 2 reads d2/f8. The ranks do not wait for each other between ops.",
+   "where": "caption r3",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    },
+    {
+     "src": "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+    }
+   ]
+  },
+  {
+   "text": "4 read-67108864, op 4 of 4, timed: rank 0 reads d0/f0. Rank 2 reads d3/f15. 64 MiB per op, checked: bytes read must equal 67108864.",
+   "where": "caption r4",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[1]"
+    },
+    {
+     "src": "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+    }
+   ]
+  },
+  {
+   "text": "4 read-67108864: one pass, then t1. With cache=cold and buffered IO each file is read once. A second pass would come from the page cache.",
+   "where": "caption r5",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[6]"
+    }
+   ]
+  },
+  {
+   "text": "5 Verify, untimed. Each rank rereads the files it read (up to 1,024 per size) from its node's page cache and compares each blake2b with the seeded payload.",
+   "where": "caption v1",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].span"
+    }
+   ]
+  },
+  {
+   "text": "6 Teardown, untimed. Each rank unlinks its own 4 files, then tries rmdir of d<r>/ and the root. The last rank there removes the root.",
+   "where": "caption td",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "7 What the numbers mean: throughput = all bytes read / the longest rank window. Latency = one span, open to close, per file.",
+   "where": "caption m",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "All panels at once (motion reduced). Numbers follow the phase table: 1 setup, 2 prepare, 4 timed reads, 5 verify, 6 teardown, 7 the numbers. Phase 3, list, is off and not drawn.",
+   "where": "caption (reduced motion)"
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 1 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[4]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-data-<run_id>/",
+   "where": "panel 1 root"
+  },
+  {
+   "text": "d0/  rank 0 wrote",
+   "where": "panel 1 row d0"
+  },
+  {
+   "text": "f0-s67108864.bin",
+   "where": "panel 1 row f0"
+  },
+  {
+   "text": "f1-s67108864.bin",
+   "where": "panel 1 row f1"
+  },
+  {
+   "text": "f2-s67108864.bin",
+   "where": "panel 1 row f2"
+  },
+  {
+   "text": "f3-s67108864.bin",
+   "where": "panel 1 row f3"
+  },
+  {
+   "text": "d1/  rank 1 wrote",
+   "where": "panel 1 row d1"
+  },
+  {
+   "text": "f4-s67108864.bin",
+   "where": "panel 1 row f4"
+  },
+  {
+   "text": "f5-s67108864.bin",
+   "where": "panel 1 row f5"
+  },
+  {
+   "text": "f6-s67108864.bin",
+   "where": "panel 1 row f6"
+  },
+  {
+   "text": "f7-s67108864.bin",
+   "where": "panel 1 row f7"
+  },
+  {
+   "text": "d2/  rank 2 wrote",
+   "where": "panel 1 row d2"
+  },
+  {
+   "text": "f8-s67108864.bin",
+   "where": "panel 1 row f8"
+  },
+  {
+   "text": "f9-s67108864.bin",
+   "where": "panel 1 row f9"
+  },
+  {
+   "text": "f10-s67108864.bin",
+   "where": "panel 1 row f10"
+  },
+  {
+   "text": "f11-s67108864.bin",
+   "where": "panel 1 row f11"
+  },
+  {
+   "text": "d3/  rank 3 wrote",
+   "where": "panel 1 row d3"
+  },
+  {
+   "text": "f12-s67108864.bin",
+   "where": "panel 1 row f12"
+  },
+  {
+   "text": "f13-s67108864.bin",
+   "where": "panel 1 row f13"
+  },
+  {
+   "text": "f14-s67108864.bin",
+   "where": "panel 1 row f14"
+  },
+  {
+   "text": "f15-s67108864.bin",
+   "where": "panel 1 row f15"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 1 caller 0"
+  },
+  {
+   "text": "writes indices 0 to 3",
+   "where": "panel 1 caller 0 line 0"
+  },
+  {
+   "text": "rank 2 · CPU process · node 1",
+   "where": "panel 1 caller 1"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 1 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "mkdir; lstat; open(O_CREAT|O_TRUNC)",
+   "where": "panel 1 lane 0 syscalls"
+  },
+  {
+   "text": "to the server: root, then lstat, d0/ once, .tmp",
+   "where": "panel 1 lane 0 target"
+  },
+  {
+   "text": "write 64 MiB, close",
+   "where": "panel 1 lane 1 syscalls"
+  },
+  {
+   "text": "buffered into node 0's page cache",
+   "where": "panel 1 lane 1 target"
+  },
+  {
+   "text": "link(<name>.<run_id>.tmp, <name>)",
+   "where": "panel 1 lane 2 syscalls"
+  },
+  {
+   "text": "a reader never sees part of a file",
+   "where": "panel 1 lane 2 target"
+  },
+  {
+   "text": "syncfs",
+   "where": "panel 1 lane 3 syscalls"
+  },
+  {
+   "text": "what is still dirty to storage (fsync default)",
+   "where": "panel 1 lane 3 target"
+  },
+  {
+   "text": "the same 4 steps for f8 … f11",
+   "where": "panel 1 lane 4 syscalls"
+  },
+  {
+   "text": "each rank writes only its own files",
+   "where": "panel 1 lane 4 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[5]"
+    }
+   ]
+  },
+  {
+   "text": "Also untimed: each rank names the files it will read, so the runner can prepare their cache. A client may already send the written bytes to the server at close. A file that already exists, which the manifest does not count, fails setup and is never replaced.",
+   "where": "panel 1 note"
+  },
+  {
+   "text": "Setup",
+   "where": "panel 1 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 1 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[0].timed"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 2 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[4]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-data-<run_id>/",
+   "where": "panel 2 root"
+  },
+  {
+   "text": "d0/  rank 0 wrote",
+   "where": "panel 2 row d0"
+  },
+  {
+   "text": "f0-s67108864.bin",
+   "where": "panel 2 row f0"
+  },
+  {
+   "text": "f1-s67108864.bin",
+   "where": "panel 2 row f1"
+  },
+  {
+   "text": "f2-s67108864.bin",
+   "where": "panel 2 row f2"
+  },
+  {
+   "text": "f3-s67108864.bin",
+   "where": "panel 2 row f3"
+  },
+  {
+   "text": "d1/  rank 1 wrote",
+   "where": "panel 2 row d1"
+  },
+  {
+   "text": "f4-s67108864.bin",
+   "where": "panel 2 row f4"
+  },
+  {
+   "text": "f5-s67108864.bin",
+   "where": "panel 2 row f5"
+  },
+  {
+   "text": "f6-s67108864.bin",
+   "where": "panel 2 row f6"
+  },
+  {
+   "text": "f7-s67108864.bin",
+   "where": "panel 2 row f7"
+  },
+  {
+   "text": "d2/  rank 2 wrote",
+   "where": "panel 2 row d2"
+  },
+  {
+   "text": "f8-s67108864.bin",
+   "where": "panel 2 row f8"
+  },
+  {
+   "text": "f9-s67108864.bin",
+   "where": "panel 2 row f9"
+  },
+  {
+   "text": "f10-s67108864.bin",
+   "where": "panel 2 row f10"
+  },
+  {
+   "text": "f11-s67108864.bin",
+   "where": "panel 2 row f11"
+  },
+  {
+   "text": "d3/  rank 3 wrote",
+   "where": "panel 2 row d3"
+  },
+  {
+   "text": "f12-s67108864.bin",
+   "where": "panel 2 row f12"
+  },
+  {
+   "text": "f13-s67108864.bin",
+   "where": "panel 2 row f13"
+  },
+  {
+   "text": "f14-s67108864.bin",
+   "where": "panel 2 row f14"
+  },
+  {
+   "text": "f15-s67108864.bin",
+   "where": "panel 2 row f15"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 2 caller 0"
+  },
+  {
+   "text": "share f0, f10, f9, f13 + workdir files. Rank 1 takes f2, f6, f7, f14",
+   "where": "panel 2 caller 0 line 0",
+   "sources": [
+    {
+     "src": "computed:node 0 union in rank order of the sorted read lists: rank 0 [f0, f10, f9, f13] + rank 1 [f2, f6, f7, f14]; split in 2 contiguous shares: rank 0 f0, f10, f9, f13; rank 1 f2, f6, f7, f14 (node 1: rank 2 f3, f5, f8, f15; rank 3 f1, f4, f11, f12)"
+    }
+   ]
+  },
+  {
+   "text": "untimed",
+   "where": "panel 2 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    }
+   ]
+  },
+  {
+   "text": "syncfs",
+   "where": "panel 2 lane 0 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "node 0's dirty pages, if any, to storage",
+   "where": "panel 2 lane 0 target",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "fadvise(DONTNEED) ×4 + workdir files",
+   "where": "panel 2 lane 1 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "opens and drops f0, f10, f9, f13 in node 0",
+   "where": "panel 2 lane 1 target",
+   "sources": [
+    {
+     "src": "computed:node 0 union in rank order of the sorted read lists: rank 0 [f0, f10, f9, f13] + rank 1 [f2, f6, f7, f14]; split in 2 contiguous shares: rank 0 f0, f10, f9, f13; rank 1 f2, f6, f7, f14 (node 1: rank 2 f3, f5, f8, f15; rank 3 f1, f4, f11, f12)"
+    }
+   ]
+  },
+  {
+   "text": "mmap, mincore ×8 + workdir files",
+   "where": "panel 2 lane 2 syscalls",
+   "sources": [
+    {
+     "src": "computed:node 0 union in rank order of the sorted read lists: rank 0 [f0, f10, f9, f13] + rank 1 [f2, f6, f7, f14]; split in 2 contiguous shares: rank 0 f0, f10, f9, f13; rank 1 f2, f6, f7, f14 (node 1: rank 2 f3, f5, f8, f15; rank 3 f1, f4, f11, f12)"
+    }
+   ]
+  },
+  {
+   "text": "after stat, open: cached pages ≤ 1 percent",
+   "where": "panel 2 lane 2 target"
+  },
+  {
+   "text": "The opens name files on the mount. The drop and the count act on node 0's page cache only, and rank 0 also drops and counts its workdir files. fadvise is retried with backoff while more than 1 percent stays cached, but no retry starts 30 s or more after the first fadvise pass ended. If the site sets a cache_drop hook, the node's lowest rank runs it first. tmpfs cannot pass this step. A barrier and an agreement between ranks come right before t0.",
+   "where": "panel 2 note",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[3]"
+    },
+    {
+     "src": "explain.json:measures.details[7]"
+    },
+    {
+     "src": "explain.json:phases[1].span"
+    }
+   ]
+  },
+  {
+   "text": "Prepare the client page cache",
+   "where": "panel 2 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 2 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[1].timed"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 4 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[4]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-data-<run_id>/",
+   "where": "panel 4 root"
+  },
+  {
+   "text": "d0/  rank 0 wrote",
+   "where": "panel 4 row d0"
+  },
+  {
+   "text": "f0-s67108864.bin",
+   "where": "panel 4 row f0"
+  },
+  {
+   "text": "f1-s67108864.bin",
+   "where": "panel 4 row f1"
+  },
+  {
+   "text": "f2-s67108864.bin",
+   "where": "panel 4 row f2"
+  },
+  {
+   "text": "f3-s67108864.bin",
+   "where": "panel 4 row f3"
+  },
+  {
+   "text": "d1/  rank 1 wrote",
+   "where": "panel 4 row d1"
+  },
+  {
+   "text": "f4-s67108864.bin",
+   "where": "panel 4 row f4"
+  },
+  {
+   "text": "f5-s67108864.bin",
+   "where": "panel 4 row f5"
+  },
+  {
+   "text": "f6-s67108864.bin",
+   "where": "panel 4 row f6"
+  },
+  {
+   "text": "f7-s67108864.bin",
+   "where": "panel 4 row f7"
+  },
+  {
+   "text": "d2/  rank 2 wrote",
+   "where": "panel 4 row d2"
+  },
+  {
+   "text": "f8-s67108864.bin",
+   "where": "panel 4 row f8"
+  },
+  {
+   "text": "f9-s67108864.bin",
+   "where": "panel 4 row f9"
+  },
+  {
+   "text": "f10-s67108864.bin",
+   "where": "panel 4 row f10"
+  },
+  {
+   "text": "f11-s67108864.bin",
+   "where": "panel 4 row f11"
+  },
+  {
+   "text": "d3/  rank 3 wrote",
+   "where": "panel 4 row d3"
+  },
+  {
+   "text": "f12-s67108864.bin",
+   "where": "panel 4 row f12"
+  },
+  {
+   "text": "f13-s67108864.bin",
+   "where": "panel 4 row f13"
+  },
+  {
+   "text": "f14-s67108864.bin",
+   "where": "panel 4 row f14"
+  },
+  {
+   "text": "f15-s67108864.bin",
+   "where": "panel 4 row f15"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 4 caller 0"
+  },
+  {
+   "text": "reads list positions 0, 4, 8, 12 of the shuffled order",
+   "where": "panel 4 caller 0 line 0",
+   "sources": [
+    {
+     "src": "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+    }
+   ]
+  },
+  {
+   "text": "rank 2 · CPU process · node 1",
+   "where": "panel 4 caller 1"
+  },
+  {
+   "text": "inside one op's span",
+   "where": "panel 4 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "open(O_RDONLY|O_CLOEXEC)",
+   "where": "panel 4 lane 0 syscalls"
+  },
+  {
+   "text": "the next file of its list",
+   "where": "panel 4 lane 0 target"
+  },
+  {
+   "text": "readv ×64 into one 1 MiB buffer",
+   "where": "panel 4 lane 1 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "64 MiB of file data to the rank",
+   "where": "panel 4 lane 1 target",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "readv returns 0, close",
+   "where": "panel 4 lane 2 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[0]"
+    }
+   ]
+  },
+  {
+   "text": "end of file, and bytes must be 67108864",
+   "where": "panel 4 lane 2 target"
+  },
+  {
+   "text": "the same calls, on its own clock",
+   "where": "panel 4 lane 3 syscalls",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[7]"
+    }
+   ]
+  },
+  {
+   "text": "positions 2, 6, 10, 14: f5, f3, f8, f15",
+   "where": "panel 4 lane 3 target",
+   "sources": [
+    {
+     "src": "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+    }
+   ]
+  },
+  {
+   "text": "rank 0:",
+   "where": "panel 4 strip 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 4 strip 0 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "d2/f10",
+   "where": "panel 4 strip 0 seg 1",
+   "sources": [
+    {
+     "src": "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+    }
+   ]
+  },
+  {
+   "text": "d2/f9",
+   "where": "panel 4 strip 0 seg 2",
+   "sources": [
+    {
+     "src": "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+    }
+   ]
+  },
+  {
+   "text": "d3/f13",
+   "where": "panel 4 strip 0 seg 3",
+   "sources": [
+    {
+     "src": "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+    }
+   ]
+  },
+  {
+   "text": "d0/f0",
+   "where": "panel 4 strip 0 seg 4",
+   "sources": [
+    {
+     "src": "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+    }
+   ]
+  },
+  {
+   "text": "t1: one pass done",
+   "where": "panel 4 strip 0 seg 5",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[6]"
+    }
+   ]
+  },
+  {
+   "text": "rank 2:",
+   "where": "panel 4 strip 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "t0",
+   "where": "panel 4 strip 1 seg 0",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "d1/f5",
+   "where": "panel 4 strip 1 seg 1",
+   "sources": [
+    {
+     "src": "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+    }
+   ]
+  },
+  {
+   "text": "d0/f3",
+   "where": "panel 4 strip 1 seg 2",
+   "sources": [
+    {
+     "src": "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+    }
+   ]
+  },
+  {
+   "text": "d2/f8",
+   "where": "panel 4 strip 1 seg 3",
+   "sources": [
+    {
+     "src": "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+    }
+   ]
+  },
+  {
+   "text": "d3/f15",
+   "where": "panel 4 strip 1 seg 4",
+   "sources": [
+    {
+     "src": "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+    }
+   ]
+  },
+  {
+   "text": "t1: rank 2's own",
+   "where": "panel 4 strip 1 seg 5",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "Each green box is one timed span: open, every readv, close. Box widths only show that spans differ. Each rank ends at its own t1. The small gaps between boxes are loop work: in the window t0 to t1, so in throughput, but in no latency. duration_s=300 (default) is only a stop limit here.",
+   "where": "panel 4 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    },
+    {
+     "src": "explain.json:phases[3].outside"
+    },
+    {
+     "src": "explain.json:measures.details[6]"
+    }
+   ]
+  },
+  {
+   "text": "Timed reads: phase read-67108864",
+   "where": "panel 4 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].name"
+    }
+   ]
+  },
+  {
+   "text": "TIMED: one span per file",
+   "where": "panel 4 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[3].span"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 5 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[4]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-data-<run_id>/",
+   "where": "panel 5 root"
+  },
+  {
+   "text": "d0/  rank 0 wrote",
+   "where": "panel 5 row d0"
+  },
+  {
+   "text": "f0-s67108864.bin",
+   "where": "panel 5 row f0"
+  },
+  {
+   "text": "f1-s67108864.bin",
+   "where": "panel 5 row f1"
+  },
+  {
+   "text": "f2-s67108864.bin",
+   "where": "panel 5 row f2"
+  },
+  {
+   "text": "f3-s67108864.bin",
+   "where": "panel 5 row f3"
+  },
+  {
+   "text": "d1/  rank 1 wrote",
+   "where": "panel 5 row d1"
+  },
+  {
+   "text": "f4-s67108864.bin",
+   "where": "panel 5 row f4"
+  },
+  {
+   "text": "f5-s67108864.bin",
+   "where": "panel 5 row f5"
+  },
+  {
+   "text": "f6-s67108864.bin",
+   "where": "panel 5 row f6"
+  },
+  {
+   "text": "f7-s67108864.bin",
+   "where": "panel 5 row f7"
+  },
+  {
+   "text": "d2/  rank 2 wrote",
+   "where": "panel 5 row d2"
+  },
+  {
+   "text": "f8-s67108864.bin",
+   "where": "panel 5 row f8"
+  },
+  {
+   "text": "f9-s67108864.bin",
+   "where": "panel 5 row f9"
+  },
+  {
+   "text": "f10-s67108864.bin",
+   "where": "panel 5 row f10"
+  },
+  {
+   "text": "f11-s67108864.bin",
+   "where": "panel 5 row f11"
+  },
+  {
+   "text": "d3/  rank 3 wrote",
+   "where": "panel 5 row d3"
+  },
+  {
+   "text": "f12-s67108864.bin",
+   "where": "panel 5 row f12"
+  },
+  {
+   "text": "f13-s67108864.bin",
+   "where": "panel 5 row f13"
+  },
+  {
+   "text": "f14-s67108864.bin",
+   "where": "panel 5 row f14"
+  },
+  {
+   "text": "f15-s67108864.bin",
+   "where": "panel 5 row f15"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 5 caller 0"
+  },
+  {
+   "text": "rank 2 · CPU process · node 1",
+   "where": "panel 5 caller 1"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 5 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].timed"
+    }
+   ]
+  },
+  {
+   "text": "open(O_RDONLY|O_CLOEXEC) ×4",
+   "where": "panel 5 lane 0 syscalls"
+  },
+  {
+   "text": "f10, f9, f13, f0: calls to the server",
+   "where": "panel 5 lane 0 target"
+  },
+  {
+   "text": "readv 1 MiB chunks, close; blake2b",
+   "where": "panel 5 lane 1 syscalls"
+  },
+  {
+   "text": "bytes from node 0's page cache, not storage",
+   "where": "panel 5 lane 1 target"
+  },
+  {
+   "text": "the same for f5, f3, f8, f15",
+   "where": "panel 5 lane 2 syscalls"
+  },
+  {
+   "text": "open to the server, bytes from node 1's cache",
+   "where": "panel 5 lane 2 target"
+  },
+  {
+   "text": "Verify reopens each file, a call to the server, and reads it buffered right after the timed reads left its pages in the client page cache, so its bytes come from there, not from storage, unless the kernel dropped them. It compares each blake2b with the seeded payload. A file that differs fails the run with verify_mismatch (exit 4).",
+   "where": "panel 5 note",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[8]"
+    }
+   ]
+  },
+  {
+   "text": "Verify",
+   "where": "panel 5 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: checks, not in rate",
+   "where": "panel 5 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[4].timed"
+    }
+   ]
+  },
+  {
+   "text": "one mount, shared by all nodes: NFS, Lustre",
+   "where": "panel 6 mount",
+   "sources": [
+    {
+     "src": "explain.json:runs_on.requirements[4]"
+    }
+   ]
+  },
+  {
+   "text": "<target>/prism-data-<run_id>/",
+   "where": "panel 6 root"
+  },
+  {
+   "text": "d0/  f0 … f3  rank 0's, removed",
+   "where": "panel 6 row t0"
+  },
+  {
+   "text": "d1/  f4 … f7  rank 1's, removed",
+   "where": "panel 6 row t1"
+  },
+  {
+   "text": "d2/  f8 … f11  rank 2's, removed",
+   "where": "panel 6 row t2"
+  },
+  {
+   "text": "d3/  f12 … f15  rank 3's, removed",
+   "where": "panel 6 row t3"
+  },
+  {
+   "text": "the root: rmdir by the last rank",
+   "where": "panel 6 row troot"
+  },
+  {
+   "text": "rank 0 · CPU process · node 0",
+   "where": "panel 6 caller 0"
+  },
+  {
+   "text": "rank 2 · CPU process · node 1",
+   "where": "panel 6 caller 1"
+  },
+  {
+   "text": "untimed",
+   "where": "panel 6 span label",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].timed"
+    }
+   ]
+  },
+  {
+   "text": "unlink ×4: d0/f0 … f3-s67108864.bin",
+   "where": "panel 6 lane 0 syscalls"
+  },
+  {
+   "text": "its own files only, by name",
+   "where": "panel 6 lane 0 target"
+  },
+  {
+   "text": "rmdir(d0/), rmdir(<root>)",
+   "where": "panel 6 lane 1 syscalls"
+  },
+  {
+   "text": "each only if empty, no listing",
+   "where": "panel 6 lane 1 target"
+  },
+  {
+   "text": "the same for f8 … f11 and d2/",
+   "where": "panel 6 lane 2 syscalls"
+  },
+  {
+   "text": "ranks 1 and 3 do the same",
+   "where": "panel 6 lane 2 target"
+  },
+  {
+   "text": "keep=false and no dataset_dir (defaults): the dataset goes, and the last rank to try removes the root. With keep or dataset_dir the files stay once every rank's verify has passed. If the run ends sooner, each rank removes the files its setup published in this pass whose names still hold those files. Ranks other than 0 remove the markers they made when setup changed the manifest.",
+   "where": "panel 6 note",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].span"
+    }
+   ]
+  },
+  {
+   "text": "Teardown",
+   "where": "panel 6 title",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].name"
+    }
+   ]
+  },
+  {
+   "text": "UNTIMED: not in rate or latency",
+   "where": "panel 6 tag",
+   "sources": [
+    {
+     "src": "explain.json:phases[5].timed"
+    }
+   ]
+  },
+  {
+   "text": "throughput_bps",
+   "where": "meaning 0 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].name"
+    }
+   ]
+  },
+  {
+   "text": "all bytes read by all ranks / the longest rank window (t1 − t0). Each rank has its own t1. Higher is better. Drawn here: buffered, one pass. The dashboard headline uses io_mode=direct, where each rank rereads its files until duration_s=300 s, so later passes may hit a server cache.",
+   "where": "meaning 0 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[0].formula"
+    },
+    {
+     "src": "explain.json:metrics[1].formula"
+    }
+   ]
+  },
+  {
+   "text": "latency p50 / p99",
+   "where": "meaning 1 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].name"
+    }
+   ]
+  },
+  {
+   "text": "nearest-rank percentiles of the spans (green boxes) of all ranks: one whole file, open to close. Compare only at equal file_size.",
+   "where": "meaning 1 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[3].formula"
+    },
+    {
+     "src": "explain.json:metrics[3].read"
+    }
+   ]
+  },
+  {
+   "text": "ops_per_s",
+   "where": "meaning 2 lead",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].name"
+    }
+   ]
+  },
+  {
+   "text": "whole files read per second over all ranks.",
+   "where": "meaning 2 text",
+   "sources": [
+    {
+     "src": "explain.json:metrics[2].read"
+    }
+   ]
+  },
+  {
+   "text": "What the reported numbers mean",
+   "where": "panel 7 title"
+  },
+  {
+   "text": "Drawn at defaults: file_size=64 MiB, files_per_rank=4, block_size=1 MiB, io_mode=buffered, cache=cold, assign=global, seed=0. The read order is what random.Random(0).shuffle gives for 4 ranks. Off by default and not drawn: phase 3 (list), O_DIRECT, fsspec.",
+   "where": "footer",
+   "sources": [
+    {
+     "src": "explain.json:measures.details[3]"
+    },
+    {
+     "src": "explain.json:measures.details[4]"
+    },
+    {
+     "src": "computed:random.Random(0).shuffle(list(range(16))) gives [10, 14, 5, 1, 9, 2, 3, 11, 13, 7, 8, 4, 0, 6, 15, 12]; rank r reads positions r, r+4, r+8, r+12"
+    }
+   ]
+  }
+ ]
+}

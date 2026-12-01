@@ -1,0 +1,89 @@
+# site: launch.ranks_per_node=1, every CPU to the rank
+# scenarios: agent.session, coord.append, swarm.board, swarm.eventlog, swarm.publish, workflow.copy_tree, workflow.python_import
+# node-hours per system: at most 15.72 at limits.max_job_minutes=20, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: research-loop
+intent: >-
+  Whether each storage plane of a research loop of coding agents meets its own
+  requirement on this filesystem when measured alone: agent steps at 64 agents
+  per node within 1.5 times node-local at p99, imports of a new environment
+  under 2 s at p99, shared-log appends from 4 processes per node under 10 ms at
+  p99 with none lost, transcript appends under 10 ms at p99, board posts seen
+  by reopen within 1 s at p99, every fork of a 10,000-file base under 60 s, and
+  every published attempt read within 10 s.
+# Each requirement is one criterion on one job, tagged with its plane. The loop
+# passes only when every requirement holds (logical AND): any failed criterion
+# fails it, and any missing record or undecidable criterion makes it
+# inconclusive. No time is summed across planes, and contention between planes
+# is not measured: each job runs alone on the storage system. The bars are this
+# example loop's; replace them with your loop's. The workspace criterion is
+# inconclusive where the site hides the ranks' CPU allocation. A p99 needs 100
+# ops in every repeat, which the environment job's 2 ranks of 50 imports reach.
+# The fork and publication jobs run 10 and 8 ops, so their criteria bound the
+# largest op, which also bounds the p99. The count of lost appends is judged on
+# every run whatever its timing quality (timing: any). The environment job builds
+# one environment per event in setup, 50 in all, so the job limit is 20 minutes.
+targets:
+  fs: /mnt/shared/prism
+  local: /tmp/prism-local
+defaults:
+  repeat: 3
+jobs:
+  - name: workspace
+    scenario: agent.session
+    target: fs
+    ranks: 1
+    params:
+      agents_per_rank: 64
+      num_files: 1000
+      total_bytes: 16MiB
+      start_method: copy
+      share: private
+      search: pick
+      search_files: 20
+      edit_files: 2
+      note_size: 256
+      peer_reads: 0
+      think_ms: 0
+      keep: false
+      iterations: 30000
+      duration_s: 60
+  - name: environment
+    scenario: workflow.python_import
+    target: fs
+    ranks: 2
+    params: {env_profile: venv, herd: true, cache: cold, events: 50}
+  - name: record
+    scenario: coord.append
+    target: fs
+    ranks: 2
+    params: {record_size: 512, records_per_rank: 20000, procs_per_rank: 4, duration_s: null}
+  - name: transcript
+    scenario: swarm.eventlog
+    target: fs
+    ranks: 2
+    params: {writers_per_rank: 4, consumers: 1, writer_fd: close, flush: none, segment_bytes: 64MiB, poll: reopen, poll_interval_ms: 1000, timeout_s: 60, duration_s: 120}
+  - name: coordination
+    scenario: swarm.board
+    target: fs
+    ranks: 2
+    params: {publish: append, check: digest, placement: cross_node, flushes: 200, duration_s: null, timeout_s: 120}
+  - name: fork
+    scenario: workflow.copy_tree
+    target: fs
+    ranks: 2
+    params: {method: copy, num_files: 10000, total_bytes: 160000KiB, size_distribution: fixed, files_per_dir: 1000, durability: close, events: 5}
+  - name: publication
+    scenario: swarm.publish
+    target: fs
+    ranks: 2
+    params: {attempts: 8, evaluators: 1, placement: cross_node, cache: cold, duration_s: null}
+criteria:
+  - {job: workspace, phase: steady, metric: latency.p99_ns, op: "<=", value: 1.5, unit: ratio, aggregate: median, baseline_target: local, vary: ["*", clients], plane: workspace}
+  - {job: environment, phase: import, metric: latency.p99_ns, op: "<=", value: 2, unit: s, aggregate: max, plane: environment}
+  - {job: record, phase: append, metric: latency.p99_ns, op: "<=", value: 10, unit: ms, aggregate: max, plane: record}
+  - {job: record, phase: append, metric: hazards.append.lost, op: "<=", value: 0, unit: count, aggregate: max, timing: any, plane: record}
+  - {job: transcript, phase: append, metric: latency.p99_ns, op: "<=", value: 10, unit: ms, aggregate: max, plane: record}
+  - {job: coordination, phase: visibility, metric: latency.p99_ns, op: "<=", value: 1, unit: s, aggregate: max, plane: coordination}
+  - {job: fork, phase: copy, metric: latency.max_ns, op: "<=", value: 60, unit: s, aggregate: max, plane: lifecycle}
+  - {job: publication, phase: evaluate, metric: latency.max_ns, op: "<=", value: 10, unit: s, aggregate: max, plane: artifact}

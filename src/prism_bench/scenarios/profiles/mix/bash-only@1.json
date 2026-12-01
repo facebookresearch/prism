@@ -1,0 +1,43 @@
+{
+  "calls": {
+    "edit": {
+      "shell": 5612
+    },
+    "find": {
+      "shell": 3396
+    },
+    "git": {
+      "shell": 920
+    },
+    "list": {
+      "shell": 2359
+    },
+    "other": {
+      "shell": 3633
+    },
+    "run": {
+      "shell": 5861
+    },
+    "search": {
+      "shell": 8847
+    },
+    "test": {
+      "shell": 14731
+    },
+    "view": {
+      "shell": 24738
+    }
+  },
+  "name": "bash-only",
+  "schema": "prism.mix_profile/v1",
+  "sources": [
+    {
+      "creator": "Kwai-Klear",
+      "license": "MIT",
+      "revision": "750b2c11239fd5e32f97e6cfb9bf80fb9a9a2983",
+      "title": "SWE-smith-mini_swe_agent_plus-trajectories-66k",
+      "url": "https://huggingface.co/datasets/Kwai-Klear/SWE-smith-mini_swe_agent_plus-trajectories-66k"
+    }
+  ],
+  "version": 1
+}

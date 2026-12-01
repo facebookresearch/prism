@@ -1,0 +1,35 @@
+schema: prism.plan/v1
+name: direct-write-bw
+intent: check the vendor's claim that /mnt/scratch sustains 10 GB/s of O_DIRECT writes at 64 ranks
+# throughput_steady_bps skips the first tenth of the phase, so a burst into the
+# filer's write cache cannot pass a vendor spec. duration_s: null has every rank
+# write both files with no stonewall, because a phase in which some ranks but not
+# all run out of files before the stonewall makes the criterion inconclusive
+# (work exhausted).
+#
+# Every file repeats one seeded pool that all ranks share, 64 MiB by default, so
+# on storage that deduplicates or compresses, the verdict cannot show the write
+# rate for unique data (docs/known-issues.md).
+targets:
+  scratch: /mnt/scratch
+defaults:
+  repeat: 3
+jobs:
+  - name: write
+    scenario: data.write
+    target: scratch
+    ranks: 64
+    params:
+      files_per_rank: 2
+      file_size: 4GiB
+      io_mode: direct
+      durability: fsync
+      duration_s: null
+criteria:
+  - job: write
+    phase: write-4294967296
+    metric: throughput_steady_bps
+    op: ">="
+    value: 10
+    unit: GB/s
+    aggregate: median

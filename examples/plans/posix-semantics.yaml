@@ -1,0 +1,102 @@
+# site: launch.ranks_per_node=8
+# scenarios: coord.append, coord.claim, coord.lock, coord.pingpong, coord.replace, coord.visibility, swarm.board, swarm.state
+# node-hours per system: at most 16.28 at limits.max_job_minutes=10, limits.kill_grace_s=30
+schema: prism.plan/v1
+name: posix-semantics
+intent: check that this mount keeps POSIX locking, rename, append, name visibility, and close-to-open across clients
+# No criteria: a promised property violated in any record fails the verdict, and
+# a repeat without an ok record makes it inconclusive. A property the mount does
+# not promise, such as concurrent O_APPEND on NFS, appears in the semantics table
+# and never fails the plan. The 16-rank jobs pair or place ranks across 2 nodes,
+# so they need at most 8 ranks per node. Each -same-node or -one-node job runs the
+# same check at 8 ranks on 1 node, where all ranks share one client, as the control.
+targets:
+  shared: /mnt/shared/prism
+defaults:
+  repeat: 3
+jobs:
+  - name: lock
+    scenario: coord.lock
+    target: shared
+    matrix:
+      lock_kind: [fcntl, flock, excl_file]
+      ranks: [2, 8]
+  - name: claim
+    scenario: coord.claim
+    target: shared
+    matrix:
+      ranks: [2, 8]
+  - name: replace
+    scenario: coord.replace
+    target: shared
+    matrix:
+      ranks: [2, 8]
+  - name: pingpong
+    scenario: coord.pingpong
+    target: shared
+    ranks: 16
+  - name: visibility
+    scenario: coord.visibility
+    target: shared
+    ranks: 16
+    params: {duration_s: null, rounds: 2000, poll: scandir}
+  # On NFS an open of a name that another node just created can fail from the
+  # client's cache of missing names until the directory's cached attributes
+  # expire, 30 to 60 s by default (nfs(5)), so nearly every open poll can wait
+  # that long (inferred). A timeout_s of 90, above acdirmax, lets each poll see
+  # the name, and 5 rounds of at most 90 s end within 7.5 minutes, inside the
+  # 10-minute limit. 2,000 rounds would take hours. On one node the client sees
+  # its own creates at once, so the same-node job keeps 2,000 rounds for both
+  # polls.
+  - name: visibility-open
+    scenario: coord.visibility
+    target: shared
+    ranks: 16
+    params: {duration_s: null, rounds: 5, timeout_s: 90, poll: open}
+  - name: visibility-same-node
+    scenario: coord.visibility
+    target: shared
+    ranks: 8
+    params: {duration_s: null, rounds: 2000, pairing: same_node}
+    matrix:
+      poll: [open, scandir]
+  - name: append
+    scenario: coord.append
+    target: shared
+    ranks: 16
+    params: {records_per_rank: 10000}
+  - name: append-one-node
+    scenario: coord.append
+    target: shared
+    ranks: 8
+    params: {records_per_rank: 10000}
+  - name: state-link
+    scenario: swarm.state
+    target: shared
+    ranks: 16
+    params: {style: link, duration_s: 60}
+  - name: state-link-same-node
+    scenario: swarm.state
+    target: shared
+    ranks: 8
+    params: {style: link, duration_s: 60, placement: same_node}
+  - name: board
+    scenario: swarm.board
+    target: shared
+    ranks: 16
+    params: &board
+      publish: append
+      flushes: 60
+      flush_interval_ms: 100
+      post_size: 1024
+      posts_per_flush: 1
+      timeout_s: 120
+    matrix:
+      check: [digest, held]
+  - name: board-same-node
+    scenario: swarm.board
+    target: shared
+    ranks: 8
+    params: {<<: *board, placement: same_node}
+    matrix:
+      check: [digest, held]

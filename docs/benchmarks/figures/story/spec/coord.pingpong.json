@@ -1,0 +1,1086 @@
+{
+ "name": "coord.pingpong",
+ "period": 29,
+ "title": {
+  "t": "coord.pingpong: what one run does, panel by panel",
+  "c": [
+   "facts:title"
+  ]
+ },
+ "subtitle": {
+  "t": "Pairs of ranks hand a 64 KiB file back and forth through the shared mount, and each read must be whole and current. Panels play in order; the blue bar says what is happening now. All values are defaults.",
+  "c": [
+   "facts:one_liner"
+  ]
+ },
+ "mount": {
+  "t": "one mount, shared by all nodes: NFS, Lustre",
+  "c": [
+   "facts:runs_on.requirements[3]"
+  ]
+ },
+ "staticCaption": "All panels at once (motion reduced). Read them in order: 1 setup, 2 timed rounds, 3 verify and teardown, 4 the numbers.",
+ "md": {
+  "t": "The figure is a storyboard of one coord.pingpong run at its defaults, drawn for 8 ranks on 2 nodes, 4 ranks per node. Each numbered panel is one phase. On the left are the callers it follows: rank 0 on node 0 (blue), the initiator of pair0, and rank 4 on node 1 (purple), its partner. Each is one PRISM process making system calls. On the right is the shared mount: <target>/ holds the setup probe files and the run's directory prism-<run_id>/ with pair0/ to pair3/, each holding data (65,536 bytes) and the 8-byte counter files flag, ack and ready. Panel 1 is setup (untimed): every rank creates, reads back, and unlinks a 4 KiB O_DIRECT probe file in <target>/, which is gone before the pair's files exist, rank 0 creates pair0's files and builds its 200 rounds in memory, and rank 4 allocates 200 empty buffers. Panel 2 is the timed phase pingpong: rank 0 rewrites data, writes the round into flag, and polls ack; rank 4 polls flag, reads data, and writes ack, and rank 0's span ends when it reads that ack. Then rank 4 writes ready, which rank 0 waits for outside any span. A poll try that finds no new round may be served from the poller's page cache. The timeline shows rank 0's spans as green boxes; rank 4 has none. Panel 3 is verify, in which rank 0 rereads ack and rank 4 rereads data once, and teardown, in which rank 0 removes the pair's files. The last panel says what each reported number means.",
+  "c": [
+   "facts:phases[0].span",
+   "facts:phases[1].span",
+   "facts:phases[1].outside",
+   "facts:phases[2].span",
+   "facts:phases[3].span",
+   "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+  ]
+ },
+ "footer": "Drawn at defaults: rounds=200, payload_size=64 KiB, durability=close, timeout_s=30, pairing=cross_node, duration_s=null. Not drawn: timeouts, which end a pair's rounds and write a stop mark into the files the peer polls, and storage errors in polls and the data read: one in an ack poll fails that op.",
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "follows": "The figure follows rank 0 on node 0, the initiator of pair0, and its partner, rank 4 on node 1. Ranks 1 to 3 run pair1 to pair3 with ranks 5 to 7 in the same way, each pair on its own files, at the same time.",
+  "follows_src": [
+   "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+  ],
+  "notes": [
+   {
+    "text": "Every caller is a CPU process: the rank makes each open, write, pwrite, pread, readv, and close itself. coord.pingpong requires nothing, has no GPU or torch code, and starts no threads or child processes.",
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "text": "pairing=cross_node (default) pairs rank r with rank r + 4 in this example, so each pair spans the two nodes. The lower rank of each pair is its initiator and records the pair's ops; the partner records none.",
+    "src": [
+     "facts:measures.details[0]"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "r0",
+    "kind": "cpu",
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "r4",
+    "kind": "cpu",
+    "rank": 4,
+    "follow": true
+   }
+  ]
+ },
+ "rows": {
+  "root": "<target>/",
+  "rows": [
+   {
+    "id": "probe",
+    "dim": true,
+    "text": {
+     "t": "probe files (setup)",
+     "c": [
+      "facts:phases[0].span"
+     ]
+    }
+   },
+   {
+    "id": "workdir",
+    "text": "prism-<run_id>/"
+   },
+   {
+    "id": "pair0",
+    "text": {
+     "t": "pair0/ ranks 0, 4",
+     "c": [
+      "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+     ]
+    },
+    "indent": 1
+   },
+   {
+    "id": "data",
+    "indent": 2,
+    "text": "data  65,536 B"
+   },
+   {
+    "id": "flag",
+    "indent": 2,
+    "text": "flag  8 B"
+   },
+   {
+    "id": "ack",
+    "indent": 2,
+    "text": "ack   8 B"
+   },
+   {
+    "id": "ready",
+    "indent": 2,
+    "text": "ready 8 B"
+   },
+   {
+    "id": "pair1",
+    "col": 1,
+    "text": {
+     "t": "pair1/ ranks 1, 5",
+     "c": [
+      "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+     ]
+    },
+    "indent": 1
+   },
+   {
+    "id": "pair2",
+    "col": 1,
+    "text": {
+     "t": "pair2/ ranks 2, 6",
+     "c": [
+      "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+     ]
+    },
+    "indent": 1
+   },
+   {
+    "id": "pair3",
+    "col": 1,
+    "text": {
+     "t": "pair3/ ranks 3, 7",
+     "c": [
+      "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+     ]
+    },
+    "indent": 1
+   },
+   {
+    "id": "same",
+    "col": 1,
+    "dim": true,
+    "text": "each: the same 4",
+    "indent": 1
+   }
+  ]
+ },
+ "beats": [
+  {
+   "id": "s1",
+   "t0": 0,
+   "t1": 3.5,
+   "caption": {
+    "t": "1 Setup, untimed. Every rank probes <target>/ with a 4 KiB O_DIRECT file. Rank 0 runs mkdir pair0/ and creates data and flag, ack, ready with O_CREAT|O_EXCL.",
+    "c": [
+     "facts:phases[0].span"
+    ]
+   }
+  },
+  {
+   "id": "p1",
+   "t0": 3.5,
+   "t1": 6.5,
+   "caption": {
+    "t": "2 pingpong, op 1, timed: after t0, rank 0 opens data O_WRONLY, writes the 65,536 bytes of round 1, closes it. Rank 4 polls flag.",
+    "c": [
+     "facts:phases[1].span"
+    ]
+   }
+  },
+  {
+   "id": "p2",
+   "t0": 6.5,
+   "t1": 9,
+   "caption": "2 pingpong, op 1, timed: rank 0 writes flag = 1 (open, pwrite 8 B at 0, close). Rank 4's next poll of flag finds 1."
+  },
+  {
+   "id": "p3",
+   "t0": 9,
+   "t1": 12,
+   "caption": {
+    "t": "2 pingpong, op 1, timed: rank 4 reads data whole. On NFS its open checks with the server; a read served from an older copy in node 1's page cache would count as a stale read.",
+    "c": [
+     "facts:measures.details[3]"
+    ]
+   }
+  },
+  {
+   "id": "p4",
+   "t0": 12,
+   "t1": 14.5,
+   "caption": "2 pingpong, op 1, timed: rank 4 writes ack = 1; rank 0's next poll of ack finds 1 and its span ends: one latency sample."
+  },
+  {
+   "id": "p5",
+   "t0": 14.5,
+   "t1": 17,
+   "caption": {
+    "t": "2 pingpong, between ops, untimed: rank 4 writes ready = 1; rank 0 waits for it before op 2. Not in any span.",
+    "c": [
+     "facts:phases[1].outside"
+    ]
+   }
+  },
+  {
+   "id": "p6",
+   "t0": 17,
+   "t1": 20,
+   "caption": "2 pingpong: rounds 2 to 200 repeat this with stamp k. Each pair runs at its own pace; t1 after op 200, then a stop mark in flag."
+  },
+  {
+   "id": "v1",
+   "t0": 20,
+   "t1": 23,
+   "caption": {
+    "t": "3 Verify, untimed: rank 0 rereads ack, rank 4 rereads data.",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   }
+  },
+  {
+   "id": "t1",
+   "t0": 23,
+   "t1": 25,
+   "caption": {
+    "t": "3 Teardown, untimed: rank 0 removes pair0/ and its 4 files. The partner removes nothing.",
+    "c": [
+     "facts:phases[3].span"
+    ]
+   }
+  },
+  {
+   "id": "m",
+   "t0": 25,
+   "t1": 29,
+   "caption": {
+    "t": "4 What the numbers mean: latency = one round, data write to ack; ops = rounds acked, 800 in this example.",
+    "c": [
+     "facts:metrics[0].formula",
+     "facts:metrics[1].formula",
+     "computed:4 pairs x 200 rounds = 800 ops; 800 x 65,536 B = 52,428,800 B (50 MiB)"
+    ]
+   }
+  }
+ ],
+ "panels": [
+  {
+   "num": 1,
+   "phase": 0,
+   "timed": false,
+   "beats": [
+    "s1"
+   ],
+   "title": {
+    "t": "Setup",
+    "c": [
+     "facts:phases[0].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: not in rate or latency",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[0].timed"
+    ]
+   },
+   "store": "@rows",
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lines": [
+      "initiator of pair0",
+      "builds 200 rounds in memory"
+     ],
+     "lanes": [
+      {
+       "op": "same O_DIRECT probe as rank 4",
+       "sub": "every rank probes <target>/ first",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "from": 0,
+         "to": 0.35,
+         "rows": [
+          "probe"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "mkdir pair0/",
+       "sub": "one directory per pair",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "from": 0.35,
+         "to": 0.55,
+         "rows": [
+          "pair0"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "open(O_CREAT|O_EXCL), write, close",
+       "sub": "data 65,536 zero B; flag, ack, ready 8 zero B",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "from": 0.55,
+         "to": 1,
+         "rows": [
+          "data",
+          "flag",
+          "ack",
+          "ready"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lanes": [
+      {
+       "op": "open(O_CREAT|O_DIRECT), write, close",
+       "sub": "4 KiB probe file in <target>/",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "from": 0,
+         "to": 0.2,
+         "rows": [
+          "probe"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "open(O_DIRECT), read, close",
+       "sub": "reads the 4 KiB back",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "s1",
+         "from": 0.2,
+         "to": 0.28,
+         "rows": [
+          "probe"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "unlink(probe file)",
+       "sub": "metadata call: removes it",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "s1",
+         "from": 0.28,
+         "to": 0.35,
+         "rows": [
+          "probe"
+         ]
+        }
+       ]
+      }
+     ],
+     "lines": [
+      "allocates 200 buffers",
+      "of 65,537 B in memory"
+     ]
+    }
+   ],
+   "note": {
+    "t": "Also untimed: a job on 2 nodes stops with exit 2 on a local filesystem. Each rank of a pair holds 200 x 64 KiB, 12.5 MiB.",
+    "c": [
+     "facts:runs_on.requirements[3]",
+     "computed:200 rounds x 65,536 B = 13,107,200 B (12.5 MiB) on the initiator; 200 x 65,537 B on the partner"
+    ]
+   }
+  },
+  {
+   "num": 2,
+   "phase": 1,
+   "timed": true,
+   "beats": [
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5",
+    "p6"
+   ],
+   "title": {
+    "t": "Timed rounds: phase pingpong",
+    "c": [
+     "facts:phases[1].name"
+    ]
+   },
+   "tag": {
+    "t": "TIMED: one span per round",
+    "c": [
+     "facts:phases[1].span"
+    ]
+   },
+   "spanLabel": {
+    "t": "s1 to s6: one op span",
+    "c": [
+     "facts:phases[1].span"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "pair0",
+      "text": {
+       "t": "pair0/ ranks 0, 4",
+       "c": [
+        "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+       ]
+      }
+     },
+     {
+      "id": "data",
+      "indent": 1,
+      "text": "data  65,536 B"
+     },
+     {
+      "id": "flag",
+      "indent": 1,
+      "text": "flag  8 B"
+     },
+     {
+      "id": "ack",
+      "indent": 1,
+      "text": "ack   8 B"
+     },
+     {
+      "id": "ready",
+      "indent": 1,
+      "text": "ready 8 B"
+     },
+     {
+      "id": "pair1",
+      "col": 1,
+      "text": {
+       "t": "pair1/ ranks 1, 5",
+       "c": [
+        "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+       ]
+      }
+     },
+     {
+      "id": "pair2",
+      "col": 1,
+      "text": {
+       "t": "pair2/ ranks 2, 6",
+       "c": [
+        "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+       ]
+      }
+     },
+     {
+      "id": "pair3",
+      "col": 1,
+      "text": {
+       "t": "pair3/ ranks 3, 7",
+       "c": [
+        "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+       ]
+      }
+     },
+     {
+      "id": "same",
+      "col": 1,
+      "dim": true,
+      "text": "each: the same 4"
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lines": [
+      {
+       "t": "records pair0's ops",
+       "c": [
+        "facts:measures.details[0]"
+       ]
+      }
+     ],
+     "lanes": [
+      {
+       "badge": "s1",
+       "op": "open(O_WRONLY), write, close",
+       "sub": "data: 65,536 B of round k, no O_TRUNC",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p1",
+         "rows": [
+          "data"
+         ]
+        },
+        {
+         "beat": "p6",
+         "from": 0,
+         "to": 0.3,
+         "rows": [
+          "data"
+         ]
+        }
+       ]
+      },
+      {
+       "badge": "s2",
+       "op": "open, pwrite 8 B at 0, close",
+       "sub": "flag = k",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p2",
+         "from": 0,
+         "to": 0.5,
+         "rows": [
+          "flag"
+         ]
+        },
+        {
+         "beat": "p6",
+         "from": 0.3,
+         "to": 0.45,
+         "rows": [
+          "flag"
+         ]
+        }
+       ]
+      },
+      {
+       "badge": "s6",
+       "op": "open, pread 9 B, close, again",
+       "sub": "polls ack until it holds k: span ends",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "p3",
+         "rows": [
+          "ack"
+         ]
+        },
+        {
+         "beat": "p4",
+         "from": 0.4,
+         "to": 1,
+         "rows": [
+          "ack"
+         ]
+        },
+        {
+         "beat": "p6",
+         "from": 0.6,
+         "to": 0.75,
+         "rows": [
+          "ack"
+         ]
+        }
+       ]
+      },
+      {
+       "badge": "s8",
+       "op": "open, pread 9 B, close, again",
+       "sub": "untimed: polls ready until k, before op k+1",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "p5",
+         "from": 0.3,
+         "to": 1,
+         "rows": [
+          "ready"
+         ]
+        },
+        {
+         "beat": "p6",
+         "from": 0.85,
+         "to": 1,
+         "rows": [
+          "ready"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lines": [
+      {
+       "t": "records no ops",
+       "c": [
+        "facts:measures.details[0]"
+       ]
+      }
+     ],
+     "lanes": [
+      {
+       "badge": "s3",
+       "op": "open, pread 9 B, close, again",
+       "sub": "polls flag until it holds k",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "p1",
+         "rows": [
+          "flag"
+         ]
+        },
+        {
+         "beat": "p2",
+         "from": 0.4,
+         "to": 1,
+         "rows": [
+          "flag"
+         ]
+        },
+        {
+         "beat": "p6",
+         "from": 0.3,
+         "to": 0.45,
+         "rows": [
+          "flag"
+         ]
+        }
+       ]
+      },
+      {
+       "badge": "s4",
+       "op": "open(O_RDONLY), readv x2, close",
+       "sub": "data: 65,536 B, then 0 at end of file",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "p3",
+         "rows": [
+          "data"
+         ]
+        },
+        {
+         "beat": "p6",
+         "from": 0.45,
+         "to": 0.6,
+         "rows": [
+          "data"
+         ]
+        }
+       ]
+      },
+      {
+       "badge": "s5",
+       "op": "open, pwrite 8 B at 0, close",
+       "sub": "ack = k",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p4",
+         "from": 0,
+         "to": 0.5,
+         "rows": [
+          "ack"
+         ]
+        },
+        {
+         "beat": "p6",
+         "from": 0.6,
+         "to": 0.75,
+         "rows": [
+          "ack"
+         ]
+        }
+       ]
+      },
+      {
+       "badge": "s7",
+       "op": "open, pwrite 8 B at 0, close",
+       "sub": "untimed: ready = k",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "p5",
+         "from": 0,
+         "to": 0.5,
+         "rows": [
+          "ready"
+         ]
+        },
+        {
+         "beat": "p6",
+         "from": 0.75,
+         "to": 0.9,
+         "rows": [
+          "ready"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "strip": {
+    "leadW": 70,
+    "rows": [
+     {
+      "color": 0,
+      "lead": {
+       "t": "rank 0:",
+       "c": [
+        "facts:phases[1].span"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0"
+       },
+       {
+        "kind": "span",
+        "t": "op 1",
+        "w": 92,
+        "beats": [
+         "p1",
+         "p2",
+         "p3",
+         "p4"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "ready"
+       },
+       {
+        "kind": "span",
+        "t": "op 2",
+        "w": 118,
+        "beats": [
+         "p6"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "ready"
+       },
+       {
+        "kind": "span",
+        "t": "op 3",
+        "w": 78,
+        "beats": [
+         "p6"
+        ]
+       },
+       {
+        "kind": "text",
+        "t": "... op 200"
+       },
+       {
+        "kind": "edge",
+        "t": "t1"
+       },
+       {
+        "kind": "text",
+        "t": "stop mark"
+       }
+      ]
+     },
+     {
+      "color": 1,
+      "lead": {
+       "t": "rank 4:",
+       "c": [
+        "facts:phases[1].outside"
+       ]
+      },
+      "segs": [
+       {
+        "kind": "edge",
+        "t": "t0"
+       },
+       {
+        "kind": "text",
+        "t": "no spans: polls flag, reads data, writes ack and ready, 200 times; last writes ready = 200",
+        "c": [
+         "facts:measures.details[0]"
+        ]
+       },
+       {
+        "kind": "edge",
+        "t": "t1"
+       }
+      ]
+     }
+    ]
+   },
+   "note": "Steps s1 to s6 are one op of rank 0, from the open of data to the read that finds the ack; s7 and s8 (ready) are untimed. A poll try that finds no new round may be served from the poller's page cache; the try after the peer's write reads the server. A round whose ack wait times out or meets a storage error adds no op. Spans differ in length; each pair runs at its own pace. A short pwrite or pread goes on from where it stopped."
+  },
+  {
+   "num": 3,
+   "phase": 2,
+   "timed": false,
+   "beats": [
+    "v1",
+    "t1"
+   ],
+   "title": {
+    "t": "Verify, then teardown",
+    "c": [
+     "facts:phases[2].name",
+     "facts:phases[3].name"
+    ]
+   },
+   "tag": {
+    "t": "UNTIMED: checks, not in rate",
+    "c": [
+     "facts:phases[2].timed"
+    ]
+   },
+   "spanLabel": {
+    "t": "untimed",
+    "c": [
+     "facts:phases[2].timed"
+    ]
+   },
+   "store": {
+    "root": "<target>/prism-<run_id>/",
+    "rows": [
+     {
+      "id": "pair0",
+      "text": {
+       "t": "pair0/ ranks 0, 4",
+       "c": [
+        "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+       ]
+      }
+     },
+     {
+      "id": "data",
+      "indent": 1,
+      "text": "data  65,536 B"
+     },
+     {
+      "id": "flag",
+      "indent": 1,
+      "text": "flag  8 B"
+     },
+     {
+      "id": "ack",
+      "indent": 1,
+      "text": "ack   8 B"
+     },
+     {
+      "id": "ready",
+      "indent": 1,
+      "text": "ready 8 B"
+     },
+     {
+      "id": "pair1",
+      "col": 1,
+      "text": {
+       "t": "pair1/ ranks 1, 5",
+       "c": [
+        "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+       ]
+      }
+     },
+     {
+      "id": "pair2",
+      "col": 1,
+      "text": {
+       "t": "pair2/ ranks 2, 6",
+       "c": [
+        "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+       ]
+      }
+     },
+     {
+      "id": "pair3",
+      "col": 1,
+      "text": {
+       "t": "pair3/ ranks 3, 7",
+       "c": [
+        "computed:partner_of(i, 8, 'cross_node') for i in range(8) gives [4, 5, 6, 7, 0, 1, 2, 3]; the pair index is the lower rank, so pair0 to pair3; rank r is on node r // 4"
+       ]
+      }
+     },
+     {
+      "id": "same",
+      "col": 1,
+      "dim": true,
+      "text": "each: the same 4"
+     }
+    ]
+   },
+   "callers": [
+    {
+     "caller": "r0",
+     "color": 0,
+     "lines": [],
+     "lanes": [
+      {
+       "op": "open(ack), pread 9 B, close",
+       "sub": "reread: must hold round 200",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "from": 0,
+         "to": 0.5,
+         "rows": [
+          "ack"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "unlink data, flag, ack, ready",
+       "sub": "teardown: shutil.rmtree(pair0/)",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t1",
+         "from": 0,
+         "to": 0.7,
+         "rows": [
+          "data",
+          "flag",
+          "ack",
+          "ready"
+         ]
+        }
+       ]
+      },
+      {
+       "op": "rmdir pair0/",
+       "sub": "the partner removes nothing",
+       "dir": "write",
+       "acts": [
+        {
+         "beat": "t1",
+         "from": 0.7,
+         "to": 1,
+         "rows": [
+          "pair0"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "caller": "r4",
+     "color": 1,
+     "lines": [],
+     "lanes": [
+      {
+       "op": "open(data), readv x2, close",
+       "sub": "must still hold round 200",
+       "dir": "read",
+       "acts": [
+        {
+         "beat": "v1",
+         "from": 0,
+         "to": 0.6,
+         "rows": [
+          "data"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "t": "Rank 0 rereads ack and rank 4 rereads data, which must both still hold round 200. A promised violation fails the run with verify_mismatch, and a promised timeout with scenario_error (exit 4).",
+    "c": [
+     "facts:phases[2].span"
+    ]
+   }
+  },
+  {
+   "num": 4,
+   "kind": "meaning",
+   "beats": [
+    "m"
+   ],
+   "title": "What the reported numbers mean",
+   "rows": [
+    {
+     "lead": {
+      "t": "latency p50 / p99",
+      "c": [
+       "facts:metrics[0].name"
+      ]
+     },
+     "text": {
+      "t": "nearest-rank percentiles of the initiators' spans (green boxes): one round, data write to ack. Partners add no samples. The catalog headline is p99; the run page leads with ops_per_s.",
+      "c": [
+       "facts:metrics[0].formula"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "ops, bytes",
+      "c": [
+       "facts:metrics[1].name"
+      ]
+     },
+     "text": {
+      "t": "rounds whose ack wait found the round: 4 pairs x 200 = 800 in this example; bytes = ops x 65,536.",
+      "c": [
+       "facts:metrics[1].formula",
+       "facts:metrics[3].formula",
+       "computed:4 pairs x 200 rounds = 800 ops; 800 x 65,536 B = 52,428,800 B (50 MiB)"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "ops_per_s",
+      "c": [
+       "facts:metrics[2].name"
+      ]
+     },
+     "text": {
+      "t": "hand-offs per second over the longest rank window, which also holds the ready waits; not 1 / latency.",
+      "c": [
+       "facts:metrics[2].read"
+      ]
+     }
+    },
+    {
+     "lead": {
+      "t": "close_to_open",
+      "c": [
+       "facts:metrics[4].name"
+      ]
+     },
+     "text": {
+      "t": "checked counts both ranks' judgments, plus the final rereads. A short, stale, or torn read, or a reread that misses the last round, is a violation. Promised only on Lustre, since NFS does not promise it for same-size rewrites and a local filesystem cannot span 2 nodes.",
+      "c": [
+       "facts:metrics[4].formula"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

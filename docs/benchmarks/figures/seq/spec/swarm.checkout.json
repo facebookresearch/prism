@@ -1,0 +1,584 @@
+{
+ "name": "swarm.checkout",
+ "title": "swarm.checkout: agents fork, commit, and remove git worktrees of one hub",
+ "titleSrc": [
+  "facts:title",
+  "facts:one_liner"
+ ],
+ "who": {
+  "nodes": 2,
+  "ranks_per_node": 4,
+  "agents_per_rank": 1,
+  "follows": "The figure follows agent 0 (rank 0) on node 0 with the git processes it starts, and the reader, rank 7, on node 1. Agents 1 to 6 run the same steps on their own experiments at the same time and queue on the same hub.lock.",
+  "notes": [
+   {
+    "text": "Ranks 0 to 6 are experimenters: each runs 1 simulated coding agent in the rank's own process, with no fork or thread. Rank 7, the last rank, is the reader (readers=1, default), a CPU process that stands in for a training job."
+   },
+   {
+    "text": "Each op's git commands run as git child processes that its rank starts and waits for inside the op: 1 per fork (worktree add), 2 or 3 per commit (reset from the 2nd experiment, add, commit), 1 per read (rev-parse), 1 per remove. Setup, the commit id sharing after t1, and verify also run git, untimed."
+   },
+   {
+    "text": "No GPU or torch: plain file calls and git. placement=cross_node (default): rank 7 checks only experimenters on node 0, ranks 0 to 3. Ranks 4 to 6 share its node, so in this example no reader checks them.",
+    "src": [
+     "facts:runs_on.summary",
+     "computed:2 nodes x 4 ranks, readers=1: experimenters 0..6, reader 7 on node 1; cross_readers under cross_node keeps experimenters 0..3 (node 0); assign_attempts deals all 4 x 4 = 16 experiments of ranks 0..3 to rank 7"
+    ]
+   }
+  ],
+  "callers": [
+   {
+    "id": "a0",
+    "kind": "agent",
+    "agent": 0,
+    "rank": 0,
+    "follow": true
+   },
+   {
+    "id": "g0",
+    "kind": "child",
+    "parent": "a0",
+    "name": "git",
+    "follow": true
+   },
+   {
+    "id": "a4",
+    "kind": "agent",
+    "agent": 4,
+    "rank": 4
+   },
+   {
+    "id": "r7",
+    "kind": "cpu",
+    "rank": 7,
+    "follow": true,
+    "src": [
+     "facts:runs_on.summary"
+    ]
+   },
+   {
+    "id": "g7",
+    "kind": "child",
+    "parent": "r7",
+    "name": "git"
+   }
+  ]
+ },
+ "desc": "Sequence diagram of swarm.checkout at its defaults, drawn for 8 ranks on 2 nodes. Agent 0 (rank 0) on node 0 and its git child processes call the shared filesystem; on node 1 the reader, rank 7, and its git child do. Setup seeds the hub repo.git. In fork, each op waits for an exclusive flock on hub.lock, runs git worktree add, which checks out the whole 1000-file tree, and unlocks. In commit, rank 0 writes two 4096-byte files through a temp name and a rename, and git add and git commit store them in the hub, with no lock. In read, only rank 7 has ops: git rev-parse on the hub, then whole reads of the committed files, which come from the server because node 1 never read them. In remove, each op takes the lock again for git worktree remove. Verify reads the commits back from the hub, possibly from node 0's page cache.",
+ "legend": [
+  [
+   "meta",
+   "metadata call"
+  ],
+  [
+   "write",
+   "write"
+  ],
+  [
+   "read",
+   "read from the server"
+  ],
+  [
+   "cread",
+   "read that the node's page cache may serve"
+  ]
+ ],
+ "legendSrc": [
+  "facts:measures.details[0]",
+  "facts:measures.details[2]",
+  "facts:phases[5].span"
+ ],
+ "timing": {
+  "row": 1.9,
+  "head": 1.4,
+  "hold": 4
+ },
+ "lanes": [
+  {
+   "id": "a0",
+   "x": 172,
+   "caller": "a0",
+   "w": 112
+  },
+  {
+   "id": "g0",
+   "x": 300,
+   "caller": "g0",
+   "w": 136
+  },
+  {
+   "id": "r7",
+   "x": 430,
+   "caller": "r7",
+   "w": 100
+  },
+  {
+   "id": "g7",
+   "x": 552,
+   "caller": "g7",
+   "w": 136
+  }
+ ],
+ "nodes": [
+  {
+   "node": 0,
+   "x0": 112,
+   "x1": 372,
+   "note": {
+    "text": "agents 1 to 3 too"
+   }
+  },
+  {
+   "node": 1,
+   "x0": 378,
+   "x1": 624,
+   "note": {
+    "text": "agents 4 to 6 too, not checked",
+    "src": [
+     "computed:2 nodes x 4 ranks, readers=1: experimenters 0..6, reader 7 on node 1; cross_readers under cross_node keeps experimenters 0..3 (node 0); assign_attempts deals all 4 x 4 = 16 experiments of ranks 0..3 to rank 7"
+    ]
+   }
+  }
+ ],
+ "server": {
+  "x": 740,
+  "x0": 632,
+  "title": "shared filesystem server",
+  "sub": "seen by every node: the --target mount",
+  "tree": [
+   {
+    "id": "root",
+    "path": "<target>/prism-<run_id>/"
+   },
+   {
+    "id": "lock",
+    "path": "├ hub.lock       the flock file"
+   },
+   {
+    "id": "src",
+    "path": "├ src/d0000/  1000 seeded files"
+   },
+   {
+    "id": "repo",
+    "path": "├ repo.git/  the hub, bare"
+   },
+   {
+    "id": "adm",
+    "path": "│ └ worktrees/r0-0/  admin"
+   },
+   {
+    "id": "wt",
+    "path": "├ exp/r0-0/  rank 0's worktree"
+   },
+   {
+    "id": "files",
+    "path": "│ └ d0000/  agents/l0 l1"
+   },
+   {
+    "id": "more",
+    "path": "└ exp/r0-1 … exp/r6-3  27 more",
+    "src": [
+     "computed:7 experimenters x experiments_per_rank 4 = 28 forks, 28 commits, 28 removes; commit bytes 28 x 2 x 4096 = 229376; read bytes 16 x 2 x 4096 = 131072"
+    ]
+   }
+  ]
+ },
+ "phases": [
+  {
+   "name": "setup",
+   "timed": false,
+   "band": "SETUP · untimed · rank 0 seeds the hub; agents open hub.lock",
+   "intro": "before any clock runs, rank 0 builds the seeded source tree and commits it to a new bare repo, the hub.",
+   "src": [
+    "facts:phases[0].span"
+   ],
+   "rows": [
+    {
+     "from": "a0",
+     "kind": "write",
+     "tree": [
+      "src"
+     ],
+     "label": "write src/d0000/: 1000 files, 64 MiB",
+     "note": "seeded bytes, lognormal sizes (num_files, total_bytes defaults)",
+     "caption": "rank 0 writes the seeded source tree: 1000 files of 64 MiB in all, lognormal sizes."
+    },
+    {
+     "from": "g0",
+     "kind": "write",
+     "tree": [
+      "repo"
+     ],
+     "label": "git init --bare; git add --all; git commit",
+     "note": "3 git children: the tree becomes branch main of repo.git",
+     "caption": "rank 0's git children create the bare repo repo.git and commit the tree as branch main."
+    },
+    {
+     "from": "a0",
+     "kind": "meta",
+     "tree": [
+      "lock"
+     ],
+     "label": "open(hub.lock, O_RDWR|O_CREAT, 0644)",
+     "note": "after a barrier; each agent keeps this fd until teardown; the reader opens none",
+     "caption": "after a barrier, every experimenter opens hub.lock and keeps the fd; it also makes all its commit payloads in memory."
+    }
+   ]
+  },
+  {
+   "name": "fork",
+   "timed": true,
+   "band": "FORK · timed · 1 op = lock wait + flock + git worktree add + unlock",
+   "intro": "before t0, each node with an experimenter prepares repo.git and hub.lock (cache=as-is). Then each agent forks 4 worktrees, one add at a time.",
+   "timer": [
+    "1 op =",
+    "lock wait",
+    "+ 1 add"
+   ],
+   "src": [
+    "facts:phases[1].span",
+    "facts:phases[1].outside"
+   ],
+   "rows": [
+    {
+     "from": "a0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "lock"
+     ],
+     "label": "flock(fd of hub.lock, LOCK_EX)",
+     "note": "blocks while another agent holds it; the wait is in the op and has no bound",
+     "caption": "op 1: the stopwatch starts, then agent 0 asks for the exclusive lock and waits while another agent holds it. duration_s does not end the wait.",
+     "src": [
+      "facts:measures.details[0]"
+     ]
+    },
+    {
+     "from": "a0",
+     "to": "g0",
+     "kind": "meta",
+     "timed": true,
+     "label": "start git, wait for it",
+     "note": "a child in its own session; its start and exit are in the op",
+     "caption": "holding the lock, rank 0 starts a git child process and waits for it to exit."
+    },
+    {
+     "from": "g0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "adm",
+      "wt",
+      "files"
+     ],
+     "label": "git worktree add -b exp/r0-0 … main",
+     "note": "new branch and admin entry, then a checkout of all 1000 files (64 MiB), not counted in bytes",
+     "caption": "git worktree add --quiet -b exp/r0-0 <workdir>/exp/r0-0 main makes the branch and checks out the whole tree."
+    },
+    {
+     "from": "a0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "lock"
+     ],
+     "label": "flock(fd of hub.lock, LOCK_UN)",
+     "note": "op 1 ends; the next agent's flock returns",
+     "caption": "rank 0 releases the lock, and the stopwatch of op 1 stops."
+    },
+    {
+     "from": "g0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "more"
+     ],
+     "label": "ops 2 to 4: exp/r0-1, r0-2, r0-3",
+     "note": "each forks from the one before; 4 adds per agent, 28 in this example",
+     "caption": "ops 2 to 4 repeat it; each new branch starts from the agent's previous experiment.",
+     "src": [
+      "computed:7 experimenters x experiments_per_rank 4 = 28 forks, 28 commits, 28 removes; commit bytes 28 x 2 x 4096 = 229376; read bytes 16 x 2 x 4096 = 131072"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "commit",
+   "timed": true,
+   "band": "COMMIT · timed · 1 op = write 2 files + git add + git commit, no lock",
+   "intro": "each agent commits 2 new files into each worktree it forked; no lock is taken.",
+   "timer": [
+    "1 op =",
+    "1 commit"
+   ],
+   "src": [
+    "facts:phases[2].span"
+   ],
+   "rows": [
+    {
+     "from": "a0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "files"
+     ],
+     "label": "open(agents/.l0.tmp, O_WRONLY|O_CREAT|O_EXCL)",
+     "note": "after mkdir agents/: write 4096 seeded bytes, close without fsync (durability=close); the pages also stay cached on node 0",
+     "caption": "op 1: rank 0 creates agents/.l0.tmp in exp/r0-0, writes 4096 seeded bytes, and closes it."
+    },
+    {
+     "from": "a0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "files"
+     ],
+     "label": "rename(agents/.l0.tmp, agents/l0)",
+     "note": "then the same for .l1.tmp and l1 (files_per_commit=2)",
+     "caption": "the temp file is renamed to l0; file l1 follows the same way."
+    },
+    {
+     "from": "g0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "repo"
+     ],
+     "label": "git add agents; git commit -m exp/r0-0",
+     "note": "2 git children store the files in repo.git and move branch exp/r0-0; 8192 bytes counted",
+     "caption": "git add agents and git commit, two child processes, store the files in the hub; the op counts 2 x 4096 bytes."
+    },
+    {
+     "from": "g0",
+     "kind": "write",
+     "timed": true,
+     "tree": [
+      "repo"
+     ],
+     "label": "ops 2 to 4: git reset --soft <parent>",
+     "note": "first: moves exp/r0-1 onto its parent's commit (a ref write), then the same writes and commit",
+     "caption": "ops 2 to 4 first move the branch onto the parent's commit with git reset --soft, then write and commit the same way."
+    },
+    {
+     "type": "local",
+     "from": "a0",
+     "label": "After t1, untimed: a git rev-parse HEAD per committed experiment, then rank 0 gathers all commit ids and broadcasts them.",
+     "caption": "after the phase window closes, the ranks share every commit id, untimed, so read holds only its ops."
+    }
+   ]
+  },
+  {
+   "name": "read",
+   "timed": true,
+   "band": "READ · timed · 1 op = git rev-parse + read 2 files, reader only",
+   "intro": "only rank 7 has ops: it checks each of the 16 experiments of ranks 0 to 3 as a training job would read them.",
+   "timer": [
+    "1 op =",
+    "1 check",
+    "(rank 7)"
+   ],
+   "src": [
+    "facts:phases[3].span",
+    "computed:2 nodes x 4 ranks, readers=1: experimenters 0..6, reader 7 on node 1; cross_readers under cross_node keeps experimenters 0..3 (node 0); assign_attempts deals all 4 x 4 = 16 experiments of ranks 0..3 to rank 7"
+   ],
+   "rows": [
+    {
+     "from": "g7",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "repo"
+     ],
+     "label": "rev-parse exp/r0-0",
+     "note": "git child of rank 7 asks the hub for the branch tip",
+     "caption": "op 1: rank 7's git child runs git rev-parse exp/r0-0 on the hub; the tip must equal the shared commit id."
+    },
+    {
+     "from": "r7",
+     "kind": "read",
+     "timed": true,
+     "tree": [
+      "files"
+     ],
+     "label": "open(…/l0, O_RDONLY); read",
+     "note": "1 MiB reads until one returns 0: 4096 bytes, then close; the same for l1. Node 1 never read these files, so they come from the server",
+     "caption": "rank 7 reads exp/r0-0/agents/l0 and l1 whole; node 1 has not read them, so the bytes come from the server."
+    },
+    {
+     "from": "r7",
+     "kind": "read",
+     "timed": true,
+     "tree": [
+      "more"
+     ],
+     "label": "ops 2 to 16: r0-1 … r3-3",
+     "note": "agent 0 has no op here; ranks 4 to 6 are not checked (cross_node)",
+     "caption": "ops 2 to 16 check the other experiments of ranks 0 to 3; agents have no op in this phase.",
+     "src": [
+      "computed:2 nodes x 4 ranks, readers=1: experimenters 0..6, reader 7 on node 1; cross_readers under cross_node keeps experimenters 0..3 (node 0); assign_attempts deals all 4 x 4 = 16 experiments of ranks 0..3 to rank 7"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "remove",
+   "timed": true,
+   "band": "REMOVE · timed · 1 op = lock wait + flock + git worktree remove + unlock",
+   "intro": "each agent removes its worktrees one at a time behind hub.lock; the branches stay in the hub.",
+   "timer": [
+    "1 op =",
+    "lock wait",
+    "+ 1 remove"
+   ],
+   "src": [
+    "facts:phases[4].span"
+   ],
+   "rows": [
+    {
+     "from": "a0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "lock"
+     ],
+     "label": "flock(fd of hub.lock, LOCK_EX)",
+     "note": "the wait for the lock is in the op again",
+     "caption": "op 1: the stopwatch starts and agent 0 waits for the exclusive lock."
+    },
+    {
+     "from": "g0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "adm",
+      "wt",
+      "files"
+     ],
+     "label": "git worktree remove --force exp/r0-0",
+     "note": "deletes the worktree's files and admin entry; branch exp/r0-0 stays in repo.git",
+     "caption": "git worktree remove --force deletes the worktree and its admin entry; the branch stays."
+    },
+    {
+     "from": "a0",
+     "kind": "meta",
+     "timed": true,
+     "tree": [
+      "lock"
+     ],
+     "label": "flock(fd of hub.lock, LOCK_UN)",
+     "note": "then ops 2 to 4 for exp/r0-1 to r0-3",
+     "caption": "rank 0 releases the lock; ops 2 to 4 remove its other worktrees the same way."
+    },
+    {
+     "type": "local",
+     "from": "a0",
+     "timed": true,
+     "label": "Only if git said Directory not empty: after the unlock, still in the op, list leftovers and holders (first 10), then rmtree, up to 5 retries 1 s apart.",
+     "caption": "a remove that git leaves half done is finished after the unlock, inside the op, so it delays no other agent's lock."
+    }
+   ]
+  },
+  {
+   "name": "verify",
+   "timed": false,
+   "band": "VERIFY · untimed · check the hub",
+   "intro": "after the clocks stop, each agent reads its commits back from the hub, and rank 0 checks every branch.",
+   "src": [
+    "facts:phases[5].span"
+   ],
+   "rows": [
+    {
+     "from": "g0",
+     "kind": "cread",
+     "tree": [
+      "repo"
+     ],
+     "label": "git cat-file --batch: 8 committed files",
+     "note": "may come from node 0's page cache, since rank 0's git wrote them; each must equal its seeded bytes",
+     "caption": "rank 0's git child reads its 8 committed files back from repo.git; node 0's page cache may serve them."
+    },
+    {
+     "from": "g0",
+     "kind": "meta",
+     "tree": [
+      "repo"
+     ],
+     "label": "git fsck; git for-each-ref refs/heads/exp/",
+     "note": "rank 0 only, once the reads and adds are judged; each branch must name its commit",
+     "caption": "rank 0 runs git fsck --connectivity-only and compares every branch tip with its commit."
+    }
+   ]
+  },
+  {
+   "name": "teardown",
+   "timed": false,
+   "band": "TEARDOWN · untimed",
+   "intro": "each agent closes its hub.lock fd; after a passing run the runner removes the run directory.",
+   "src": [
+    "facts:phases[6].span"
+   ],
+   "rows": [
+    {
+     "from": "a0",
+     "kind": "meta",
+     "tree": [
+      "lock"
+     ],
+     "label": "close(fd of hub.lock)",
+     "note": "the runner then removes <target>/prism-<run_id>/",
+     "caption": "rank 0 closes its fd of hub.lock; the runner removes the run directory after a passing run."
+    }
+   ]
+  }
+ ],
+ "finalCaption": "All stages shown. Fork and remove ops include the wait for hub.lock; commit takes no lock; only the reader has read ops. Setup and verify are untimed.",
+ "finalCaptionSrc": [
+  "facts:phases[1].span",
+  "facts:phases[2].span",
+  "facts:phases[3].span",
+  "facts:phases[4].span"
+ ],
+ "numbersTitle": "What the reported numbers mean",
+ "numbersSrc": [
+  "facts:metrics"
+ ],
+ "numbers": [
+  {
+   "name": "latency p50_ns, p99_ns",
+   "text": "per phase, over every rank's op spans. A fork sample is one add attempt, one that git failed on another git included. Fork and remove include the lock wait. Dashboard headline: fork p50. In this example fork has 28 samples, and p99 needs 100, so it is null.",
+   "src": [
+    "facts:metrics[0]",
+    "computed:7 experimenters x experiments_per_rank 4 = 28 forks, 28 commits, 28 removes; commit bytes 28 x 2 x 4096 = 229376; read bytes 16 x 2 x 4096 = 131072"
+   ]
+  },
+  {
+   "name": "ops_per_s",
+   "text": "ops of all ranks / the longest rank window (t0 to t1). Fork and remove run one at a time behind the lock.",
+   "src": [
+    "facts:metrics[1]"
+   ]
+  },
+  {
+   "name": "throughput_bps",
+   "text": "0 for fork and remove; commit and read count only the agent files, 8 KiB per op.",
+   "src": [
+    "facts:metrics[2]"
+   ]
+  },
+  {
+   "name": "semantics",
+   "text": "close_to_open: each read must see the recorded tip and whole files (16 in this example). flock_exclusion: no add may fail on another git's lock file or worktree (28).",
+   "src": [
+    "facts:metrics[4]",
+    "facts:metrics[5]",
+    "computed:2 nodes x 4 ranks, readers=1: experimenters 0..6, reader 7 on node 1; cross_readers under cross_node keeps experimenters 0..3 (node 0); assign_attempts deals all 4 x 4 = 16 experiments of ranks 0..3 to rank 7",
+    "computed:7 experimenters x experiments_per_rank 4 = 28 forks, 28 commits, 28 removes; commit bytes 28 x 2 x 4096 = 229376; read bytes 16 x 2 x 4096 = 131072"
+   ]
+  }
+ ],
+ "footer": "Drawn at defaults: experiments_per_rank=4, files_per_commit=2, file_size=4 KiB, readers=1, placement=cross_node, num_files=1000, total_bytes=64 MiB, durability=close, duration_s=300 (a stop limit for each phase).",
+ "example": "Paths are under <target>/prism-<run_id>/. Experiment n of rank r is branch and worktree exp/r<r>-<n>. Counts are for this example job.",
+ "exampleSrc": [
+  "computed:7 experimenters x experiments_per_rank 4 = 28 forks, 28 commits, 28 removes; commit bytes 28 x 2 x 4096 = 229376; read bytes 16 x 2 x 4096 = 131072"
+ ]
+}
