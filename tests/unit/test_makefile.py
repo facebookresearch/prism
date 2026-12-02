@@ -24,7 +24,8 @@ after its version check and before its checksums and upload. Its two upload jobs
 only when `publish` names their index, only from the default branch, and only after the
 build and install jobs. No other job of either workflow may ask for an OIDC token. Each
 upload job hands the upload action only the sdist and the wheel of an artifact that
-matches `SHA256SUMS`, and no input that lets a second upload of one version pass.
+matches `SHA256SUMS`, and no input with which the upload passes while the index holds
+other bytes under the same file names.
 `make install` stops before the venv on a Python older than 3.10. Every job of ci.yml
 and release.yml names a runner label with an OS version."""
 
@@ -1092,9 +1093,9 @@ def test_only_the_release_upload_jobs_may_ask_for_an_oidc_token() -> None:
 def test_release_upload_steps_take_only_the_listed_inputs() -> None:
     """Each upload job calls the upload action once, with the directory of the two
     files and, for TestPyPI, that index's upload URL. The PyPI job names no URL, so the
-    action uploads to PyPI. Neither job sets `skip-existing`, with which a second
-    upload of one version would pass, or `password`, with which the action would not
-    use Trusted Publishing."""
+    action uploads to PyPI. Neither job sets `skip-existing`, with which the upload
+    would pass while the index holds other bytes under the same file names, or
+    `password`, with which the action would not use Trusted Publishing."""
     uploads = {
         name: [
             s.get("with")

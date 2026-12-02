@@ -149,9 +149,12 @@ jobs:
         run: |
           mkdir upload
           mv "dist/prism_storage_bench-${VERSION}.tar.gz" "dist/prism_storage_bench-${VERSION}-py3-none-any.whl" upload/
-      # No skip-existing. PyPI takes no file name twice (pypi.org/help/#file-name-reuse),
-      # so a second upload of one version fails this step. With skip-existing the step
-      # would pass with nothing uploaded.
+      # No skip-existing. PyPI keeps the first file of a name
+      # (pypi.org/help/#file-name-reuse). It refuses other bytes under that name, which
+      # fails this step, and answers the same bytes again with success and stores
+      # nothing (_is_duplicate_file in github.com/pypi/warehouse,
+      # warehouse/forklift/legacy.py). With skip-existing the step would pass in both
+      # cases.
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: upload
