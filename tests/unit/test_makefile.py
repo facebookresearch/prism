@@ -23,9 +23,10 @@ unpacked wheel, and adds no file to `dist/`. The release workflow's build job ru
 after its version check and before its checksums and upload. Its two upload jobs run
 only when `publish` names their index, only from the default branch, and only after the
 build and install jobs. No other job of either workflow may ask for an OIDC token. Each
-upload job hands the upload action only the sdist and the wheel of an artifact that
-matches `SHA256SUMS`, and no input with which the upload passes while the index holds
-other bytes under the same file names.
+upload job runs four steps and no other, once, and takes the artifact of its own run.
+It hands the upload action only the sdist and the wheel of an artifact that matches
+`SHA256SUMS`, and no input with which the upload passes while the index holds other
+bytes under the same file names.
 `make install` stops before the venv on a Python older than 3.10. Every job of ci.yml
 and release.yml names a runner label with an OS version."""
 
@@ -1091,29 +1092,45 @@ def test_only_the_release_upload_jobs_may_ask_for_an_oidc_token() -> None:
 
 
 def test_release_upload_steps_take_only_the_listed_inputs() -> None:
-    """Each upload job calls the upload action once, with the directory of the two
-    files and, for TestPyPI, that index's upload URL. The PyPI job names no URL, so the
-    action uploads to PyPI. Neither job sets `skip-existing`, with which the upload
-    would pass while the index holds other bytes under the same file names, or
-    `password`, with which the action would not use Trusted Publishing."""
-    uploads = {
-        name: [
-            s.get("with")
-            for s in job["steps"]
-            if s.get("uses", "").startswith(f"{UPLOAD_ACTION}@")
-        ]
+    """Each upload job runs four steps and no other, since every step of the job can
+    ask for its OIDC token. They are the download of this run's artifact, the checksum
+    step, the move of the two files, and the upload action. The action gets the
+    directory of the two files and, for TestPyPI, that index's upload URL. The PyPI job
+    names no URL, so the action uploads to PyPI. Neither job sets `skip-existing`, with
+    which the upload would pass while the index holds other bytes under the same file
+    names, or `password`, with which the action would not use Trusted Publishing.
+    Neither job has a matrix, which would run it more than once, and no other job
+    uploads."""
+    steps = {
+        name: (
+            job.get("strategy"),
+            [
+                (s.get("uses", "").partition("@")[0] or s.get("name"), s.get("with"))
+                for s in job["steps"]
+            ],
+        )
         for name, job in ci_workflow.jobs(RELEASE).items()
+        if any(s.get("uses", "").startswith(f"{UPLOAD_ACTION}@") for s in job["steps"])
     }
-    assert uploads == {
-        "build": [],
-        "install": [],
-        "publish-testpypi": [
-            {
-                "repository-url": "https://test.pypi.org/legacy/",
-                "packages-dir": "upload",
-            }
-        ],
-        "publish-pypi": [{"packages-dir": "upload"}],
+    artifact = (
+        "actions/download-artifact",
+        {"name": "prism-storage-bench-${{ inputs.version }}", "path": "dist"},
+    )
+    checked = ("artifact files match SHA256SUMS", None)
+    moved = ("only the sdist and the wheel reach the upload directory", None)
+    testpypi = {
+        "repository-url": "https://test.pypi.org/legacy/",
+        "packages-dir": "upload",
+    }
+    assert steps == {
+        "publish-testpypi": (
+            None,
+            [artifact, checked, moved, (UPLOAD_ACTION, testpypi)],
+        ),
+        "publish-pypi": (
+            None,
+            [artifact, checked, moved, (UPLOAD_ACTION, {"packages-dir": "upload"})],
+        ),
     }
 
 
