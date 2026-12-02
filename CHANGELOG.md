@@ -810,4 +810,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## 0.1.0.dev0
 
-- Every development build before the first release, 0.1.0, reports version `0.1.0.dev0`, so a record names its build by `tool.source_digest`, which is null in a record written before PRISM recorded it. The entries under 0.1.0 say what changed between these builds, so that a reader of an older record can tell what it means.
+- Every build of the tree before its version became 0.1.0 reports version `0.1.0.dev0`, so a record names its build by `tool.source_digest`, which is null in a record written before PRISM recorded it. The entries under 0.1.0 say what changed between these builds, so that a reader of an older record can tell what it means.
