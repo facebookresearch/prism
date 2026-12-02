@@ -25,10 +25,10 @@ on:
 # artifact to that index. With none, the default, no job uploads to an index.
 #
 # The upload uses Trusted Publishing (docs.pypi.org/trusted-publishers). The index
-# trades an OIDC token of the upload job for a short-lived API token, only when the
-# project there lists this repository, this workflow file, and the job's environment as
-# a trusted publisher. So the repository stores no token of either index, and only the
-# two upload jobs may ask GitHub for an OIDC token.
+# trades an OIDC token of the upload job for a short-lived API token, only when a
+# trusted publisher of the project there names this repository and this workflow file,
+# and names the job's environment or none. So the repository stores no token of either
+# index, and only the two upload jobs may ask GitHub for an OIDC token.
 #
 # Each job names a runner label with an OS version, never a -latest label, so the OS
 # release changes only when this file does. GitHub still updates the image behind a
@@ -98,8 +98,8 @@ jobs:
   # adds success() to an `if` that calls no status function (docs.github.com/actions,
   # status check functions), so each runs only after build and every install job have
   # passed. A job's permissions replace the workflow's, so each holds id-token: write
-  # without contents: read. The index checks the job's environment against the one in
-  # its trusted publisher.
+  # without contents: read. The index checks the job's environment against the one
+  # that its trusted publisher names, if it names one.
   publish-testpypi:
     needs: [build, install]
     if: inputs.publish == 'testpypi' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
