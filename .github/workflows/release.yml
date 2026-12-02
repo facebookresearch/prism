@@ -9,10 +9,26 @@ on:
       version:
         description: The version in src/prism_bench/__init__.py, for example 0.1.0
         required: true
+      publish:
+        description: The package index that receives the sdist and the wheel, or none
+        type: choice
+        options:
+          - none
+          - testpypi
+          - pypi
+        default: none
 
 # Builds the sdist and wheel, scans them with make scan-dist, records their sha256 in
 # SHA256SUMS, and uploads them as a workflow artifact kept 90 days. The install job then
-# installs that uploaded wheel on each supported Python. Never publishes to an index.
+# installs that uploaded wheel on each supported Python. With publish set to testpypi or
+# pypi, a run from the default branch then uploads the sdist and the wheel of that
+# artifact to that index. With none, the default, no job uploads to an index.
+#
+# The upload uses Trusted Publishing (docs.pypi.org/trusted-publishers). The index
+# trades an OIDC token of the upload job for a short-lived API token, only when the
+# project there lists this repository, this workflow file, and the job's environment as
+# a trusted publisher. So the repository stores no token of either index, and only the
+# two upload jobs may ask GitHub for an OIDC token.
 #
 # Each job names a runner label with an OS version, never a -latest label, so the OS
 # release changes only when this file does. GitHub still updates the image behind a
@@ -76,3 +92,66 @@ jobs:
           path: freeze-${{ matrix.python }}.txt
           if-no-files-found: error
           retention-days: 90
+
+  # The two upload jobs differ only in the index. Each uploads the files that the install
+  # jobs tested, from the artifact, so it needs no checkout and builds nothing. GitHub
+  # adds success() to an `if` that calls no status function (docs.github.com/actions,
+  # status check functions), so each runs only after build and every install job have
+  # passed. A job's permissions replace the workflow's, so each holds id-token: write
+  # without contents: read. The index checks the job's environment against the one in
+  # its trusted publisher.
+  publish-testpypi:
+    needs: [build, install]
+    if: inputs.publish == 'testpypi' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: prism-storage-bench-${{ inputs.version }}
+          path: dist
+      - name: artifact files match SHA256SUMS
+        run: cd dist && sha256sum -c SHA256SUMS
+      # The action passes every file of its packages-dir to twine, which refuses
+      # SHA256SUMS, so only the two named files move there.
+      - name: only the sdist and the wheel reach the upload directory
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          mkdir upload
+          mv "dist/prism_storage_bench-${VERSION}.tar.gz" "dist/prism_storage_bench-${VERSION}-py3-none-any.whl" upload/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          packages-dir: upload
+
+  publish-pypi:
+    needs: [build, install]
+    if: inputs.publish == 'pypi' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: prism-storage-bench-${{ inputs.version }}
+          path: dist
+      - name: artifact files match SHA256SUMS
+        run: cd dist && sha256sum -c SHA256SUMS
+      # The action passes every file of its packages-dir to twine, which refuses
+      # SHA256SUMS, so only the two named files move there.
+      - name: only the sdist and the wheel reach the upload directory
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          mkdir upload
+          mv "dist/prism_storage_bench-${VERSION}.tar.gz" "dist/prism_storage_bench-${VERSION}-py3-none-any.whl" upload/
+      # No skip-existing. PyPI takes no file name twice (pypi.org/help/#file-name-reuse),
+      # so a second upload of one version fails this step. With skip-existing the step
+      # would pass with nothing uploaded.
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: upload

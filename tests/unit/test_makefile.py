@@ -20,13 +20,18 @@ names give. `make wheel` builds the sdist and the wheel, runs `make scan-dist` o
 and runs the installed wheel's own `prism`, which must serve the benchmark page of
 every scenario. `make scan-dist` fails on a leak pattern hit in the sdist or in the
 unpacked wheel, and adds no file to `dist/`. The release workflow's build job runs it
-after its version check and before its checksums and upload. `make install` stops
-before the venv on a Python older than 3.10. Every job of ci.yml and release.yml names
-a runner label with an OS version."""
+after its version check and before its checksums and upload. Its two upload jobs run
+only when `publish` names their index, only from the default branch, and only after the
+build and install jobs. No other job of either workflow may ask for an OIDC token. Each
+upload job hands the upload action only the sdist and the wheel of an artifact that
+matches `SHA256SUMS`, and no input that lets a second upload of one version pass.
+`make install` stops before the venv on a Python older than 3.10. Every job of ci.yml
+and release.yml names a runner label with an OS version."""
 
 import fnmatch
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -997,6 +1002,179 @@ def test_release_build_scans_before_checksums_and_upload() -> None:
         "cd dist && sha256sum -- * > SHA256SUMS",
         None,
     ]
+
+
+RELEASE = WORKFLOW.with_name("release.yml")
+FROM_DEFAULT_BRANCH = (
+    "github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"
+)
+UPLOAD_ACTION = "pypa/gh-action-pypi-publish"
+WHEEL = "prism_storage_bench-1.2.3-py3-none-any.whl"
+SDIST = "prism_storage_bench-1.2.3.tar.gz"
+
+
+def test_release_uploads_only_on_request_from_the_default_branch() -> None:
+    """The release workflow starts only by hand, and its `publish` input is a choice
+    that defaults to `none`. Each upload job runs only when `publish` names its index
+    and the run started from the default branch, needs the build and install jobs,
+    and names its index as its environment. No other job has a condition, and no job
+    or step uses a key that could skip a step or ignore its failure."""
+    workflow = yaml.safe_load(RELEASE.read_text())
+    # PyYAML reads the bare key `on` as the boolean True (YAML 1.1).
+    triggers = workflow[True]
+    publish = triggers["workflow_dispatch"]["inputs"]["publish"]
+    jobs = workflow["jobs"]
+    gates = {
+        name: (job.get("needs"), job.get("if"), job.get("environment"))
+        for name, job in jobs.items()
+    }
+    unknown = {
+        "job": {k for job in jobs.values() for k in job}
+        - ALLOWED_KEYS["job"]
+        - {"if", "environment", "permissions"},
+        "step": {k for job in jobs.values() for s in job["steps"] for k in s}
+        - ALLOWED_KEYS["step"],
+    }
+    assert (
+        list(triggers),
+        {k: publish[k] for k in ("type", "options", "default")},
+        gates,
+        unknown,
+    ) == (
+        ["workflow_dispatch"],
+        {"type": "choice", "options": ["none", "testpypi", "pypi"], "default": "none"},
+        {
+            "build": (None, None, None),
+            "install": ("build", None, None),
+            "publish-testpypi": (
+                ["build", "install"],
+                f"inputs.publish == 'testpypi' && {FROM_DEFAULT_BRANCH}",
+                "testpypi",
+            ),
+            "publish-pypi": (
+                ["build", "install"],
+                f"inputs.publish == 'pypi' && {FROM_DEFAULT_BRANCH}",
+                "pypi",
+            ),
+        },
+        {"job": set(), "step": set()},
+    )
+
+
+def test_only_the_release_upload_jobs_may_ask_for_an_oidc_token() -> None:
+    """Each workflow gives its jobs `contents: read` and no other permission. Only
+    the two upload jobs of release.yml set permissions of their own, and they set
+    `id-token: write` alone, with which the upload action asks GitHub for the OIDC
+    token of Trusted Publishing."""
+    granted = {}
+    for path in (WORKFLOW, RELEASE):
+        workflow = yaml.safe_load(path.read_text())
+        granted[path.name] = (
+            workflow["permissions"],
+            {
+                name: job["permissions"]
+                for name, job in workflow["jobs"].items()
+                if "permissions" in job
+            },
+        )
+    assert granted == {
+        "ci.yml": ({"contents": "read"}, {}),
+        "release.yml": (
+            {"contents": "read"},
+            {
+                "publish-testpypi": {"id-token": "write"},
+                "publish-pypi": {"id-token": "write"},
+            },
+        ),
+    }
+
+
+def test_release_upload_steps_take_only_the_listed_inputs() -> None:
+    """Each upload job calls the upload action once, with the directory of the two
+    files and, for TestPyPI, that index's upload URL. The PyPI job names no URL, so the
+    action uploads to PyPI. Neither job sets `skip-existing`, with which a second
+    upload of one version would pass, or `password`, with which the action would not
+    use Trusted Publishing."""
+    uploads = {
+        name: [
+            s.get("with")
+            for s in job["steps"]
+            if s.get("uses", "").startswith(f"{UPLOAD_ACTION}@")
+        ]
+        for name, job in ci_workflow.jobs(RELEASE).items()
+    }
+    assert uploads == {
+        "build": [],
+        "install": [],
+        "publish-testpypi": [
+            {
+                "repository-url": "https://test.pypi.org/legacy/",
+                "packages-dir": "upload",
+            }
+        ],
+        "publish-pypi": [{"packages-dir": "upload"}],
+    }
+
+
+def _release_upload(tmp_path: Path, job: str, damaged: bool) -> tuple[int, list[str]]:
+    """Run the `run` steps of release job `job` in order, as `_ci_job` runs a step,
+    stopping at the first that fails, on the artifact of version 1.2.3. The artifact
+    holds the sdist, the wheel, and a third file, with the `SHA256SUMS` that the build
+    job's checksum step writes over them, and with `damaged` the wheel changes after
+    that step. Return the exit code and the names in the directory that the upload
+    action reads, which is its `packages-dir`, or `dist` when it names none."""
+    jobs = ci_workflow.jobs(RELEASE)
+    steps = jobs[job]["steps"]
+    [checksums] = [
+        s["run"] for s in jobs["build"]["steps"] if "SHA256SUMS" in s.get("run", "")
+    ]
+    [upload] = [s for s in steps if s.get("uses", "").startswith(f"{UPLOAD_ACTION}@")]
+    built, runner = tmp_path / "build", tmp_path / "runner"
+    (built / "dist").mkdir(parents=True)
+    for name in (SDIST, WHEEL, "notes.txt"):
+        (built / "dist" / name).write_text(name)
+    shell = [BASH, "--noprofile", "--norc", "-eo", "pipefail", "-c"]
+    subprocess.run([*shell, checksums], cwd=built, check=True)
+    if damaged:
+        (built / "dist" / WHEEL).write_text("changed")
+    download = _uses(jobs[job], "actions/download-artifact")["path"]
+    shutil.copytree(built / "dist", runner / download)
+    code = 0
+    for step in steps:
+        if "run" not in step:
+            continue
+        env = {
+            k: v.replace("${{ inputs.version }}", "1.2.3")
+            for k, v in step.get("env", {}).items()
+        }
+        code = subprocess.run(
+            [*shell, step["run"]],
+            cwd=runner,
+            env={"PATH": os.environ["PATH"], **env},
+            capture_output=True,
+            check=False,
+        ).returncode
+        if code:
+            break
+    handed = runner / upload.get("with", {}).get("packages-dir", "dist")
+    return code, sorted(p.name for p in handed.iterdir()) if handed.is_dir() else []
+
+
+@pytest.mark.parametrize("job", ["publish-testpypi", "publish-pypi"])
+@pytest.mark.parametrize(
+    ("damaged", "expected"),
+    [
+        pytest.param(False, (0, [WHEEL, SDIST]), id="intact"),
+        pytest.param(True, (1, []), id="damaged"),
+    ],
+)
+def test_release_upload_job_hands_over_only_a_checked_sdist_and_wheel(
+    tmp_path: Path, job: str, damaged: bool, expected: tuple[int, list[str]]
+) -> None:
+    """The upload action gets the sdist and the wheel, and neither `SHA256SUMS` nor
+    another file of the artifact. A file that differs from its line of `SHA256SUMS`
+    fails the job before any file reaches the directory that the action reads."""
+    assert _release_upload(tmp_path, job, damaged) == expected
 
 
 OLD_PYTHON = """import sys

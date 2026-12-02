@@ -145,6 +145,8 @@ def test_release_names_the_distribution() -> None:
             "prism-storage-bench-${{ inputs.version }}",
             "prism-storage-bench-${{ inputs.version }}",
             "prism-storage-bench-${{ inputs.version }}-install-${{ matrix.python }}",
+            "prism-storage-bench-${{ inputs.version }}",
+            "prism-storage-bench-${{ inputs.version }}",
         ],
         [wheel],
     )
