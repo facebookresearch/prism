@@ -1,6 +1,6 @@
 # Compatibility
 
-This page says what stays the same between PRISM releases and what may change. PRISM is at version `0.1.0.dev0`, before its first release, so it promises no deprecation period yet. Each change below that breaks a promise goes under "Changed" in [CHANGELOG.md](../CHANGELOG.md), with the command, field, or param that replaces the old one.
+This page says what stays the same between PRISM releases and what may change. PRISM is at version `0.1.0`, a 0.x preview, so it promises no deprecation period yet. Each change below that breaks a promise goes under "Changed" in [CHANGELOG.md](../CHANGELOG.md), with the command, field, or param that replaces the old one.
 
 ## What is public
 

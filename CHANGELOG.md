@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-02
+
 ### Added
 
 - The `release` workflow gains the input `publish`. With `testpypi` or `pypi`, a run from the default branch uploads the sdist and the wheel that its `install` jobs tested to that index through Trusted Publishing, with no stored API token. With `none`, the default, it uploads to no index ([CONTRIBUTING.md](CONTRIBUTING.md#releases), `test_release_uploads_only_on_request_from_the_default_branch`, `test_only_the_release_upload_jobs_may_ask_for_an_oidc_token`, `test_release_upload_steps_take_only_the_listed_inputs`, and `test_release_upload_job_hands_over_only_a_checked_sdist_and_wheel` in `tests/unit/test_makefile.py`).
@@ -808,4 +810,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## 0.1.0.dev0
 
-- PRISM has had no release yet. Every development build, the current one too, reports version `0.1.0.dev0`, so a record names its build by `tool.source_digest`, which is null in a record written before PRISM recorded it. The entries under Unreleased say what changed between these builds, so that a reader of an older record can tell what it means.
+- Every development build before the first release, 0.1.0, reports version `0.1.0.dev0`, so a record names its build by `tool.source_digest`, which is null in a record written before PRISM recorded it. The entries under 0.1.0 say what changed between these builds, so that a reader of an older record can tell what it means.

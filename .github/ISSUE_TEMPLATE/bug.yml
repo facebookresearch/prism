@@ -73,7 +73,7 @@ body:
     id: version
     attributes:
       label: prism --version
-      placeholder: prism 0.1.0.dev0
+      placeholder: prism 0.1.0
     validations:
       required: true
   - type: textarea
