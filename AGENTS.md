@@ -422,6 +422,7 @@ The generated table at the end lists every `.py`, `.sh`, `.js`, and `.c` file un
 | `tools/negative_controls.sh` | Run the negative controls of PRISM's POSIX checkers on real system calls. |
 | `tools/new_scenario.py` | Scaffold a scenario: copy `tools/scenario_template.py` to a new module, write its literal shape test, add every registration a scenario needs, and list in `next` the steps still left to fit them to the new workload. |
 | `tools/phase_probe.py` | Time real file writes through `Recorder` in local rank processes and print the reduced phase as one JSON object. |
+| `tools/pypi_readme.py` | The hatchling metadata hook that builds the long description of the sdist and the wheel, which the project page on PyPI shows, from README.md with each relative link and image path as a URL of the default branch on GitHub. |
 | `tools/scale_check.py` | Check what each scenario's defaults give one rank and one node at a reference world. |
 | `tools/scale_probe.py` | Measure what PRISM's agent harness costs at many agents per node: run agent.session at each level on a target and on an optional control target, and print setup time, memory, release spread, verify time, and the agents' CPU as a table or one JSON document. |
 | `tools/scenario_boundary.py` | Count the sites in each benchmark module that break a rule of the scenario boundary, and fail when a count rises above tests/fixtures/boundary_census.json. |

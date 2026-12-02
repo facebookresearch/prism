@@ -4,14 +4,18 @@
 CONTRIBUTING.md for each Python version, and its pytest lines are the floor-check
 job's. The release workflow and README.md name the distribution that `pyproject.toml`
 names, and CONTRIBUTING.md and CHANGELOG.md say how to install it into a venv that
-holds `prism-bench`, its earlier name."""
+holds `prism-bench`, its earlier name. README.md says how to install a release from
+PyPI, and the page that PyPI shows for one, the long description and the project URLs
+of the built metadata, holds no dead link."""
 
 import re
 import shlex
 from itertools import groupby
 from pathlib import Path
 
+import pytest
 import tomli
+from hatchling.build import prepare_metadata_for_build_wheel
 from packaging.requirements import Requirement
 from support import ci_workflow
 
@@ -35,6 +39,10 @@ RENAMED = (
     "`prism-bench`, so its wheel is `prism_storage_bench-<version>-py3-none-any.whl`. "
     "The import package `prism_bench` and the `prism` command keep their names."
 )
+GITHUB = "https://github.com/facebookresearch/prism"
+RAW = "https://raw.githubusercontent.com/facebookresearch/prism"
+LOGO = "docs/assets/prism-preview-dark.png"
+CODE = re.compile(r"^```.*?^```|`[^`\n]*`", re.MULTILINE | re.DOTALL)
 
 
 def test_every_floor_equals_its_floor_check_pin() -> None:
@@ -153,13 +161,159 @@ def test_release_names_the_distribution() -> None:
 
 
 def test_readme_names_the_distribution() -> None:
-    """README.md has one sentence that says the distribution is named, and it names the
-    distribution of `pyproject.toml`."""
+    """README.md has one sentence that says the distribution is named and one
+    `pip install` command that installs a release of a distribution from PyPI. Both
+    name the distribution of `pyproject.toml`, and no paragraph says that PRISM is
+    not on PyPI."""
     name = tomli.loads((ROOT / "pyproject.toml").read_text())["project"]["name"]
-    names = re.findall(
-        r"\bdistribution is named `([^`\n]+)`", (ROOT / "README.md").read_text()
+    readme = (ROOT / "README.md").read_text()
+    names = re.findall(r"\bdistribution is named `([^`\n]+)`", readme)
+    installs = re.findall(r"^pip install ([\w-]+)$", readme, re.MULTILINE)
+    denials = [line for line in readme.splitlines() if "not on pypi" in line.lower()]
+    assert (name, names, installs, denials) == (
+        "prism-storage-bench",
+        ["prism-storage-bench"],
+        ["prism-storage-bench"],
+        [],
     )
-    assert (name, names) == ("prism-storage-bench", ["prism-storage-bench"])
+
+
+def dead(target: str, image: bool = False) -> bool:
+    """Whether a reader of a page on PyPI cannot follow `target`, the target of a
+    link or, with `image`, the source of an image. A relative target leads nowhere
+    there, and an anchor shows no image. A URL of a file or directory of this
+    repository leads nowhere when it names another ref than `main` or a path that
+    this tree lacks. GitHub answers a file under `tree` and a directory under `blob`
+    with a redirect to the other view (measured 2026-12-02). Such a URL counts as
+    dead too, so that the page names each path at its own view. A URL of this
+    repository shows no image when it names the file's page, under `blob`, in place
+    of its bytes. Any other URL, and an anchor as a link, count as live."""
+    if target.startswith("#"):
+        return image
+    if not re.match(r"[a-z]+:", target):
+        return True
+    url = target.partition("#")[0]
+    views = (
+        ("blob", f"{GITHUB}/blob/"),
+        ("tree", f"{GITHUB}/tree/"),
+        ("raw", f"{GITHUB}/raw/"),
+        ("raw", f"{RAW}/"),
+    )
+    for view, prefix in views:
+        if url.startswith(prefix):
+            ref, _, path = url[len(prefix) :].partition("/")
+            dest = ROOT / path
+            there = dest.is_dir() if view == "tree" else dest.is_file()
+            return ref != "main" or not there or (image and view != "raw")
+    return False
+
+
+def dead_links(text: str) -> list[str]:
+    """Return each link target and image source of Markdown `text`, outside code, that
+    is `dead`. A target is what follows `](`, the `href` of a tag, or the destination
+    of a reference definition, which a footnote is not. An image source is what
+    follows `](` after `![`, or the `src` of a tag."""
+    text = CODE.sub("", text)
+    images = {m.start(1) for m in re.finditer(r"!\[[^\]]*\]\(([^)\s]+)", text)}
+    inline = re.finditer(r"\]\(([^)\s]+)", text)
+    tags = re.finditer(r"""\b(src|href)=["']([^"']*)""", text)
+    references = re.finditer(r"^ {0,3}\[(?!\^)[^\]\n]+\]:\s*(\S+)", text, re.MULTILINE)
+    targets = [(m[1], m.start(1) in images) for m in inline]
+    targets += [(m[2], m[1] == "src") for m in tags]
+    targets += [(m[1], False) for m in references]
+    return [target for target, image in targets if dead(target, image)]
+
+
+@pytest.mark.parametrize(
+    ("text", "links"),
+    [
+        pytest.param("[a](docs/terms.md)", ["docs/terms.md"], id="relative-link"),
+        pytest.param(f'<img src="{LOGO}" alt="a">', [LOGO], id="relative-image"),
+        pytest.param(f"![a]({LOGO})", [LOGO], id="relative-markdown-image"),
+        pytest.param(
+            '<a href="docs/terms.md">a</a>', ["docs/terms.md"], id="relative-href"
+        ),
+        pytest.param(
+            "[a][b]\n\n[b]: docs/terms.md\n", ["docs/terms.md"], id="relative-reference"
+        ),
+        pytest.param(
+            f"[a]({GITHUB}/blob/main/docs/gone.md)",
+            [f"{GITHUB}/blob/main/docs/gone.md"],
+            id="missing-file",
+        ),
+        pytest.param(
+            f"[a]({GITHUB}/blob/main/docs)",
+            [f"{GITHUB}/blob/main/docs"],
+            id="directory-under-blob",
+        ),
+        pytest.param(
+            f"[a]({GITHUB}/tree/main/LICENSE)",
+            [f"{GITHUB}/tree/main/LICENSE"],
+            id="file-under-tree",
+        ),
+        pytest.param(
+            f"[a]({GITHUB}/blob/v0.1.0/LICENSE)",
+            [f"{GITHUB}/blob/v0.1.0/LICENSE"],
+            id="other-ref",
+        ),
+        pytest.param(
+            f"![a]({GITHUB}/blob/main/{LOGO})",
+            [f"{GITHUB}/blob/main/{LOGO}"],
+            id="image-under-blob",
+        ),
+        pytest.param(
+            f"[a]({RAW}/main/docs/gone.png)",
+            [f"{RAW}/main/docs/gone.png"],
+            id="missing-raw-file",
+        ),
+        pytest.param(
+            f"[a]({GITHUB}/blob/main/docs/README.md#benchmarks) "
+            f"[b]({GITHUB}/tree/main/.agents/skills) "
+            f'<img src="{RAW}/main/{LOGO}"> ![c]({GITHUB}/raw/main/{LOGO}) '
+            f"[d](#install) [e]({GITHUB}/issues) [f](https://arxiv.org/abs/2607.21746) "
+            "`[g](gone.md)`\n```\n[h](gone.md)\n```\n[^1]: a footnote\n",
+            [],
+            id="live",
+        ),
+    ],
+)
+def test_dead_links(text: str, links: list[str]) -> None:
+    """`dead_links` returns each planted dead link, and none of the live forms."""
+    assert dead_links(text) == links
+
+
+def test_pypi_page_has_no_dead_link(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The METADATA that the build backend prepares for the wheel (PEP 517) holds what
+    the PyPI page of a release shows: the project URLs, and README.md as the long
+    description that `tools/pypi_readme.py` builds from it. Neither holds a dead link.
+    The `Source` URL names the repository, and the description has the content type
+    `text/markdown`, shows the logo from raw.githubusercontent.com, links a file under
+    `blob` with its anchor, and links a directory under `tree`. What `CODE` matches of
+    the description, a block fenced by three backticks at the start of a line or a
+    code span between single backticks, is what it matches of README.md, because the
+    hook would rewrite what reads as a relative link or image in code, where
+    `dead_links` does not look."""
+    monkeypatch.chdir(ROOT)
+    info = prepare_metadata_for_build_wheel(str(tmp_path))
+    metadata = (tmp_path / info / "METADATA").read_text(encoding="utf-8")
+    headers, _, description = metadata.partition("\n\n")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    urls = re.findall(r"^Project-URL: [^,]+, (\S+)$", headers, re.MULTILINE)
+    shown = [
+        "Description-Content-Type: text/markdown\n",
+        f"Project-URL: Source, {GITHUB}\n",
+        f'<img src="{RAW}/main/{LOGO}" alt="PRISM"',
+        f"]({GITHUB}/blob/main/docs/README.md#benchmarks)",
+        f"]({GITHUB}/tree/main/.agents/skills)",
+    ]
+    assert (
+        dead_links(description),
+        [url for url in urls if dead(url)],
+        [text for text in shown if text not in metadata],
+        CODE.findall(description),
+    ) == ([], [], [], CODE.findall(readme))
 
 
 def test_set_up_and_the_changelog_say_how_to_leave_prism_bench() -> None:

@@ -6,7 +6,6 @@ build-backend = "hatchling.build"
 [project]
 name = "prism-storage-bench"
 description = "Filesystem benchmarks for AI research workloads"
-readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE", "src/prism_bench/scenarios/profiles/NOTICE.md"]
@@ -28,7 +27,8 @@ dependencies = [
     "PyYAML>=6",
     "typing_extensions>=4.1; python_version < '3.11'",
 ]
-dynamic = ["version"]
+# tools/pypi_readme.py sets readme, the long description that the PyPI page shows.
+dynamic = ["version", "readme"]
 
 [project.optional-dependencies]
 # The floors are the oldest versions that pass the floor check in CONTRIBUTING.md.
@@ -40,18 +40,23 @@ torch = [
     "numpy>=1.22.0",
 ]
 fsspec = ["fsspec>=2024.5.0"]
-dev = ["pytest", "pytest-cov", "pytest-xdist", "hypothesis", "numpy>=1.22.0", "jsonschema", "ruff", "mypy", "types-PyYAML", "fsspec>=2024.5.0", "packaging", "tomli"]
+dev = ["pytest", "pytest-cov", "pytest-xdist", "hypothesis", "numpy>=1.22.0", "jsonschema", "ruff", "mypy", "types-PyYAML", "fsspec>=2024.5.0", "packaging", "tomli", "hatchling>=1.27"]
 
 [project.urls]
 Homepage = "https://github.com/facebookresearch/prism"
+Documentation = "https://github.com/facebookresearch/prism/blob/main/docs/README.md"
 Source = "https://github.com/facebookresearch/prism"
 Issues = "https://github.com/facebookresearch/prism/issues"
+Changelog = "https://github.com/facebookresearch/prism/blob/main/CHANGELOG.md"
 
 [project.scripts]
 prism = "prism_bench.__main__:main"
 
 [tool.hatch.version]
 path = "src/prism_bench/__init__.py"
+
+[tool.hatch.metadata.hooks.custom]
+path = "tools/pypi_readme.py"
 
 [tool.hatch.build.targets.wheel]
 # Hatchling's default file selection looks for a package or module named after the
