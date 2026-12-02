@@ -372,9 +372,11 @@ jobs:
         run: python tools/leakscan.py --denylist tools/leak_patterns.txt --git "${BASE:+$BASE..}$HEAD" .
 
   # The laptop side of a qualification, plan files and reports, must run on macOS.
+  # The limit bounds a hung job. The tests took 8 to 10 minutes on hosted macOS runners,
+  # whose speed varies from run to run.
   macos:
     runs-on: macos-15
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
