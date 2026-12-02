@@ -1165,12 +1165,13 @@ MOVED = re.compile(r"((?:`[\w.]+`(?:, and |, | and )?)+) moves? to version (\d+)
 
 
 def test_changelog_names_the_storage_error_version_moves() -> None:
-    """The Unreleased section of the CHANGELOG names each version move of the
+    """The 0.1.0 section of the CHANGELOG names each version move of the
     storage-error items, so a user knows which baselines to rerun."""
-    _, unreleased, *_ = (ROOT / "CHANGELOG.md").read_text().split("\n## ")
+    changelog = (ROOT / "CHANGELOG.md").read_text()
+    released = changelog.split("\n## 0.1.0 - ", 1)[1].split("\n## ", 1)[0]
     moves = {
         (name, int(version))
-        for names, version in MOVED.findall(unreleased)
+        for names, version in MOVED.findall(released)
         for name in re.findall(r"`([\w.]+)`", names)
     }
     expected = {

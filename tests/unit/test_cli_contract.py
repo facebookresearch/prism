@@ -84,7 +84,7 @@ def test_exit_paths(
     if code == 0:
         assert err == ""
     if argv == ["--version"]:
-        assert out == "prism 0.1.0.dev0\n"
+        assert out == "prism 0.1.0\n"
     elif code and "--json" not in argv:
         assert (out, err[:14]) == ("", "prism: error: ")
 
@@ -234,7 +234,7 @@ def test_env_tool_block(
     # The block must validate as the record's `tool`, so `env` and records agree.
     ToolInfo.model_validate(tool)
     assert (tool["version"], tool["python"], tool["torch_version"]) == (
-        "0.1.0.dev0",
+        "0.1.0",
         sys.executable,
         torch_version,
     )

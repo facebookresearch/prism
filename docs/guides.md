@@ -259,7 +259,7 @@ Submit the jobs in the listed order with `jq -r '.jobs[].submit' /tmp/prism-site
 $ prism remote probe --exec 'ssh -T login1.cluster.example' --workdir /scratch/$USER/prism --json
 $ prism remote site --answers prism-work/c1/answers.json --out sites/c1.yaml --set access_via=ssh --set ssh_host=login1.cluster.example --json
 $ prism remote deploy --site sites/c1.yaml --json
-{"digest": "89ee845a92b9", "bin": "/scratch/alice/prism/prism/89ee845a92b9/bin/prism", "version": "0.1.0.dev0", "platforms": ["cp311-x86_64-glibc"], "reused": false, "promoted": false}
+{"digest": "89ee845a92b9", "bin": "/scratch/alice/prism/prism/89ee845a92b9/bin/prism", "version": "0.1.0", "platforms": ["cp311-x86_64-glibc"], "reused": false, "promoted": false}
 ```
 
 Then run a plan as a campaign. Submit refuses a plan whose node-hour bound exceeds `--max-node-hours`, runs one canary job per target first, and submits the plan's jobs once the canary is fetched. Status prints each job's state and the next command, fetch pulls the records back, and report judges them:

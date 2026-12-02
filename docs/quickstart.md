@@ -20,7 +20,7 @@ The other commands describe what PRISM can run and what it writes:
 
 ```console
 $ prism --version
-prism 0.1.0.dev0
+prism 0.1.0
 $ prism list --json | jq -c '.scenarios[:2] | map(.name)'
 ["agent.session","agent.tools"]
 $ prism list --json | jq -c '.scenarios[0] | keys'

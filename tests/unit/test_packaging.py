@@ -145,6 +145,8 @@ def test_release_names_the_distribution() -> None:
             "prism-storage-bench-${{ inputs.version }}",
             "prism-storage-bench-${{ inputs.version }}",
             "prism-storage-bench-${{ inputs.version }}-install-${{ matrix.python }}",
+            "prism-storage-bench-${{ inputs.version }}",
+            "prism-storage-bench-${{ inputs.version }}",
         ],
         [wheel],
     )
@@ -162,7 +164,7 @@ def test_readme_names_the_distribution() -> None:
 
 def test_set_up_and_the_changelog_say_how_to_leave_prism_bench() -> None:
     """The set up section of CONTRIBUTING.md, where a developer reads how to install
-    PRISM, and the Unreleased section of CHANGELOG.md give the move from a venv that
+    PRISM, and the 0.1.0 section of CHANGELOG.md give the move from a venv that
     holds `prism-bench` to the distribution that `pyproject.toml` names, word for word,
     and no other paragraph of the one or entry of the other names `prism-bench` or an
     uninstall."""
@@ -170,12 +172,12 @@ def test_set_up_and_the_changelog_say_how_to_leave_prism_bench() -> None:
     contributing = (ROOT / "CONTRIBUTING.md").read_text()
     set_up = contributing.split("\n## Set up\n", 1)[1].split("\n## ", 1)[0]
     changelog = (ROOT / "CHANGELOG.md").read_text()
-    unreleased = changelog.split("\n## Unreleased\n", 1)[1].split("\n## ", 1)[0]
+    released = changelog.split("\n## 0.1.0 - ", 1)[1].split("\n## ", 1)[0]
     words = ("prism-bench", "uninstall")
     paragraphs = [
         p for p in re.split(r"\n\s*\n", set_up) if any(w in p.lower() for w in words)
     ]
-    entries = [e for e in unreleased.splitlines() if any(w in e.lower() for w in words)]
+    entries = [e for e in released.splitlines() if any(w in e.lower() for w in words)]
     assert (name, paragraphs, entries) == (
         "prism-storage-bench",
         [MIGRATION],
