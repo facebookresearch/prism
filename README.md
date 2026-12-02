@@ -69,7 +69,13 @@ Each row links a benchmark's page and quotes the first sentence of what it tests
 
 [docs/start-here.md](docs/start-here.md) takes you from a fresh clone to the dashboard of a campaign on your cluster, in seven steps whose commands CI checks. PRISM needs Python 3.10 or later.
 
-PRISM is not on PyPI, and the `prism-bench` project there is unrelated to it. PRISM's distribution is named `prism-storage-bench`. Install PRISM from a clone of this repository. From the repository root, run:
+PRISM's distribution is named `prism-storage-bench`, and the `prism-bench` project on PyPI is unrelated to it. To install a release from PyPI, run:
+
+```bash
+pip install prism-storage-bench
+```
+
+To develop PRISM, install it from a clone of this repository. From the repository root, run:
 
 ```bash
 make
@@ -78,7 +84,7 @@ make
 
 `make` creates a venv in `.venv` with `python3`, or with the interpreter that `PYTHON` names, and runs `pip install -e '.[dev]'` in it. When `python3` is older than 3.10, `make` stops with a message: run `make PYTHON=python3.10`, or name a later Python. To install PRISM into an environment that you already have, run `pip install .` instead.
 
-Some benchmarks need more. The checkpoint benchmarks need the torch extra, `make install EXTRAS=dev,torch` or `pip install '.[torch]'`, and `api=fsspec` on the metadata and read benchmarks needs the fsspec extra, `pip install '.[fsspec]'`. The DCP benchmarks also need numpy, which the torch extra installs. `fio.job` needs fio, `workflow.conda` needs conda, and `workflow.git_clone`, `swarm.checkout`, and `agent.tools` need git, as `agent.session` does under `start_method=git_worktree`. PRISM does not install these three tools. `prism list --json` gives the `requires` of every scenario. [CONTRIBUTING.md](CONTRIBUTING.md) says how to run CI's checks with `make check`.
+Some benchmarks need more. The checkpoint benchmarks need the torch extra, `make install EXTRAS=dev,torch` or `pip install '.[torch]'`, and `api=fsspec` on the metadata and read benchmarks needs the fsspec extra, `pip install '.[fsspec]'`. For a release from PyPI, write the extra after the distribution's name, as in `pip install 'prism-storage-bench[torch]'`. The DCP benchmarks also need numpy, which the torch extra installs. `fio.job` needs fio, `workflow.conda` needs conda, and `workflow.git_clone`, `swarm.checkout`, and `agent.tools` need git, as `agent.session` does under `start_method=git_worktree`. PRISM does not install these three tools. `prism list --json` gives the `requires` of every scenario. [CONTRIBUTING.md](CONTRIBUTING.md) says how to run CI's checks with `make check`.
 
 ## Quickstart
 
@@ -90,7 +96,6 @@ out/selftest.sleep-20261102T215921Z-eda90355.json
 sleep  1000 ops  0 bytes  0.00 GB/s  0.00 GiB/s
 $ prism report out
 answers for run btrfs:/tmp
-  selftest.sleep: 992 ops/s at 1 rank on 1 node, 1 repeat, hollow: under 3 repeats
   selftest.sleep: client on btrfs:/tmp at ranks 1 · phase sleep: wire ops per op not recorded on btrfs; client drift none
 
 target /tmp btrfs /dev/vda3 compress-force=zstd:3,discard,relatime,rw,space_cache=v2,ssd,subvol=/,subvolid=5
@@ -101,9 +106,12 @@ job_id  scenario        phase  ranks  GB/s  GiB/s  ops/s        p99      timing 
 client causes per phase: read before and after each phase, not inside it
 job_id  phase  node  target  wire/op  md depth  data depth  slots/send  backlog/send  retrans  state ops  revalidations  silly renames  inodes free  avail  memory.max
 -       sleep  0     /tmp    -        -         -           -           -             -        -          -              -              +0           +0 B   max
+
+disclosure
+...
 ```
 
-The output leaves out the progress lines that PRISM prints on stderr. `selftest.sleep` moves no data. Each of its 1000 ops sleeps 1 ms, so about 1000 ops/s and a p99 near 1 ms show that the runner and its timing work on this host. The job works in a fresh directory under `--target`, removes it at the end, and writes its record to `out/<run_id>.json`. `prism report` reads each record in `out` and prints one answer line per benchmark, then the target line and a table of the phases. The answer line calls a point with fewer than 3 repeats hollow and makes no claim from it. The client line and the client causes table at the end give the client counters around each phase. On a local filesystem such as btrfs, the client line says that no wire ops were recorded, and the table's NFS cells read `-`.
+The output cuts the disclosure block to `...` and leaves out the progress lines that PRISM prints on stderr. `selftest.sleep` moves no data. Each of its 1000 ops sleeps 1 ms, so about 1000 ops/s and a p99 near 1 ms show that the runner and its timing work on this host. The job works in a fresh directory under `--target`, removes it at the end, and writes its record to `out/<run_id>.json`. `prism report` reads each record in `out` and prints the run's answers, then the target line, a table of the phases, the client causes table, and the disclosure block. `selftest.sleep` is a control with no answer line of its own, so the answers hold only its client line. The client line and the client causes table give the client counters around each phase. On a local filesystem such as btrfs, the client line says that no wire ops were recorded, and the table's NFS cells read `-`.
 
 [docs/quickstart.md](docs/quickstart.md) goes on from here, with JSON output, the commands that describe PRISM, and jobs on several ranks. [docs/walkthroughs.md](docs/walkthroughs.md) runs one benchmark of each family on a test bed.
 
